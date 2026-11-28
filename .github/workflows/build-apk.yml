@@ -9,6 +9,7 @@ permissions:
   contents: write
 
 # Serialize builds so backup commits and release uploads cannot race each other.
+# Songbook manual-entry repair validation trigger.
 concurrency:
   group: saitenwerk-beta-build
   cancel-in-progress: true
