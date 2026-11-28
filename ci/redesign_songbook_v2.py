@@ -7,7 +7,9 @@ s=p.read_text(encoding="utf-8")
 s=s.replace("        seedPublicDomainSongsIfEmpty()\n","",1)
 a=s.find("    private fun buildHome() {")
 if a < 0: raise SystemExit("buildHome anchor missing")
-b=s.find("    private fun showAddSongDialog()",a)
+b=s.find("    private fun autoLinkYoutubeSongs() {",a)
+if a<0 or b<0: raise SystemExit("Songbook home anchors missing")
+manual=r'''    private fun showAddSongDialog() {
         val form=LinearLayout(requireContext()).apply {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(20),dp(8),dp(20),0)
@@ -31,7 +33,7 @@ b=s.find("    private fun showAddSongDialog()",a)
         }
         val title=field("Liedtitel")
         val artist=field("Interpret")
-        val lyrics=field("Liedtext – Akkorde kannst du direkt eintragen, z. B. [G]Heute ist ein schöner Tag")
+        val lyrics=field("Liedtext – Akkorde direkt eintragen, z. B. [G]Heute ist ein schöner Tag",true)
         val chordText=field("Akkorde (optional, z. B. G, D, Em, C)")
         form.addView(title,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
         form.addView(artist,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
@@ -49,23 +51,11 @@ b=s.find("    private fun showAddSongDialog()",a)
                 val songTitle=title.text.toString().trim()
                 val songArtist=artist.text.toString().trim().ifBlank{"Unbekannter Künstler"}
                 val songLyrics=lyrics.text.toString().trim()
-                if(songTitle.isBlank()) {
-                    title.error="Bitte einen Liedtitel eingeben"
-                    return@setOnClickListener
-                }
-                if(songLyrics.isBlank()) {
-                    lyrics.error="Bitte den Liedtext eintragen"
-                    return@setOnClickListener
-                }
+                if(songTitle.isBlank()) { title.error="Bitte einen Liedtitel eingeben"; return@setOnClickListener }
+                if(songLyrics.isBlank()) { lyrics.error="Bitte den Liedtext eintragen"; return@setOnClickListener }
                 val chordPattern=Regex("""(?<![A-Za-z0-9])([A-H](?:#|b)?(?:maj7|maj9|m7b5|m7|m9|sus2|sus4|add9|dim7|dim|aug|7|6|5|9|11|13|m)?)(?![A-Za-z0-9])""",RegexOption.IGNORE_CASE)
                 val found=(chordPattern.findAll(songLyrics+"\n"+chordText.text.toString()).map{it.groupValues[1]}).toMutableSet()
-                val song=SongbookSong(
-                    title=songTitle,
-                    artist=songArtist,
-                    lyrics=songLyrics,
-                    chords=found.toList(),
-                    source="manual"
-                )
+                val song=SongbookSong(title=songTitle,artist=songArtist,lyrics=songLyrics,chords=found.toList(),source="manual")
                 db.upsert(song)
                 dialog.dismiss()
                 buildHome()
@@ -75,8 +65,7 @@ b=s.find("    private fun showAddSongDialog()",a)
         dialog.show()
     }
 
-    private fun autoLinkYoutubeSongs() {",a)
-if a<0 or b<0: raise SystemExit("Songbook home anchors missing")
+'''
 home=r'''    private fun buildHome() {
         root.removeAllViews()
         val prefs=requireContext().getSharedPreferences("songbook_library_v2",Context.MODE_PRIVATE)
