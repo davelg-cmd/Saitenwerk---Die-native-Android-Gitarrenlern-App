@@ -78,8 +78,63 @@ home=r'''    private fun buildHome() {
         metrics.addView(label(mine.size.toString()+"\nEIGENE SONGS",17f,Color.WHITE),LinearLayout.LayoutParams(0,dp(62),1f))
         metrics.addView(label(mine.sumOf{it.chords.size}.toString()+"\nAKKORDE",15f,Color.WHITE),LinearLayout.LayoutParams(0,dp(62),1f))
         summary.addView(metrics);root.addView(summary)
+        fun openManualSongDialog() {
+            val form=LinearLayout(requireContext()).apply {
+                orientation=LinearLayout.VERTICAL
+                setPadding(dp(20),dp(8),dp(20),0)
+            }
+            fun field(hintText:String,multiline:Boolean=false):EditText {
+                return EditText(requireContext()).apply {
+                    hint=hintText
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.LTGRAY)
+                    setPadding(dp(12),dp(10),dp(12),dp(10))
+                    setBackgroundColor(Color.rgb(31,36,43))
+                    if(multiline) {
+                        minLines=5
+                        gravity=android.view.Gravity.TOP
+                        inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    } else {
+                        setSingleLine(true)
+                        inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    }
+                }
+            }
+            val title=field("Liedtitel")
+            val artist=field("Interpret")
+            val lyrics=field("Liedtext – Akkorde direkt eintragen, z. B. [G]Heute ist ein schöner Tag",true)
+            val chordText=field("Akkorde (optional, z. B. G, D, Em, C)")
+            form.addView(title,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
+            form.addView(artist,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
+            form.addView(lyrics,LinearLayout.LayoutParams(-1,dp(180)).apply{bottomMargin=dp(8)})
+            form.addView(chordText,LinearLayout.LayoutParams(-1,dp(52)))
+            val scroll=ScrollView(requireContext()).apply{addView(form)}
+            val dialog=androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Eigenes Lied anlegen")
+                .setView(scroll)
+                .setNegativeButton("Abbrechen",null)
+                .setPositiveButton("Speichern",null)
+                .create()
+            dialog.setOnShowListener {
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val songTitle=title.text.toString().trim()
+                    val songArtist=artist.text.toString().trim().ifBlank{"Unbekannter Künstler"}
+                    val songLyrics=lyrics.text.toString().trim()
+                    if(songTitle.isBlank()) { title.error="Bitte einen Liedtitel eingeben"; return@setOnClickListener }
+                    if(songLyrics.isBlank()) { lyrics.error="Bitte den Liedtext eintragen"; return@setOnClickListener }
+                    val chordPattern=Regex("""(?<![A-Za-z0-9])([A-H](?:#|b)?(?:maj7|maj9|m7b5|m7|m9|sus2|sus4|add9|dim7|dim|aug|7|6|5|9|11|13|m)?)(?![A-Za-z0-9])""",RegexOption.IGNORE_CASE)
+                    val found=(chordPattern.findAll(songLyrics+"\n"+chordText.text.toString()).map{it.groupValues[1]}).toMutableSet()
+                    val song=SongbookSong(title=songTitle,artist=songArtist,lyrics=songLyrics,chords=found.toList(),source="manual")
+                    db.upsert(song)
+                    dialog.dismiss()
+                    buildHome()
+                    Toast.makeText(requireContext(),"„$songTitle“ wurde gespeichert.",Toast.LENGTH_LONG).show()
+                }
+            }
+            dialog.show()
+        }
         val addSong=button("＋  Lied manuell hinzufügen")
-        addSong.setOnClickListener{showAddSongDialog()};root.addView(addSong)
+        addSong.setOnClickListener{openManualSongDialog()};root.addView(addSong)
         val search=EditText(requireContext()).apply{hint="Song oder Künstler suchen";setSingleLine();setTextColor(Color.WHITE);setHintTextColor(Color.LTGRAY);setPadding(dp(14),0,dp(14),0);setBackgroundColor(Color.rgb(25,38,48))}
         root.addView(search,LinearLayout.LayoutParams(-1,dp(50)).apply{topMargin=dp(10);bottomMargin=dp(8)})
         val tabs=LinearLayout(requireContext()).apply{orientation=LinearLayout.HORIZONTAL}
