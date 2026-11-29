@@ -91,8 +91,8 @@ for existing_entry in existing_entries:
         continue
     if build_number not in known_builds:
         changes = changes.replace(
-            '\\n        )',
-            '\\n' + existing_entry + ',\\n        )',
+            '\n        )',
+            '\n' + existing_entry + ',\n        )',
             1,
         )
         known_builds.add(build_number)
