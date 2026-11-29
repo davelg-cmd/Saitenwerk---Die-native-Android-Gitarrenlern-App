@@ -17,14 +17,16 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 ## Aktueller Arbeitsstand
 
 ### Phase 1 – Stabilisierung (aktiv)
-1. **In-App-Changelog – FEHLER NOCH NICHT GELÖST**
-   - Nutzer meldet weiterhin fehlerhafte Darstellung/Sortierung.
-   - Commit `1962fbe232246060a60eee3f06adb1280b358380` ergänzte in `ci/update_in_app_changelog.py` eine numerische Sortierung nach Buildnummer absteigend.
-   - GitHub Actions Run `46305132002` (Workflow-Lauf 655) war erfolgreich.
-   - Das ist kein Nachweis, dass die Anzeige auf dem Gerät korrekt ist. Nutzer bestätigt ausdrücklich: Fehler besteht weiterhin.
-   - Nicht erneut blind dieselbe Sortierung anwenden. Erst die konkrete Fehlform (Reihenfolge, doppelte/fehlende Einträge, falsche Buildnummern oder Layout/Abschneiden) feststellen und anschließend Quellcode, tatsächlich erzeugte Kotlin-Datei und sichtbare App-Ausgabe gegeneinander prüfen.
-   - Historischer Hinweis aus früheren Unterhaltungen: Der Changelog liegt direkt in **„Über SaitenWerk“ / App-Informationen**, nicht in einem AlertDialog. Es gab Probleme mit der ScrollView und fehlerhaften Annahmen über Root-Layout und View-Einbindung. Frühere Builds 595–600 scheiterten wegen falscher Funktions-/Layoutannahmen, fehlendem Python-`re`-Import und falschem Parent-Layout-Namen. Diese Fehler nicht wiederholen.
-   - Gewünschte Sortierung: numerisch nach tatsächlicher Buildnummer, neuester Build zuerst; historische Einträge bleiben erhalten. Nicht alphabetisch und nicht nur nach Datum sortieren.
+0. **In-App-Changelog – Nutzerbestätigt korrekt dargestellt**
+   - Build 682 wurde installiert; Nutzer bestätigt, dass der Changelog nun richtig sortiert und dargestellt wird.
+   - Die letzten drei Einträge werden vollständig angezeigt; ältere Einträge bleiben über den separaten Scrollbereich erreichbar.
+   - Keine weitere Sortieränderung nötig, solange kein neuer Fehler gemeldet wird.
+1. **Speicher & Cache – Implementierung in Arbeit**
+   - Quellstand Build 682 geprüft: Songbook-Datenbank liegt im privaten Datenbankverzeichnis; PDF-Originale werden über Dokument-URIs referenziert; OCR-Seitenbilder werden im Arbeitsspeicher verarbeitet und recycelt.
+   - Neue Verwaltung zeigt löschbaren Cache und dauerhafte App-Daten getrennt an.
+   - Manuelle Bereinigung greift ausschließlich auf `cacheDir` und `externalCacheDir) zu; automatische Bereinigung startet oberhalb von 128 MB.
+   - Datenbank, SharedPreferences, App-Dateien, Songbook-Inhalte und Update-Downloads liegen außerhalb der Löschpfade.
+   - Build-/Gerätetest für die neue Speicheroberfläche steht noch aus.
 2. **Liederbuch/PDF-Import vollständig validieren**
    - Das besprochene PDF hat 469 Seiten; eine frühere Diagnose fand 428 mögliche Songs. Das ist keine bestätigte Zahl korrekt importierter Songs.
    - Layoutbasierte PDF-Auslesung und OCR-Fallback mit ML Kit sind implementiert; Akkordzeilen sollen oberhalb/unterhalb zugehöriger Textzeilen anhand ihrer Position zugeordnet werden.
@@ -73,8 +75,8 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 | YouTube-Wiedergabe | Teilweise | tatsächliche Wiedergabe/Synchronisation prüfen |
 | Einstellungen/App-Informationen | Vorhanden | vollständiger UI-Abgleich offen |
 | In-App-Changelog | Fehler gemeldet | Sortierpatch CI-erfolgreich, Nutzer meldet weiterhin Fehler |
-| Automatische APK-Updates | Implementiert | Live-Fortschrittsdialog mit Prozent-/MB-Anzeige, Pausenstatus und Wiederaufnahme ergänzt; Gerätetest bleibt erforderlich |
-| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
+| Automatische APK-Updates | Implementiert | Build 682 installiert; Fortschrittsanzeige kann erst beim nächsten verfügbaren Update praktisch geprüft werden |
+| Speicher & Cache | Integriert im nächsten Build | getrennte Speicheranzeige, manuelles Leeren und automatische 128-MB-Cachegrenze; Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
 
 ## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
 - Hör-Quiz vorerst ausschließlich: Akkorde am Klang erkennen.
@@ -115,3 +117,15 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Build-/Workflow-Ergebnis: ausstehend.
 - Auf Gerät geprüft: nein.
 - Noch offen: Downloadgeschwindigkeit unabhängig prüfen (Server/Netzwerk/DownloadManager); auf Pixel testen, ob Prozentanzeige fortlaufend steigt und der Hintergrundmodus korrekt funktioniert.
+
+
+## Ergänzung – Sichere Speicher- und Cacheverwaltung
+- Datum: 29.11.2026
+- Bereich: Speicher & Cache
+- Änderung: Neue Speicherübersicht in Einstellungen mit getrennter Anzeige von Cache und persistenten App-Daten. Manuelle Bereinigung löscht nur Inhalte aus `cacheDir` und `externalCacheDir`; automatische Cachepflege greift oberhalb von 128 MB beim App-Start.
+- Schutzregeln: Songbook-Datenbank, PDFs/Dokument-URIs, SharedPreferences, Lernfortschritte, App-Dateien und Update-Downloads werden nicht gelöscht.
+- CI-Integration: `ci/add_safe_storage_management.py`; Workflow validiert Cachegrenze, Anzeige und verbotene Löschpfade.
+- Changelog: `CHANGELOG.md` und In-App-Changelog über `SAITENWERK_CHANGELOG_DESCRIPTION`.
+- Build-/Workflow-Ergebnis: ausstehend.
+- Auf Gerät geprüft: nein.
+- Noch offen: Build/Kotlin-Kompilierung, Speicherwerte, manuelles Leeren und automatische Schwelle auf Pixel testen.
