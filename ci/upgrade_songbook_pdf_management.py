@@ -183,7 +183,7 @@ method='''    private fun importPdf(uri:Uri) {
                         pages.joinToString("\\n\\n")
                     }
                 }
-                val songs = SongbookLayoutImporter.importPdf(context, uri, uri.toString())
+                val songs = SongbookParser.parse(extracted, uri.toString())
                 if (songs.isEmpty()) error("Es konnten keine Songs erkannt werden. Bitte prüfe, ob die PDF lesbaren Text oder gut erkennbare Noten-/Akkordseiten enthält.")
                 val savedCount = songs.count { song -> db.upsert(song) > 0L }
                 if (savedCount == 0) error("Songs erkannt, aber kein Song konnte gespeichert werden.")
