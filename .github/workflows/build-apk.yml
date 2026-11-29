@@ -1246,7 +1246,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.event.head_commit.message == 'Improve adaptive PDF import' && 'PDF-Import verbessert: SaitenWerk wertet heterogene Songseiten layoutbasiert aus, erkennt Titel und Interpreten robuster und nutzt den OCR-Fallback bereits bei schwacher Textextraktion. Songsegmente werden individuell bewertet, damit unterschiedlich formatierte Lieder nicht mehr mit falschen Metadaten zusammengeführt werden.' || '' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.event.head_commit.message == 'Repair adaptive PDF import changelog' && 'PDF-Import verbessert: SaitenWerk wertet heterogene Songseiten layoutbasiert aus, erkennt Titel und Interpreten robuster und nutzt den OCR-Fallback bereits bei schwacher Textextraktion. Songsegmente werden individuell bewertet, damit unterschiedlich formatierte Lieder nicht mehr mit falschen Metadaten zusammengeführt werden.' || '' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
