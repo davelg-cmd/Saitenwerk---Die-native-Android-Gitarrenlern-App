@@ -142,10 +142,18 @@ scroll_setup = """        val changelogScroll = ScrollView(a).apply {
         appInfoBox.addView(changelogScroll, LinearLayout.LayoutParams(-1, a.dp(220)))
         changes.forEach { (date, description) ->"""
 s = s.replace(loop_anchor, scroll_setup, 1)
-entry_anchor = "            appInfoBox.addView(entry)"
-if s.count(entry_anchor) != 1:
-    raise SystemExit("FEHLER: Changelog-Einträge konnten nicht eindeutig dem Scrollbereich zugeordnet werden.")
-s = s.replace(entry_anchor, "            changelogEntries.addView(entry)", 1)
+loop_start = s.find("        changes.forEach { (date, description) ->")
+loop_end = s.find("        appInfoCard.addView(appInfoBox)", loop_start)
+if loop_start < 0 or loop_end < 0:
+    raise SystemExit("FEHLER: Changelog-Ausgabebereich nicht eindeutig gefunden.")
+loop_block = s[loop_start:loop_end]
+attach_pattern = re.compile(r"(?m)^(\\s*)[A-Za-z_][A-Za-z0-9_]*\\.addView\\(entry\\)\\s*$")
+attachments = list(attach_pattern.finditer(loop_block))
+if len(attachments) != 1:
+    raise SystemExit("FEHLER: Changelog-Eintrag konnte nicht eindeutig seinem bisherigen Container zugeordnet werden.")
+indent = attachments[0].group(1)
+loop_block = attach_pattern.sub(indent + "changelogEntries.addView(entry)", loop_block, count=1)
+s = s[:loop_start] + loop_block + s[loop_end:]
 # Measure the first three complete entries at the actual available width and
 # size the viewport to their combined height. All remaining entries scroll.
 measure_anchor = """            changelogEntries.addView(entry)
