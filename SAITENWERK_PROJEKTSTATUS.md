@@ -137,3 +137,12 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Ergebnis: success; APK und Quellprojekt-Artefakte erstellt; Beta-Release aktualisiert.
 - Quellprüfung: Speicherbereich ist im endgültigen MainActivity-Quellstand nach der Einstellungen-Generierung vorhanden; `AppStorageManager.kt` ist Teil des APK-Quellprojekts.
 - Gerätetest: ausstehend; erst nach Installation bestätigen, dass Cachewerte plausibel sind, Cache leeren funktioniert und Songs/PDFs/Einstellungen/Lernfortschritt erhalten bleiben.
+
+
+## Korrektur – Cache-Dialog schließen
+- Datum: 29.11.2026
+- Rückmeldung: Nach Antippen von „Cache sicher leeren“ blieb das Speicherfenster sichtbar.
+- Ursache: Nach erfolgreicher Bereinigung wurde das Speicherfenster im UI-Callback erneut geöffnet, um die aktualisierten Werte darzustellen.
+- Änderung: Das erneute Öffnen wurde entfernt. Nach erfolgreicher Bereinigung wird der Fortschrittsdialog geschlossen und eine kurze Toast-Bestätigung mit freigegebenem Speicherplatz und Dateianzahl angezeigt.
+- CI-Prüfung: Workflow prüft zusätzlich die Toast-Bestätigung; Kotlin-Kompilierung und APK-Build stehen aus.
+- Gerätetest: ausstehend.
