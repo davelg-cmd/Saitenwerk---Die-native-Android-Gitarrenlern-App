@@ -58,7 +58,8 @@ if old_dedup not in s:
 s = s.replace(old_dedup, new_dedup, 1)
 if "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)" not in s:
     raise SystemExit("Adaptive PDF Import: fingerprint change failed.")
-if 'if(songs.none{(it.title.lowercase(Locale.ROOT)+"|"+it.artist.lowercase(Locale.ROOT))==fingerprint}) {' not in s:
+if new_dedup not in s:
+    raise SystemExit("Adaptive PDF Import: title/artist deduplication change failed.")
 if "val possible=nearby" in helper:
     raise SystemExit("Adaptive PDF Import: unsafe inferred artist fallback remains.")
 
