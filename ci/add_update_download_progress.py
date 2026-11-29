@@ -106,10 +106,10 @@ methods=r'''    private fun showDownloadProgress(id: Long) {
                             val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
                             progressBar?.progress = percent
                             progressStatus?.text = "Update wird heruntergeladen · $percent %"
-                            progressDetail?.text = "\${formatDownloadSize(downloaded)} von \${formatDownloadSize(total)}"
+                            progressDetail?.text = "${formatDownloadSize(downloaded)} von ${formatDownloadSize(total)}"
                         } else {
                             progressStatus?.text = "Update wird heruntergeladen …"
-                            progressDetail?.text = "\${formatDownloadSize(downloaded)} geladen · Gesamtgröße wird ermittelt"
+                            progressDetail?.text = "${formatDownloadSize(downloaded)} geladen · Gesamtgröße wird ermittelt"
                         }
                     }
                     DownloadManager.STATUS_PAUSED -> {
