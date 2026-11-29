@@ -59,7 +59,7 @@ if current_build_for_entry > 503:
     )
     entry = f'            "{build_date} · Build {current_build_for_entry}" to "{description}",\n'
     changes = changes.replace("val changes = listOf(\n", "val changes = listOf(\n" + entry, 1)
-s = s[:start] + changes + s[end:]
+# Die endgültige Einfügung erfolgt erst nach dem Carry-forward und der Sortierung.
 # Keep this merge build in the visible history on every later release without duplicating it in Build 427 itself.
 current_build = int(os.environ.get("VERSION_CODE", "0")) - 1000
 if current_build != 427:
@@ -114,6 +114,18 @@ changes += '.sortedByDescending { it.first.substringAfter("Build ", "0").toIntOr
 build_numbers = [int(n) for n in re.findall(r'"[^"]*Build\s+(\d+)"\s+to\s+"', changes)]
 if build_numbers != sorted(set(build_numbers), reverse=True):
     raise SystemExit("FEHLER: Changelog-Buildnummern sind doppelt oder nicht absteigend sortiert.")
+# Erst jetzt die fertig zusammengeführte und sortierte Liste in die echte
+# MainActivity.kt schreiben. Vorher wurde nur die lokale Python-Variable geprüft.
+s = s[:start] + changes + s[end:]
+
+generated_start = s.find("        val changes = listOf(")
+generated_end = s.find("\\n        changes.forEach", generated_start)
+if generated_start < 0 or generated_end < 0:
+    raise SystemExit("FEHLER: Erzeugter In-App-Changelog konnte nicht erneut aus MainActivity.kt gelesen werden.")
+generated_block = s[generated_start:generated_end]
+generated_numbers = [int(n) for n in re.findall(r'"[^"]*Build\\s+(\\d+)"\\s+to\\s+"', generated_block)]
+if generated_numbers != sorted(set(generated_numbers), reverse=True):
+    raise SystemExit("FEHLER: Tatsächlich erzeugte MainActivity.kt enthält doppelte oder falsch sortierte Changelog-Buildnummern.")
 
 # The changelog is part of the scrollable About page, not an AlertDialog.
 # appInfoBox already belongs to the page's vertical content container.
