@@ -34,15 +34,16 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Originalformatierung, Einrückungen und Gitarrenhinweise soweit möglich erhalten; keine Inline-Schreibweise wie `[G]Text`.
    - Importvorschau mit Titel/Interpret, formatiertem Text und Akkorden sowie Auswahl/Abwahl fehlerhafter Treffer prüfen/ergänzen.
    - Einzelne Songs bearbeiten/löschen; importierte PDFs entfernen, ohne Originaldateien auf dem Gerät zu löschen. Songs aus anderen Quellen erhalten.
-3. **Zurück-Navigation – app-weite Überarbeitung integriert, Gerätetest offen**
-   - Benannte Fragment-Ziele verhindern doppelte Einträge im Navigationsstapel; das Zurückspringen zur Startseite leert die verschachtelte Historie.
-   - Der Fragment-Stack aktualisiert die Markierung der unteren Hauptnavigation asynchron und korrekt.
-   - Akkorddetails, Lernstudio-Unterseiten und Songdetails schließen sich zuerst, bevor der jeweilige Hauptbereich verlassen wird.
-   - Native AlertDialogs, Spinner-/Dropdown-Popups und die Bildschirmtastatur behalten ihre Android-eigene Zurück-Behandlung.
-   - Checkboxen und Einstellungen werden nicht durch Zurück-Navigation zurückgesetzt; die Tagesroutine bleibt in SharedPreferences gespeichert.
-   - Die Mehrfachauswahl der Akkordfolge übernimmt eine gültige Auswahl bei System-Zurück; der explizite Button „Abbrechen“ verwirft Änderungen.
-   - CI prüft die Navigation vor dem APK-Build. Build 704 (Run `46317665134`, Version `3.1.0-beta.704`, versionCode `1704`) erfolgreich; Kotlin-Compile, APK-Artefakt und detaillierter In-App-Changelog erfolgreich.
-   - Verhalten mit Hardware-/Gesten-Zurück, Dialogen, Dropdowns, verschachtelten Seiten und Rotation muss noch auf dem Pixel-Gerät getestet werden.
+3. **Zurück-Navigation – Build 704 als unzureichend gemeldet; zentrale Reparatur in Arbeit**
+   - Nutzerfeedback nach Installation: Zurück aus Akkorddetails und PDF-/Songbook-Abläufen sprang teilweise direkt auf Start; die untere Navigation zeigte dabei teils weiterhin den zuvor aktiven Bereich.
+   - Ursache im Build-704-Quellstand: Activity-Back-Handler und Fragment-eigene Callbacks verwalteten verschachtelte Ansichten getrennt. Dadurch hing die Priorität von der Dispatcher-/Lifecycle-Reihenfolge ab.
+   - Neue Architektur: ein einziger Activity-Dispatcher fragt zuerst den aktuell sichtbaren Fragment-Handler ab, danach den Fragment-Backstack und erst am App-Root das Beenden.
+   - Akkorddetail, Lernstudio-Unterseiten und Songdetail implementieren denselben Back-Vertrag; konkurrierende Fragment-Callbacks werden entfernt.
+   - Die untere Navigation wird aus dem tatsächlich sichtbaren Fragment synchronisiert. Einstellungen behalten den zuletzt aktiven Hauptbereich; der Lernpfad wird dem Lernstudio-Tab zugeordnet.
+   - Der Android-Dokumentpicker für PDF-Dateien bleibt ein eigener Systemdialog und kehrt beim Abbrechen zum Songbook zurück.
+   - CI führt die neue Quelltransformation zweimal zur Idempotenzprüfung aus und validiert die Reihenfolge der Back-Entscheidung sowie alle drei Inline-Unterseiten vor dem Kotlin-Build.
+   - Vorheriger Build 704 (Run `46317665134`, Version `3.1.0-beta.704`, versionCode `1704`) war erfolgreich kompiliert, hat das gemeldete Bedienproblem aber nicht behoben.
+   - Nach dem nächsten erfolgreichen Build sind vollständige Gerätetests auf dem Pixel erforderlich; bis dahin gilt die Navigation ausdrücklich nicht als abschließend bestätigt.
 4. **YouTube-OAuth abschließen**
    - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
    - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
@@ -66,7 +67,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 
 | Bereich | Status | Hinweis |
 |---|---|---|
-| Native Android-Grundstruktur und Navigation | Überarbeitet (Build 704) | Benannte Ziele, Unterseiten-Zurück, Dialog-/Dropdown-Priorität, Checkbox-Erhalt und detaillierter In-App-Changelog; Gerätetest offen |
+| Native Android-Grundstruktur und Navigation | Zentrale Reparatur in Arbeit | Build 704 zeigte weiterhin Fehlverhalten; neuer zentraler Back-Dispatcher und synchronisierte Bottom-Navigation im nächsten Build zu prüfen |
 | Stimmgerät | Integriert | Genauigkeit/alternative Stimmungen testen |
 | Zentrale ChordLibrary / Akkord-Atlas | Integriert | Build 515; 94 eindeutige Griffbilder laut Projekt-Changelog |
 | Akkord-Blitztrainer | Integriert | Modi, adaptive Wiederholung, Fehlertraining |
@@ -156,3 +157,15 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Änderung: Das erneute Öffnen wurde entfernt. Nach erfolgreicher Bereinigung wird der Fortschrittsdialog geschlossen und eine kurze Toast-Bestätigung mit freigegebenem Speicherplatz und Dateianzahl angezeigt.
 - CI-Prüfung: Workflow prüft zusätzlich die Toast-Bestätigung; Kotlin-Kompilierung und APK-Build stehen aus.
 - Gerätetest: ausstehend.
+
+
+## Reparaturprotokoll – zentrale Zurück-Navigation
+- Datum: 29.11.2026
+- Ausgangsproblem: Nutzer meldet Zurücksprünge von Akkorddetails bzw. PDF-/Songbook-Abläufen direkt auf Start und inkonsistente Markierung der unteren Navigation.
+- Build 704: trotz erfolgreicher CI-Kompilierung funktional nicht ausreichend; nicht als erledigt behandeln.
+- Änderung: neuer gemeinsamer Vertrag `SaitenWerkBackHandler`; Activity fragt die aktive Inline-Unterseite vor dem Fragment-Stack ab. Die bisherigen drei konkurrierenden Fragment-Callbacks werden entfernt.
+- Betroffene Unterseiten: Akkorddetail, Lernstudio-Unterseiten und Songdetail. PDF-Dateiauswahl bleibt beim Android-Dokumentpicker und verändert den App-Stack nicht.
+- Navigation: sichtbares Fragment bestimmt die Bottom-Navigation; sekundäre Einstellungen behalten den zuletzt aktiven Hauptbereich.
+- CI: neue Transformation wird zweimal ausgeführt, damit Idempotenz nachgewiesen wird; danach statische Prüfungen und Kotlin-Compile.
+- Commit/Build: Buildlauf ausstehend.
+- Gerätetest: ausstehend; erst nach Nutzerprüfung als erledigt markieren.
