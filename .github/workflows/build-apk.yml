@@ -1184,38 +1184,11 @@ jobs:
           print("DATENSCHUTZ: PASS – dauerhafte Song-/PDF-/Einstellungsdaten und Update-Downloads bleiben außerhalb der Löschpfade.")
           PY
 
-      - name: App-weite Zurück-Navigation integrieren und validieren
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+      - name: Veraltete inkrementelle Zurück-Navigation überspringen
         run: |
           set -euo pipefail
-          python3 ci/upgrade_back_navigation.py
-          python3 ci/preserve_back_dialog_selection.py
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          root = Path(os.environ["PROJECT_DIR"])
-          main = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text(encoding="utf-8")
-          song = (root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
-          checks = {
-              "global back dispatcher": "private fun setupBackNavigation()" in main and "onBackPressedDispatcher.addCallback(this" in main,
-              "native alert dialogs retained": "AlertDialog.Builder" in main and "AlertDialog.Builder" in song,
-              "native dropdown retained": "Spinner(a)" in main,
-              "inline chord back": "detailBackCallback?.isEnabled = true" in main,
-              "learning subpages back": "learnBackCallback?.isEnabled = true" in main,
-              "song detail back": "songDetailBackCallback?.isEnabled = true" in song,
-              "checkbox state persisted": 'putInt("learn_routine_done", mask)' in main,
-              "multi-choice persists on system Back": "setOnCancelListener { applyChordSelection(false) }" in main,
-              "explicit cancel remains distinct": '.setNegativeButton("Abbrechen", null)' in main,
-              "bottom navigation synced after async pop": "addOnBackStackChangedListener { syncBottomNavigation() }" in main,
-          }
-          missing = [name for name, ok in checks.items() if not ok]
-          if missing:
-              raise SystemExit("ZURÜCK-NAVIGATION: FEHLER – " + ", ".join(missing))
-          if main.count("addOnBackStackChangedListener { syncBottomNavigation() }") != 1:
-              raise SystemExit("ZURÜCK-NAVIGATION: Fragment-Stack-Listener ist mehrfach vorhanden.")
-          print("ZURÜCK-NAVIGATION: PASS – Activity, Fragment-Stack, Dialoge, Dropdowns, Inline-Ansichten und gespeicherte Checkboxen geprüft.")
-          PY
+          echo "Die zentrale Zurück-Navigation wird im unmittelbar folgenden Schritt idempotent angewendet und vollständig validiert."
+          echo "Veraltete Fragment-Callback-Patches werden nicht mehr auf die bereits zentralisierte Fragment-Architektur angewendet."
 
       - name: Zurück-Navigation zentralisieren und Regressionen prüfen
         env:
