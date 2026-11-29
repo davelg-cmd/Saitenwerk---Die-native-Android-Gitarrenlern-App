@@ -100,11 +100,32 @@ for existing_entry in existing_entries:
         known_builds.add(build_number)
 
 # Deduplicate by numeric build number before Kotlin generation. The old
-# text-merge could add Build 427 twice (base list plus compatibility insertion).
+# text merge could add Build 427 twice (base list plus compatibility insertion).
+entry_pattern = re.compile(r'^(\s*)"([^"]*Build\s+(\d+))"\s+to\s+"((?:\\.|[^"\\])*)",?\s*$')
 deduplicated_lines = []
 seen_build_numbers = set()
 for line in changes.splitlines():
-    match = re.match(r'^(\s*)"([^"]*Build\s+(\d+))"\s+to\s+"((?:\\.|[^"\\])*)",?\s*
+    match = entry_pattern.match(line)
+    if match:
+        build_number = int(match.group(3))
+        if build_number in seen_build_numbers:
+            continue
+        seen_build_numbers.add(build_number)
+        deduplicated_lines.append(line)
+    elif "val changes = listOf(" in line or line.strip() == ")":
+        deduplicated_lines.append(line)
+if not seen_build_numbers:
+    raise SystemExit("FEHLER: Keine gültigen Build-Einträge im In-App-Changelog gefunden.")
+header_line = next(line for line in deduplicated_lines if "val changes = listOf(" in line)
+entry_lines = [line for line in deduplicated_lines if entry_pattern.match(line)]
+entry_lines.sort(key=lambda line: int(entry_pattern.match(line).group(3)), reverse=True)
+changes = "\n".join([header_line] + entry_lines + ["        )"])
+build_numbers = [int(entry_pattern.match(line).group(3)) for line in entry_lines]
+if build_numbers != sorted(set(build_numbers), reverse=True):
+    raise SystemExit("FEHLER: Build-Einträge sind nicht eindeutig und numerisch absteigend sortiert.")
+
+sort_marker = "\n        )"
+
 if sort_marker not in changes:
     raise SystemExit("FEHLER: Ende der Changelog-Liste zum Sortieren nicht gefunden.")
 changes = changes.replace(
