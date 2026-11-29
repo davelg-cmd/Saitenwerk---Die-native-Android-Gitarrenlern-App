@@ -113,7 +113,7 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Bereich: Automatische APK-Updates
 - Änderung: Eigener Fortschrittsdialog fragt Android DownloadManager regelmäßig ab und zeigt Prozentwert, geladene/gesamte Datenmenge, Verbindungsaufbau, Pause, Abschluss und Installationsvorbereitung. Beim Zurückkehren in die App wird ein laufender Download wieder angezeigt.
 - CI-Integration: `ci/add_update_download_progress.py`; Validierung im Build-Workflow.
-- Changelog: `CHANGELOG.md` und In-App-Changelog über `SAITENWERK_CHANGELOG_DESCRIPTION`.
+- Changelog: `CHANGELOG.md` und In-App-Changelog; die einmalige Build-Beschreibung wurde nach Build 691 aus dem Workflow entfernt.
 - Build-/Workflow-Ergebnis: ausstehend.
 - Auf Gerät geprüft: nein.
 - Noch offen: Downloadgeschwindigkeit unabhängig prüfen (Server/Netzwerk/DownloadManager); auf Pixel testen, ob Prozentanzeige fortlaufend steigt und der Hintergrundmodus korrekt funktioniert.
@@ -126,9 +126,9 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Schutzregeln: Songbook-Datenbank, PDFs/Dokument-URIs, SharedPreferences, Lernfortschritte, App-Dateien und Update-Downloads werden nicht gelöscht.
 - CI-Integration: `ci/add_safe_storage_management.py`; Workflow validiert Cachegrenze, Anzeige und verbotene Löschpfade.
 - Changelog: `CHANGELOG.md` und In-App-Changelog über `SAITENWERK_CHANGELOG_DESCRIPTION`.
-- Build-/Workflow-Ergebnis: ausstehend.
+- Build-/Workflow-Ergebnis: Build 691 erfolgreich (Run `46314883050`); APK und vollständiges Quellprojekt veröffentlicht.
 - Auf Gerät geprüft: nein.
-- Noch offen: Build/Kotlin-Kompilierung, Speicherwerte, manuelles Leeren und automatische Schwelle auf Pixel testen.
+- Noch offen: Speicherwerte, manuelles Leeren, Datenbestand nach Bereinigung und automatische 128-MB-Schwelle auf Pixel testen.
 
 
 ## Build-Abschluss – Speicher & Cache
