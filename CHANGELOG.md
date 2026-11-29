@@ -129,7 +129,9 @@ Alle wesentlichen Änderungen, Erweiterungen, Reparaturen und Problembehebungen 
 - **Navigation:** Die Markierung der unteren Navigation wird aus dem tatsächlich sichtbaren Fragment synchronisiert. Einstellungen behalten den zuletzt aktiven Hauptbereich; der Lernpfad wird dem Lernstudio-Tab zugeordnet.
 - **PDF-Dateiauswahl:** Der Android-Dokumentpicker bleibt ein eigener Systemdialog; Abbrechen kehrt zum Songbook zurück, ohne den App-Navigationsstack zu verändern.
 - **Prüfung:** Das CI führt die neue Transformation zweimal aus (Idempotenzprüfung) und kontrolliert zentrale Zuständigkeit, Reihenfolge, Unterseiten und Navigationsmarkierung vor dem Kotlin-Build.
-- **Build-/Gerätestatus:** Der nächste erfolgreiche Build muss die Kotlin-Kompilierung bestehen. Die tatsächliche Gesten-/Zurück-Bedienung wird anschließend auf dem Pixel-Gerät geprüft.
+- **Build 708:** Run `46319726005` erfolgreich; zentrale Navigationsprüfungen, Kotlin-Kompilierung, APK, Quellprojekt-Backup und Beta-Release abgeschlossen. Version `3.1.0-beta.708`, versionCode `1708`.
+- **APK:** https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/releases/download/beta-latest/saitenwerk-beta.apk
+- **Gerätestatus:** noch nicht auf dem Pixel bestätigt. Akkorddetail, PDF-Dateiauswahl/Import, Songbook, Lernstudio, Einstellungen, Dialoge und Bottom-Navigation müssen praktisch getestet werden.
 
 ## Repository-Aufräumung – 23.11.2026
 - **Repository bereinigt:** Nicht vom aktuellen GitHub-Actions-Build benötigte historische Alpha-7-Backups und das ursprüngliche Alpha-7-ZIP wurden aus dem aktiven Repository-Pfad nach `archiv/` verschoben.
