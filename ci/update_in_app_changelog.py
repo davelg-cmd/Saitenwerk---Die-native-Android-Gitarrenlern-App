@@ -52,11 +52,10 @@ current_build_for_entry = int(os.environ.get("VERSION_CODE", "0")) - 1000
 if current_build_for_entry > 503:
     from datetime import datetime
     build_date = datetime.now().strftime("%d.%m.%Y")
-    description = (
+    custom_description = os.environ.get("SAITENWERK_CHANGELOG_DESCRIPTION", "").strip()
+    description = custom_description or (
         "In-App-Changelog dauerhaft verbessert: Build 655 ist jetzt korrekt als Sortierkorrektur dokumentiert. Bereits vorhandene Build-Einträge werden aus der vorherigen App-Version übernommen, fehlende historische Einträge bleiben erhalten und die gesamte Liste wird numerisch absteigend sortiert."
         if current_build_for_entry == 656 else
-        "Live-Fortschrittsanzeige für App-Updates: Download mit animiertem Ladeindikator, Prozentwert, geladener und gesamter Datenmenge; Pausenstatus und automatische Wiederaufnahme werden sichtbar. Nach 100 Prozent wird die APK-Prüfung und Installation angezeigt."
-        if current_build_for_entry == 669 else
         "Technische Verbesserungen und Fehlerkorrekturen an SaitenWerk."
     )
     entry = f'            "{build_date} · Build {current_build_for_entry}" to "{description}",\n'
