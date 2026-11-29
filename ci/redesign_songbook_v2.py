@@ -143,6 +143,30 @@ home=r'''    private fun buildHome() {
         val importPdfButton=button("＋  PDF einlesen und Songs übernehmen")
         importPdfButton.setOnClickListener{saitenwerkPdfPicker.launch(arrayOf("application/pdf"))}
         root.addView(importPdfButton)
+        val importedPdfs=db.importedPdfs()
+        if(importedPdfs.isNotEmpty()) {
+            addText("MEINE IMPORTIERTEN PDFS",13f,Color.rgb(205,145,91),2)
+            importedPdfs.forEach { pdf ->
+                val pdfCard=card()
+                pdfCard.addView(label("▤  "+pdf.displayName,16f,Color.WHITE))
+                pdfCard.addView(label(pdf.songCount.toString()+" erkannte Songs",12f,Color.LTGRAY))
+                val remove=button("PDF löschen")
+                remove.setOnClickListener {
+                    androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Importiertes PDF löschen?")
+                        .setMessage("\"${pdf.displayName}\" und die ausschließlich daraus importierten Songs werden aus SaitenWerk entfernt. Die Original-PDF-Datei auf deinem Gerät bleibt erhalten. Manuell angelegte Songs und Songs aus anderen PDFs bleiben bestehen.")
+                        .setNegativeButton("Abbrechen",null)
+                        .setPositiveButton("Löschen") { _, _ ->
+                            db.removePdf(pdf.uri)
+                            runCatching { requireContext().contentResolver.releasePersistableUriPermission(Uri.parse(pdf.uri),Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                            buildHome()
+                            Toast.makeText(requireContext(),"PDF-Import und zugehörige Songs gelöscht.",Toast.LENGTH_LONG).show()
+                        }.show()
+                }
+                pdfCard.addView(remove)
+                root.addView(pdfCard)
+            }
+        }
         addText("PDF-Import: Akkorde werden aus ihrer Position erkannt und oberhalb der passenden Textzeile dargestellt.",12f,Color.LTGRAY,4)
         val search=EditText(requireContext()).apply{hint="Song oder Künstler suchen";setSingleLine();setTextColor(Color.WHITE);setHintTextColor(Color.LTGRAY);setPadding(dp(14),0,dp(14),0);setBackgroundColor(Color.rgb(25,38,48))}
         root.addView(search,LinearLayout.LayoutParams(-1,dp(50)).apply{topMargin=dp(10);bottomMargin=dp(8)})
