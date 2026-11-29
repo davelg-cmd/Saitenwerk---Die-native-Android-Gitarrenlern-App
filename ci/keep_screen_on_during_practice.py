@@ -10,8 +10,8 @@ def keep_awake_in_fragment(source: str, class_name: str, end_marker: str) -> str
     # (z. B. SaitenWerkBackHandler). Nicht auf die alte exakte Deklaration
     # "class X : Fragment() {" festlegen.
     declaration = re.compile(
-        r"(?m)^class\\s+" + re.escape(class_name) +
-        r"\\s*:\\s*Fragment\\(\\)(?:\\s*,[^\\n{]+)?\\s*\\{"
+        r"(?m)^class\s+" + re.escape(class_name) +
+        r"\s*:\s*Fragment\(\)(?:\s*,[^\n{]+)?\s*\{"
     )
     match = declaration.search(source)
     start = match.start() if match else -1
@@ -64,8 +64,8 @@ source = keep_awake_in_fragment(source, "LearnFragment", "\nclass PathFragment")
 # Validate both fragment blocks with the same tolerant declaration matcher.
 def fragment_block(source: str, class_name: str, end_marker: str) -> str:
     declaration = re.compile(
-        r"(?m)^class\\s+" + re.escape(class_name) +
-        r"\\s*:\\s*Fragment\\(\\)(?:\\s*,[^\\n{]+)?\\s*\\{"
+        r"(?m)^class\s+" + re.escape(class_name) +
+        r"\s*:\s*Fragment\(\)(?:\s*,[^\n{]+)?\s*\{"
     )
     match = declaration.search(source)
     if not match:
@@ -75,8 +75,8 @@ def fragment_block(source: str, class_name: str, end_marker: str) -> str:
         raise SystemExit(f"FEHLER: Ende von {class_name} fehlt nach Einfügen.")
     return source[match.start():end]
 
-tuner = fragment_block(source, "TunerFragment", "\\nclass TunerGaugeView")
-learn = fragment_block(source, "LearnFragment", "\\nclass PathFragment")
+tuner = fragment_block(source, "TunerFragment", "\nclass TunerGaugeView")
+learn = fragment_block(source, "LearnFragment", "\nclass PathFragment")
 if "FLAG_KEEP_SCREEN_ON" not in tuner:
     raise SystemExit("FEHLER: Display-Flag im Stimmgerät fehlt")
 if "FLAG_KEEP_SCREEN_ON" not in learn:
