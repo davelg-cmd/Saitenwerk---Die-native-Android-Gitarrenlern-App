@@ -1,3 +1,10 @@
+## Speicher & Cache – Build 683
+
+- **Speicherübersicht:** SaitenWerk zeigt löschbaren Cache und dauerhaft gespeicherte App-Daten getrennt an.
+- **Sichere manuelle Bereinigung:** Der Button entfernt ausschließlich Inhalte aus den app-eigenen Cache-Verzeichnissen.
+- **Automatische Begrenzung:** Überschreitet der Cache 128 MB, wird er beim App-Start im Hintergrund geleert.
+- **Persönliche Daten geschützt:** Songdatenbank, importierte PDF-Verknüpfungen, Einstellungen, Lernfortschritte und Update-Downloads liegen außerhalb der Löschpfade.
+
 ## Live-Fortschritt für App-Updates
 
 - **Sichtbarer Downloadstatus:** Beim Aktualisieren zeigt Saitenwerk einen eigenen Fortschrittsdialog statt nur einer kurzen Startmeldung.
