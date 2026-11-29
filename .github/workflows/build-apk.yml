@@ -1197,12 +1197,49 @@ jobs:
           print("ZURÜCK-NAVIGATION: PASS – Activity, Fragment-Stack, Dialoge, Dropdowns, Inline-Ansichten und gespeicherte Checkboxen geprüft.")
           PY
 
+      - name: Zurück-Navigation zentralisieren und Regressionen prüfen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          # Twice-run check: the source transformation must be safely repeatable.
+          python3 ci/repair_complete_back_navigation.py
+          python3 ci/repair_complete_back_navigation.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["PROJECT_DIR"])
+          main = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text(encoding="utf-8")
+          song = (root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          checks = {
+              "one central Activity dispatcher": main.count("onBackPressedDispatcher.addCallback(this") == 1,
+              "active inline handler runs before FragmentManager pop": main.index("current.handleSaitenWerkBack()") < main.index("manager.popBackStack()"),
+              "chord details use central handler": "class ChordsFragment : Fragment(), SaitenWerkBackHandler" in main and "detailOpen = true" in main,
+              "learning subpages use central handler": "class LearnFragment : Fragment(), SaitenWerkBackHandler" in main and "backToOverview?.invoke()" in main,
+              "song detail uses central handler": "class SongbookFragment : Fragment(), SaitenWerkBackHandler" in song,
+              "no competing fragment callbacks": all(x not in main for x in ("detailBackCallback", "learnBackCallback")) and "songDetailBackCallback" not in song,
+              "bottom navigation follows visible destination": "is HomeFragment -> 1" in main and "is ChordsFragment -> 3" in main and "else -> lastMainSectionId" in main,
+              "settings retain last main section": "is SettingsFragment -> lastMainSectionId" in main,
+              "learning path maps to learning tab": "is LearnFragment, is PathFragment -> 5" in main,
+              "route names retained": "tx.addToBackStack(fragment.javaClass.name)" in main,
+              "asynchronous stack listener retained": "addOnBackStackChangedListener { syncBottomNavigation() }" in main,
+              "native dialogs and dropdowns retained": "AlertDialog.Builder" in main and "AlertDialog.Builder" in song and "Spinner(a)" in main,
+              "chord selection system Back and explicit cancel remain distinct": "setOnCancelListener { applyChordSelection(false) }" in main and '.setNegativeButton("Abbrechen", null)' in main,
+              "PDF picker remains Android document picker": "ActivityResultContracts.OpenDocument()" in song and "saitenwerkPdfPicker.launch(arrayOf(" in song,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("ZENTRALE ZURÜCK-NAVIGATION FEHLER: " + ", ".join(failed))
+          print("ZENTRALE ZURÜCK-NAVIGATION: PASS – ein Dispatcher, korrekte Priorität, drei Inline-Unterseiten und Bottom-Navigation geprüft.")
+          print("PDF-PICKER / DIALOGE / DROPDOWNS: PASS – native Android-Auswahl und bestehende Overlay-Behandlung bleiben erhalten.")
+          PY
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.run_number == 704 && 'Zurück-Navigation app-weit überarbeitet: System-Zurück schließt zuerst Dialoge, Dropdowns und Unterseiten; Hauptbereiche werden ohne doppelte Navigationsziele verwaltet. Akkord- und Songdetails sowie Lernstudio-Unterseiten kehren zuerst zur Übersicht zurück. Checkboxen und gültige Akkord-Mehrfachauswahlen bleiben erhalten.' || '' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.event.head_commit.message == 'Integrate centralized back navigation' && 'Zurück-Navigation zentral repariert: System-Zurück schließt zuerst aktive Akkord-, Lernstudio- und Songbook-Unterseiten, bevor der Fragment-Stack verändert wird. Die untere Navigation folgt dem tatsächlich sichtbaren Bereich; Einstellungen behalten den zuletzt aktiven Hauptbereich. Die PDF-Dateiauswahl kehrt beim Abbrechen ins Songbook zurück.' || '' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
