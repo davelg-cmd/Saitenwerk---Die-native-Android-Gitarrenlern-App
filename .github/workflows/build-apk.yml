@@ -299,8 +299,13 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
-          base64 -d ci/premium_chords_library.py.gz.b64 | gzip -dc > ci/premium_chords_library.py
-          python3 ci/premium_chords_library.py
+          MAIN="$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+          if grep -q 'SAITENWERK_CHORDS_PREMIUM_V1' "$MAIN"; then
+            echo "Premium-Akkordbibliothek ist bereits vollständig im geprüften Projektstand enthalten; keine erneute Patch-Anwendung."
+          else
+            base64 -d ci/premium_chords_library.py.gz.b64 | gzip -dc > ci/premium_chords_library.py
+            python3 ci/premium_chords_library.py
+          fi
 
       - name: Premium-Akkordbibliothek validieren
         env:
