@@ -21,12 +21,12 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Build 682 wurde installiert; Nutzer bestätigt, dass der Changelog nun richtig sortiert und dargestellt wird.
    - Die letzten drei Einträge werden vollständig angezeigt; ältere Einträge bleiben über den separaten Scrollbereich erreichbar.
    - Keine weitere Sortieränderung nötig, solange kein neuer Fehler gemeldet wird.
-1. **Speicher & Cache – Implementierung in Arbeit**
+1. **Speicher & Cache – implementiert, Gerätetest offen**
    - Quellstand Build 682 geprüft: Songbook-Datenbank liegt im privaten Datenbankverzeichnis; PDF-Originale werden über Dokument-URIs referenziert; OCR-Seitenbilder werden im Arbeitsspeicher verarbeitet und recycelt.
    - Neue Verwaltung zeigt löschbaren Cache und dauerhafte App-Daten getrennt an.
    - Manuelle Bereinigung greift ausschließlich auf `cacheDir` und `externalCacheDir) zu; automatische Bereinigung startet oberhalb von 128 MB.
    - Datenbank, SharedPreferences, App-Dateien, Songbook-Inhalte und Update-Downloads liegen außerhalb der Löschpfade.
-   - Build-/Gerätetest für die neue Speicheroberfläche steht noch aus.
+   - Build 691 (Run `46314883050`) erfolgreich; Kotlin-Kompilierung, APK- und Quellprojekt-Artefakt erfolgreich. Gerätetest der Speicheroberfläche steht noch aus.
 2. **Liederbuch/PDF-Import vollständig validieren**
    - Das besprochene PDF hat 469 Seiten; eine frühere Diagnose fand 428 mögliche Songs. Das ist keine bestätigte Zahl korrekt importierter Songs.
    - Layoutbasierte PDF-Auslesung und OCR-Fallback mit ML Kit sind implementiert; Akkordzeilen sollen oberhalb/unterhalb zugehöriger Textzeilen anhand ihrer Position zugeordnet werden.
@@ -76,7 +76,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 | Einstellungen/App-Informationen | Vorhanden | vollständiger UI-Abgleich offen |
 | In-App-Changelog | Fehler gemeldet | Sortierpatch CI-erfolgreich, Nutzer meldet weiterhin Fehler |
 | Automatische APK-Updates | Implementiert | Build 682 installiert; Fortschrittsanzeige kann erst beim nächsten verfügbaren Update praktisch geprüft werden |
-| Speicher & Cache | Integriert im nächsten Build | getrennte Speicheranzeige, manuelles Leeren und automatische 128-MB-Cachegrenze; Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
+| Speicher & Cache | Integriert (Build 691) | getrennte Speicheranzeige, manuelles Leeren und automatische 128-MB-Cachegrenze; Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
 
 ## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
 - Hör-Quiz vorerst ausschließlich: Akkorde am Klang erkennen.
@@ -129,3 +129,11 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Build-/Workflow-Ergebnis: ausstehend.
 - Auf Gerät geprüft: nein.
 - Noch offen: Build/Kotlin-Kompilierung, Speicherwerte, manuelles Leeren und automatische Schwelle auf Pixel testen.
+
+
+## Build-Abschluss – Speicher & Cache
+- Build: 691 (Version 3.1.0-beta.691, versionCode 1691)
+- Workflow: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/actions/runs/46314883050
+- Ergebnis: success; APK und Quellprojekt-Artefakte erstellt; Beta-Release aktualisiert.
+- Quellprüfung: Speicherbereich ist im endgültigen MainActivity-Quellstand nach der Einstellungen-Generierung vorhanden; `AppStorageManager.kt` ist Teil des APK-Quellprojekts.
+- Gerätetest: ausstehend; erst nach Installation bestätigen, dass Cachewerte plausibel sind, Cache leeren funktioniert und Songs/PDFs/Einstellungen/Lernfortschritt erhalten bleiben.
