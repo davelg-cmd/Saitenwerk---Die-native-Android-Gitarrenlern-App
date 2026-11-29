@@ -73,7 +73,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 | YouTube-Wiedergabe | Teilweise | tatsächliche Wiedergabe/Synchronisation prüfen |
 | Einstellungen/App-Informationen | Vorhanden | vollständiger UI-Abgleich offen |
 | In-App-Changelog | Fehler gemeldet | Sortierpatch CI-erfolgreich, Nutzer meldet weiterhin Fehler |
-| Automatische APK-Updates | Implementiert | auf Gerät testen |
+| Automatische APK-Updates | Implementiert | Live-Fortschrittsdialog mit Prozent-/MB-Anzeige, Pausenstatus und Wiederaufnahme ergänzt; Gerätetest bleibt erforderlich |
 | GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
 
 ## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
@@ -104,3 +104,14 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - Build-/Workflow-Ergebnis:
 - Auf Gerät geprüft:
 - Noch offen:
+
+
+## Ergänzung – Live-Fortschritt bei App-Updates
+- Datum: 29.11.2026
+- Bereich: Automatische APK-Updates
+- Änderung: Eigener Fortschrittsdialog fragt Android DownloadManager regelmäßig ab und zeigt Prozentwert, geladene/gesamte Datenmenge, Verbindungsaufbau, Pause, Abschluss und Installationsvorbereitung. Beim Zurückkehren in die App wird ein laufender Download wieder angezeigt.
+- CI-Integration: `ci/add_update_download_progress.py`; Validierung im Build-Workflow.
+- Changelog: `CHANGELOG.md` und In-App-Changelog über `SAITENWERK_CHANGELOG_DESCRIPTION`.
+- Build-/Workflow-Ergebnis: ausstehend.
+- Auf Gerät geprüft: nein.
+- Noch offen: Downloadgeschwindigkeit unabhängig prüfen (Server/Netzwerk/DownloadManager); auf Pixel testen, ob Prozentanzeige fortlaufend steigt und der Hintergrundmodus korrekt funktioniert.
