@@ -119,11 +119,11 @@ if build_numbers != sorted(set(build_numbers), reverse=True):
 s = s[:start] + changes + s[end:]
 
 generated_start = s.find("        val changes = listOf(")
-generated_end = s.find("\\n        changes.forEach", generated_start)
+generated_end = s.find("\n        changes.forEach", generated_start)
 if generated_start < 0 or generated_end < 0:
     raise SystemExit("FEHLER: Erzeugter In-App-Changelog konnte nicht erneut aus MainActivity.kt gelesen werden.")
 generated_block = s[generated_start:generated_end]
-generated_numbers = [int(n) for n in re.findall(r'"[^"]*Build\\s+(\\d+)"\\s+to\\s+"', generated_block)]
+generated_numbers = [int(n) for n in re.findall(r'"[^"]*Build\s+(\d+)"\s+to\s+"', generated_block)]
 if generated_numbers != sorted(set(generated_numbers), reverse=True):
     raise SystemExit("FEHLER: Tatsächlich erzeugte MainActivity.kt enthält doppelte oder falsch sortierte Changelog-Buildnummern.")
 
