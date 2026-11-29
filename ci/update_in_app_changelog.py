@@ -73,12 +73,12 @@ if current_build != 427:
 
 # Sort the complete history numerically by build number (newest first).
 # This also places dynamically generated current-build entries correctly.
-sort_marker = '\\n        )'
+sort_marker = '\n        )'
 if sort_marker not in changes:
     raise SystemExit("FEHLER: Ende der Changelog-Liste zum Sortieren nicht gefunden.")
 changes = changes.replace(
     sort_marker,
-    '\\n        ).sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }',
+    '\n        ).sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }',
     1,
 )
 
