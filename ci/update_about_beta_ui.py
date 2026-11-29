@@ -13,12 +13,12 @@ if "App-Informationen" not in s or "Changelog" not in s:
 def learn_fragment_bounds(source: str):
     # LearnFragment implementiert inzwischen zusätzliche Interfaces.
     learn_match = re.search(
-        r"(?m)^class\\s+LearnFragment\\s*:\\s*Fragment\\(\\)(?:\\s*,[^\\n{]+)?\\s*\\{",
+        r"(?m)^class\s+LearnFragment\s*:\s*Fragment\(\)(?:\s*,[^\n{]+)?\s*\{",
         source,
     )
     if not learn_match:
         raise SystemExit("FEHLER: Lernstudio-Klasse nicht gefunden.")
-    path_match = re.search(r"(?m)^class\\s+PathFragment\\b", source[learn_match.end():])
+    path_match = re.search(r"(?m)^class\s+PathFragment\b", source[learn_match.end():])
     if not path_match:
         raise SystemExit("FEHLER: Ende des Lernstudios (PathFragment) nicht gefunden.")
     return learn_match.start(), learn_match.end() + path_match.start()
