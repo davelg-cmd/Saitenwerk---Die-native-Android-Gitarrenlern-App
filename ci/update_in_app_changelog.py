@@ -109,7 +109,13 @@ for line in changes.splitlines():
 if not entries_by_build:
     raise SystemExit("FEHLER: Keine gültigen Build-Einträge im In-App-Changelog gefunden.")
 ordered_entries = [entries_by_build[n] for n in sorted(entries_by_build, reverse=True)]
-changes = "\n".join([header] + ["            " + line for line in ordered_entries] + ["        )"])
+pair_entries = []
+for line in ordered_entries:
+    pair_match = entry_pattern.match(line)
+    if not pair_match:
+        raise SystemExit("FEHLER: Ungültiger Changelog-Eintrag beim Kotlin-Export.")
+    pair_entries.append('            Pair("{}","{}"),'.format(pair_match.group(2), pair_match.group(4)))
+changes = "\n".join([header] + pair_entries + ["        )"])
 changes += '.sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }'
 build_numbers = [int(n) for n in re.findall(r'"[^"]*Build\s+(\d+)"\s+to\s+"', changes)]
 if build_numbers != sorted(set(build_numbers), reverse=True):
@@ -123,7 +129,7 @@ generated_end = s.find("\n        changes.forEach", generated_start)
 if generated_start < 0 or generated_end < 0:
     raise SystemExit("FEHLER: Erzeugter In-App-Changelog konnte nicht erneut aus MainActivity.kt gelesen werden.")
 generated_block = s[generated_start:generated_end]
-generated_numbers = [int(n) for n in re.findall(r'"[^"]*Build\s+(\d+)"\s+to\s+"', generated_block)]
+generated_numbers = [int(n) for n in re.findall(r'Pair\("[^"]*Build\s+(\d+)"\s*,\s*"', generated_block)]
 if generated_numbers != sorted(set(generated_numbers), reverse=True):
     raise SystemExit("FEHLER: Tatsächlich erzeugte MainActivity.kt enthält doppelte oder falsch sortierte Changelog-Buildnummern.")
 
