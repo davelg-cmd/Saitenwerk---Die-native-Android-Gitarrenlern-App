@@ -1,5 +1,7 @@
 ## Speicher & Cache
 
+- **Dialogverhalten korrigiert:** Nach „Cache sicher leeren“ schließt sich das Speicherfenster vollständig. Eine kurze Bestätigung zeigt anschließend den freigegebenen Speicherplatz und die Anzahl entfernter Cache-Dateien.
+
 - **Speicherübersicht:** SaitenWerk zeigt löschbaren Cache und dauerhaft gespeicherte App-Daten getrennt an.
 - **Sichere manuelle Bereinigung:** Der Button entfernt ausschließlich Inhalte aus den app-eigenen Cache-Verzeichnissen.
 - **Automatische Begrenzung:** Überschreitet der Cache 128 MB, wird er beim App-Start im Hintergrund geleert.
