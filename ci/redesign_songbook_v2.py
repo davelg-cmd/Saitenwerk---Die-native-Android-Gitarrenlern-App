@@ -4,6 +4,11 @@ import os
 root=Path(os.environ["PROJECT_DIR"])
 p=root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s=p.read_text(encoding="utf-8")
+s=s.replace("import android.net.Uri\\n", "import android.net.Uri\\nimport androidx.activity.result.contract.ActivityResultContracts\\n", 1) if "ActivityResultContracts" not in s else s
+s=s.replace("class SongbookFragment : Fragment() {", """class SongbookFragment : Fragment() {
+    private val saitenwerkPdfPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importPdf(uri)
+    }""", 1)
 s=s.replace("        seedPublicDomainSongsIfEmpty()\n","",1)
 a=s.find("    private fun buildHome() {")
 if a < 0: raise SystemExit("buildHome anchor missing")
@@ -135,6 +140,10 @@ home=r'''    private fun buildHome() {
         }
         val addSong=button("＋  Lied manuell hinzufügen")
         addSong.setOnClickListener{openManualSongDialog()};root.addView(addSong)
+        val importPdfButton=button("＋  PDF einlesen und Songs übernehmen")
+        importPdfButton.setOnClickListener{saitenwerkPdfPicker.launch(arrayOf("application/pdf"))}
+        root.addView(importPdfButton)
+        addText("PDF-Import: Akkorde werden aus ihrer Position erkannt und oberhalb der passenden Textzeile dargestellt.",12f,Color.LTGRAY,4)
         val search=EditText(requireContext()).apply{hint="Song oder Künstler suchen";setSingleLine();setTextColor(Color.WHITE);setHintTextColor(Color.LTGRAY);setPadding(dp(14),0,dp(14),0);setBackgroundColor(Color.rgb(25,38,48))}
         root.addView(search,LinearLayout.LayoutParams(-1,dp(50)).apply{topMargin=dp(10);bottomMargin=dp(8)})
         val tabs=LinearLayout(requireContext()).apply{orientation=LinearLayout.HORIZONTAL}
@@ -187,8 +196,23 @@ if a<0 or b<0: raise SystemExit("Song player anchors missing")
 player=r'''    private fun showSong(song: SongbookSong) {
         root.removeAllViews()
         val prefs=requireContext().getSharedPreferences("songbook_player_v2",Context.MODE_PRIVATE)
-        // Leading spaces are significant: they preserve chord positions copied from the PDF.
-        val lines=song.lyrics.lines().filter{it.isNotBlank()}
+        // Preserve the copied PDF layout. The layout importer stores positioned
+        // chords as [[CHORDS:G@0.123,A@0.500]] immediately before the lyric line.
+        // Convert that metadata back into a fixed-width chord row for the native player.
+        val lines=song.lyrics.lines().filter{it.isNotBlank()}.flatMap { raw ->
+            val m=Regex("""^\\[\\[CHORDS:([^]]+)]](.*)$""").matchEntire(raw)
+            if(m==null) listOf(raw) else {
+                val chordRow=CharArray(96){' '}
+                m.groupValues[1].split(",").forEach { entry ->
+                    val parts=entry.split("@",limit=2)
+                    val chord=parts.getOrNull(0).orEmpty()
+                    val x=parts.getOrNull(1)?.toFloatOrNull()?.coerceIn(0f,0.98f) ?: 0f
+                    val pos=(x*96f).toInt().coerceIn(0,95)
+                    chord.forEachIndexed { k,ch -> if(pos+k<96) chordRow[pos+k]=ch }
+                }
+                listOf(String(chordRow).trimEnd(),m.groupValues[2])
+            }
+        }
         val chords=runCatching{org.json.JSONObject(prefs.getString("chords_"+song.id,"{}")?:"{}")}.getOrElse{org.json.JSONObject()}
         var active=0
         var transpose=prefs.getInt("transpose_"+song.id,0)
