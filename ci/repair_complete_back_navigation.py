@@ -265,20 +265,19 @@ main = replace_once(
 )
 
 song = replace_once(song, "import androidx.activity.OnBackPressedCallback\n", "", "remove local dispatcher import")
-# Songbook kann bereits vor diesem Workflow-Schritt den zentralen Back-Vertrag
-# implementieren. In diesem Fall nicht erneut die alte Callback-Struktur erwarten.
+# Songbook wird im Basisprojekt ohne lokalen Back-Callback erzeugt.
+# Den zentralen Vertrag direkt in diese Basisstruktur integrieren; keine alte
+# Callback-Variante als Voraussetzung annehmen.
 song_handler_ready = (
     "class SongbookFragment : Fragment(), SaitenWerkBackHandler" in song
     and "override fun handleSaitenWerkBack(): Boolean" in song
     and "songDetailOpen" in song
-    and "buildHome()" in song
+    and "returnToSongbookHomeFromNavigation()" in song
 )
 if not song_handler_ready:
     song = replace_once(
         song,
-        """class SongbookFragment : Fragment() {
-    private var songDetailBackCallback: OnBackPressedCallback? = null
-    private var songDetailOpen = false""",
+        "class SongbookFragment : Fragment() {",
         """class SongbookFragment : Fragment(), SaitenWerkBackHandler {
     private var songDetailOpen = false
 
@@ -286,40 +285,25 @@ if not song_handler_ready:
         if (!songDetailOpen) return false
         buildHome()
         return true
-    }""",
-        "Songbook central back handler"
-    )
-
-# Alte lokale Callbacks nur dann entfernen, wenn sie in diesem Quellstand
-# tatsächlich noch vorhanden sind.
-if "songDetailBackCallback" in song:
-    song = replace_once(
-        song,
-        """    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val callback = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() { returnToSongbookHomeFromNavigation() }
-        }
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
-        songDetailBackCallback = callback
     }
 
     fun returnToSongbookHomeFromNavigation() {
-        if (songDetailOpen) buildHome()
-    }
-
-    private fun buildHome() {
-        songDetailOpen = false
-        songDetailBackCallback?.isEnabled = false""",
-        """    fun returnToSongbookHomeFromNavigation() {
         handleSaitenWerkBack()
-    }
-
-    private fun buildHome() {
-        songDetailOpen = false""",
-        "Songbook lifecycle callback removal"
+    }""",
+        "Songbook central back handler"
     )
-    song = replace_once(song, "        songDetailBackCallback?.isEnabled = true\n", "", "Songbook detail activation cleanup")
+    song = replace_once(
+        song,
+        "    private fun buildHome() {",
+        "    private fun buildHome() {\\n        songDetailOpen = false",
+        "Songbook detail reset"
+    )
+    song = replace_once(
+        song,
+        "    private fun showSong(song: SongbookSong) {",
+        "    private fun showSong(song: SongbookSong) {\\n        songDetailOpen = true",
+        "Songbook detail activation"
+    )
 
 
 checks = {
