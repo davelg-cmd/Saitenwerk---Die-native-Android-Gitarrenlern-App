@@ -169,94 +169,82 @@ internal object SongbookLayoutImporter {
 }
 
 private object SongbookLayoutParser {
-    private val chord=Regex("""^[A-H](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:aj7|7|9|11|13)?|sus[24]?|add9|dim7?|aug|[0-9]{1,2})?(?:\([^()]{1,8}\))?(?:/[A-H](?:#|b)?)?$""",RegexOption.IGNORE_CASE)
+    private val chord=Regex("""^[A-H](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:aj7|7|9|11|13)?|sus[24]?|add9|dim7?|aug|[0-9]{1,2})?(?:\([^()]{1,12}\))?(?:/[A-H](?:#|b)?)?$""",RegexOption.IGNORE_CASE)
     private fun chordValue(raw:String)=raw.trim().trim('(',')','[',']','{','}',',',':',';','|')
     private fun isChordToken(raw:String)=chord.matches(chordValue(raw))
     private val toc=Regex("""\s*(?:\.{2,}|…{1,})\s*\d{1,4}\s*$""")
+    private val hintStart=Regex("""(?i)^(?:intro|outro|zwischenspiel|interlude|solo|bridge|capo|trans\.?|transponier|stimmung|tuning|spielhinweis|hinweis|gitarrenhinweis|akkordfolge|tempo|bpm)\b""")
     private fun isChordLine(line:LayoutLine)=line.tokens.isNotEmpty() &&
-        line.tokens.all { isChordToken(it.text) } &&
-        line.tokens.size<=18
+        line.tokens.all { isChordToken(it.text) } && line.tokens.size<=24
     private fun letters(s:String)=s.count{it.isLetter()}
     private fun cleanTitle(s:String)=s.trim().trim('#','*','-','♪','♫',' ').replace(Regex("""\s+""")," ")
     private fun titleCandidate(page:LayoutPage,index:Int,median:Float):Boolean {
         val line=page.lines[index]
         val text=cleanTitle(line.text)
-        if(text.length !in 3..100 || letters(text)<3 || isChordLine(line) || toc.containsMatchIn(text)) return false
-        if(Regex("""(?i)^(seite|page|inhalt|inhaltsverzeichnis|index|copyright|www\.)""").containsMatchIn(text)) return false
-        // Nur eine reine Seitenzahl verwerfen; nummerierte Songtitel wie "99 Luftballons"
-        // oder "1000 und eine Nacht" sind gültige Titel.
+        if(text.length !in 3..100 || letters(text)<3 || isChordLine(line) || toc.containsMatchIn(text) || hintStart.containsMatchIn(text)) return false
+        if(Regex("""(?i)^(seite|page|inhalt|inhaltsverzeichnis|index|copyright|www\.|trans\.|capo\b|stimmung\b|tuning\b)""").containsMatchIn(text)) return false
         if(text.matches(Regex("""^\d{1,4}$"""))) return false
         if(text.count{it in ".!?;:"}>=3 && text.length>35) return false
         if(text.split(Regex("""\s+""")).size>14 && text.length>70) return false
-
         val prev=page.lines.getOrNull(index-1)
         val next=page.lines.getOrNull(index+1)
         val gapBefore=prev?.let{line.y-(it.y+it.height)} ?: line.y
         val gapAfter=next?.let{it.y-(line.y+line.height)} ?: line.height
-        // Nur klar hervorgehobene Überschriften akzeptieren. Versalien allein
-        // sind in Gitarren-Liederbüchern häufig normale Liedtextzeilen.
         val large=line.fontSize>=median*1.25f
         val bold=Regex("""(?i)(bold|black|demi|heavy|semibold)""").containsMatchIn(line.fontName)
         val atTop=line.y<page.height*0.10f
-
         var following=0
         var chordFollowing=0
-        for(k in 1..min(6,page.lines.size-index-1)){
+        for(k in 1..min(8,page.lines.size-index-1)){
             val n=page.lines[index+k]
-            if(isChordLine(n)) chordFollowing++ else if(letters(n.text)>=8) following++
+            if(isChordLine(n)) chordFollowing++ else if(letters(n.text)>=8 && !hintStart.containsMatchIn(n.text)) following++
         }
-        val songBody=(following>=1 && (chordFollowing>=1 || following>=2))
-        // Ein Liedtitel muss sich nicht nur inhaltlich, sondern auch typografisch
-        // vom Liedtext abheben. Die frühere Regel zählte "Großbuchstaben" und
-        // "Seitenanfang" als gleichwertige Signale. Dadurch wurden bei manchen
-        // Songbooks viele normale Textzeilen als neue Titel erkannt.
-        // Ein echter Titel muss sich sichtbar vom Fließtext abheben.
-        // Großschreibung allein reicht nicht: In vielen Songbooks stehen
-        // normale Liedzeilen ebenfalls komplett in Versalien.
-        val nextIsChord=page.lines.getOrNull(index+1)?.let{isChordLine(it)}==true
+        val songBody=following>=1 && (chordFollowing>=1 || following>=2)
         val strongGapBefore=gapBefore>median*1.25f
-        val strongGapAfter=gapAfter>median*0.75f
-        val shortEnough=text.length<=70 && text.split(Regex("""\s+""")).size<=10
+        val strongGapAfter=gapAfter>median*0.65f
+        val shortEnough=text.length<=80 && text.split(Regex("""\s+""")).size<=12
         val titleShape=!text.endsWith(".") && !text.endsWith(",") && !text.endsWith(":") &&
             !text.matches(Regex("""(?i).*[!?].*[!?].*"""))
         val styleSignal=large || bold
-        // Innerhalb einer Seite braucht ein Titel Abstand vor UND nach sich.
-        // Am Seitenanfang genügt die deutliche typografische Hervorhebung plus
-        // Abstand zum folgenden Inhalt. Ein nachfolgender Akkordblock stützt
-        // die Erkennung, ersetzt aber niemals die Titel-Hervorhebung.
-        val structurallySeparated =
-            (strongGapBefore && strongGapAfter && styleSignal) ||
-            (atTop && strongGapAfter && styleSignal)
-        val supportedSongStart = songBody && (nextIsChord || following>=2)
-        return supportedSongStart && shortEnough && titleShape && structurallySeparated
+        val structurallySeparated=(strongGapBefore && strongGapAfter && styleSignal) ||
+            (atTop && styleSignal && (strongGapAfter || next!=null))
+        return songBody && shortEnough && titleShape && structurallySeparated
     }
 
-    private fun Boolean.toInt():Int=if(this)1 else 0
+    private fun chordPlacements(line:LayoutLine,page:LayoutPage):List<String> =
+        line.tokens.mapNotNull { token ->
+            val value=chordValue(token.text)
+            if(!isChordToken(value)) null else {
+                val x=(token.x/page.width).coerceIn(0f,0.98f)
+                value+"@"+String.format(Locale.US,"%.3f",x)
+            }
+        }
+
+    private fun metadata(raw:String):Pair<String,String> {
+        val title=cleanTitle(raw)
+        val parenthetical=Regex("""^(.*?)\s+\(([^()]*)\)\s*$""").matchEntire(title)
+        val dash=if(parenthetical==null) Regex("""^(.{3,70}?)\s+[–—-]\s+([^–—-]{2,45})$""").matchEntire(title) else null
+        val match=parenthetical ?: dash
+        val name=match?.groupValues?.get(1)?.trim().orEmpty().ifBlank{title}
+        val artist=match?.groupValues?.get(2)?.trim().orEmpty()
+        return name.take(120) to artist.take(100).ifBlank{"Unbekannter Künstler"}
+    }
+
     fun parse(pages:List<LayoutPage>,source:String):List<SongbookSong> {
         if(pages.isEmpty()) return emptyList()
         val rawStarts=mutableListOf<Pair<Int,Int>>()
         pages.forEachIndexed { pi,page ->
             val median=(page.lines.map{it.height}.sorted().let{it.getOrNull(it.size/2)} ?: 8f).coerceAtLeast(1f)
-            // Dieses Liederbuch ist seitenweise aufgebaut: Die Diagnose zeigt
-            // den eigentlichen Songtitel jeweils als deutlich größere Kopfzeile
-            // im oberen Seitenbereich. Überschriften innerhalb des Liedtexts
-            // (Strophen/Refrains, Versalien oder hervorgehobene Zeilen) dürfen
-            // deshalb keine neuen Songs erzeugen.
             page.lines.indices.forEach { li ->
                 val line=page.lines[li]
-                val atPageTop=line.y < page.height*0.10f
-                if(atPageTop && titleCandidate(page,li,median)) rawStarts += pi to li
+                if(line.y<page.height*0.10f && titleCandidate(page,li,median)) rawStarts += pi to li
             }
         }
-
-        // Repeated running headers/footers are not songs. Remove candidate texts that
-        // occur on several different pages before segmenting the book.
         val repeated=rawStarts.groupBy { cleanTitle(pages[it.first].lines[it.second].text).lowercase(Locale.ROOT) }
             .filter { (_,v)->v.map{it.first}.distinct().size>=3 }.keys
         val starts=rawStarts.filter { (pi,li)->
             cleanTitle(pages[pi].lines[li].text).lowercase(Locale.ROOT) !in repeated
-        }.toMutableList()
-
+        }
         if(starts.isEmpty()) return emptyList()
         val songs=mutableListOf<SongbookSong>()
         starts.forEachIndexed { si,pair ->
@@ -270,35 +258,40 @@ private object SongbookLayoutParser {
                 if(from<until) page.lines.subList(from,until).forEach{collected += page to it}
             }
             if(collected.size<3) return@forEachIndexed
-            val rawTitle=cleanTitle(collected.first().second.text)
-            // Format "Liedtitel (Interpret)" aus PDF-Kopfzeilen getrennt übernehmen.
-            val titleArtist=Regex("""^(.*?)\s+\(([^()]*)\)\s*$""").matchEntire(rawTitle)
-            val titleDashArtist=if(titleArtist==null) Regex("""^(.*?)\s+[–—-]\s+(.+)$""").matchEntire(rawTitle) else null
-            val metadata=titleArtist ?: titleDashArtist
-            val title=(metadata?.groupValues?.get(1)?.trim()?.takeIf{it.isNotBlank()} ?: rawTitle).take(120)
-            val artist=(metadata?.groupValues?.get(2)?.trim()?.takeIf{it.isNotBlank()} ?: "Unbekannter Künstler").take(100)
+            val (title,artist)=metadata(collected.first().second.text)
             val body=mutableListOf<String>()
             val allChords=linkedSetOf<String>()
-            var pending=mutableListOf<LayoutToken>()
-            var pendingY=0f
-            collected.drop(1).forEachIndexed { index,item ->
-                val (page,line)=item
-                if(isChordLine(line)) {
-                    if(pending.isEmpty()) pendingY=line.y
-                    pending.addAll(line.tokens)
-                } else {
-                    val chordTokens=if(pending.isNotEmpty() && (line.y-pendingY)<max(18f,line.height*2.2f)) pending else mutableListOf()
-                    val placements=chordTokens.mapNotNull { token ->
-                        val value=chordValue(token.text)
-                        if(!chord.matches(value)) null else {
-                            allChords += value
-                            val x=(token.x/page.width).coerceIn(0f,0.98f)
-                            "$value@"+String.format(Locale.US,"%.3f",x)
-                        }
-                    }
+            // Chord rows are paired with the nearest lyric row on either side.
+            // This supports both layouts found in this book: chords-above-text
+            // and chords-below-text. It does not assume alternating row order.
+            val byPage=collected.drop(1).groupBy{it.first.number}
+            byPage.values.forEach { pageItems ->
+                val page=pageItems.first().first
+                val lines=pageItems.map{it.second}
+                val chordRows=lines.filter{isChordLine(it)}
+                val textRows=lines.filter{!isChordLine(it)}
+                val attached=mutableMapOf<LayoutLine,MutableList<LayoutLine>>()
+                val unattached=mutableListOf<LayoutLine>()
+                chordRows.forEach { chordLine ->
+                    val nearest=textRows.minByOrNull { abs(it.y-chordLine.y) }
+                    val maxDistance=max(22f,chordLine.height*2.6f)
+                    if(nearest!=null && abs(nearest.y-chordLine.y)<=maxDistance)
+                        attached.getOrPut(nearest){mutableListOf()}.add(chordLine)
+                    else unattached.add(chordLine)
+                }
+                textRows.forEach { textLine ->
+                    val placements=attached[textLine].orEmpty()
+                        .flatMap{chordPlacements(it,page)}
+                        .distinct()
+                    placements.forEach { allChords += it.substringBefore("@") }
                     val marker=if(placements.isEmpty()) "" else "[[CHORDS:"+placements.joinToString(",")+"]]"
-                    body += marker+line.text
-                    pending.clear()
+                    body += marker+textLine.text
+                }
+                // Keep isolated chord rows instead of silently discarding them.
+                unattached.forEach { chordLine ->
+                    val placements=chordPlacements(chordLine,page)
+                    placements.forEach { allChords += it.substringBefore("@") }
+                    if(placements.isNotEmpty()) body += "[[CHORDS:"+placements.joinToString(",")+"]]"
                 }
             }
             val lyrics=body.joinToString("\n").trim()
