@@ -295,13 +295,13 @@ if not song_handler_ready:
     song = replace_once(
         song,
         "    private fun buildHome() {",
-        "    private fun buildHome() {\\n        songDetailOpen = false",
+        "    private fun buildHome() {\n        songDetailOpen = false",
         "Songbook detail reset"
     )
     song = replace_once(
         song,
         "    private fun showSong(song: SongbookSong) {",
-        "    private fun showSong(song: SongbookSong) {\\n        songDetailOpen = true",
+        "    private fun showSong(song: SongbookSong) {\n        songDetailOpen = true",
         "Songbook detail activation"
     )
 
