@@ -33,7 +33,7 @@ manual=r'''    private fun showAddSongDialog() {
         }
         val title=field("Liedtitel")
         val artist=field("Interpret")
-        val lyrics=field("Liedtext – Akkorde direkt eintragen, z. B. [G]Heute ist ein schöner Tag",true)
+        val lyrics=field("Liedtext aus der PDF einfügen – Akkordzeilen bleiben oberhalb des Textes",true)
         val chordText=field("Akkorde (optional, z. B. G, D, Em, C)")
         form.addView(title,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
         form.addView(artist,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
@@ -187,7 +187,8 @@ if a<0 or b<0: raise SystemExit("Song player anchors missing")
 player=r'''    private fun showSong(song: SongbookSong) {
         root.removeAllViews()
         val prefs=requireContext().getSharedPreferences("songbook_player_v2",Context.MODE_PRIVATE)
-        val lines=song.lyrics.lines().map{it.trim()}.filter{it.isNotBlank()}
+        // Leading spaces are significant: they preserve chord positions copied from the PDF.
+        val lines=song.lyrics.lines().filter{it.isNotBlank()}
         val chords=runCatching{org.json.JSONObject(prefs.getString("chords_"+song.id,"{}")?:"{}")}.getOrElse{org.json.JSONObject()}
         var active=0
         var transpose=prefs.getInt("transpose_"+song.id,0)
@@ -208,16 +209,29 @@ player=r'''    private fun showSong(song: SongbookSong) {
         up.setOnClickListener{transpose=(transpose+1).coerceAtMost(6);updateChord()}
         transposeRow.addView(down,LinearLayout.LayoutParams(dp(54),dp(44)));transposeRow.addView(key,LinearLayout.LayoutParams(0,dp(44),1f));transposeRow.addView(up,LinearLayout.LayoutParams(dp(54),dp(44)));root.addView(transposeRow)
         val lyricScroll=ScrollView(requireContext())
-        val lyricColumn=LinearLayout(requireContext()).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(4),dp(28))}
-        lyricScroll.addView(lyricColumn);root.addView(lyricScroll,LinearLayout.LayoutParams(-1,0,1f))
+        val horizontal=HorizontalScrollView(requireContext()).apply{isFillViewport=true}
+        val lyricColumn=LinearLayout(requireContext()).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(18),dp(28))}
+        horizontal.addView(lyricColumn)
+        lyricScroll.addView(horizontal);root.addView(lyricScroll,LinearLayout.LayoutParams(-1,0,1f))
         val rows=mutableListOf<TextView>()
         fun redraw(){
             rows.forEachIndexed{i,v->v.setBackgroundColor(if(i==active)Color.rgb(73,52,34)else Color.rgb(22,31,40))}
             updateChord()
         }
+        // Render the pasted PDF text literally. Chord lines stay above their lyric
+        // lines, and the monospace font preserves the horizontal chord positions.
         lines.forEachIndexed{index,line->
-            val row=TextView(requireContext()).apply{text=(if(chords.optString(index.toString()).isNotBlank())transposeChord(chords.optString(index.toString()),transpose)+"\n" else "")+line;textSize=17f;setTextColor(Color.WHITE);setPadding(dp(12),dp(12),dp(12),dp(12));setBackgroundColor(Color.rgb(22,31,40));setOnClickListener{active=index;redraw();lyricScroll.smoothScrollTo(0,top)}}
-            lyricColumn.addView(row,LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{bottomMargin=dp(5)});rows.add(row)
+            val row=TextView(requireContext()).apply{
+                text=line
+                typeface=android.graphics.Typeface.MONOSPACE
+                textSize=16f
+                setTextColor(Color.WHITE)
+                setPadding(dp(12),dp(8),dp(12),dp(8))
+                setBackgroundColor(Color.rgb(22,31,40))
+                setHorizontallyScrolling(true)
+                setOnClickListener{active=index;redraw();lyricScroll.smoothScrollTo(0,top)}
+            }
+            lyricColumn.addView(row,LinearLayout.LayoutParams(-2,ViewGroup.LayoutParams.WRAP_CONTENT).apply{bottomMargin=dp(2)});rows.add(row)
         }
         val controls=LinearLayout(requireContext()).apply{orientation=LinearLayout.HORIZONTAL}
         val previous=button("‹ Zurück");val assign=button("Akkord setzen");val next=button("Weiter ›")
