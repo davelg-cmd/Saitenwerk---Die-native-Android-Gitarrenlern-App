@@ -122,6 +122,15 @@
 
 Alle wesentlichen Änderungen, Erweiterungen, Reparaturen und Problembehebungen werden ab sofort hier dokumentiert. Neue Änderungen werden dem Changelog immer zusammen mit der jeweiligen Entwicklung eingetragen.
 
+## Zentrale Zurück-Navigation – Reparatur
+- **Fehlerbild aus dem Gerätetest:** Zurück aus Akkorddetails bzw. PDF-/Songbook-Abläufen sprang teilweise direkt auf Start; die Markierung der unteren Navigation konnte dabei auf dem vorherigen Bereich stehen bleiben.
+- **Ursache in Build 704:** Activity-Back-Handler und einzelne Fragment-Callbacks verwalteten verschachtelte Ansichten getrennt. Das Verhalten hing dadurch von der Callback-Reihenfolge ab.
+- **Änderung:** Ein zentraler Back-Dispatcher fragt zuerst die aktive Unteransicht ab und navigiert erst danach im Fragment-Stack. Akkorddetail, Lernstudio-Unterseiten und Songdetail verwenden dafür einen gemeinsamen Vertrag.
+- **Navigation:** Die Markierung der unteren Navigation wird aus dem tatsächlich sichtbaren Fragment synchronisiert. Einstellungen behalten den zuletzt aktiven Hauptbereich; der Lernpfad wird dem Lernstudio-Tab zugeordnet.
+- **PDF-Dateiauswahl:** Der Android-Dokumentpicker bleibt ein eigener Systemdialog; Abbrechen kehrt zum Songbook zurück, ohne den App-Navigationsstack zu verändern.
+- **Prüfung:** Das CI führt die neue Transformation zweimal aus (Idempotenzprüfung) und kontrolliert zentrale Zuständigkeit, Reihenfolge, Unterseiten und Navigationsmarkierung vor dem Kotlin-Build.
+- **Build-/Gerätestatus:** Der nächste erfolgreiche Build muss die Kotlin-Kompilierung bestehen. Die tatsächliche Gesten-/Zurück-Bedienung wird anschließend auf dem Pixel-Gerät geprüft.
+
 ## Repository-Aufräumung – 23.11.2026
 - **Repository bereinigt:** Nicht vom aktuellen GitHub-Actions-Build benötigte historische Alpha-7-Backups und das ursprüngliche Alpha-7-ZIP wurden aus dem aktiven Repository-Pfad nach `archiv/` verschoben.
 - **Unverändert:** Der aktuell vom Build-Workflow verwendete Bereich `build-backups/beta` bleibt vollständig erhalten.
