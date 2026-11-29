@@ -105,10 +105,10 @@ settings_block = r'''        section("Speicher & Cache","Zeigt den belegten App-
                 val dataSize = AppStorageManager.formatBytes(AppStorageManager.persistentDataBytes(a))
                 val message = buildString {
                     append("Löschbarer Cache: ").append(cacheSize)
-                    append("\\nDauerhafte App-Daten: ").append(dataSize)
-                    append("\\n\\nDauerhafte Daten umfassen unter anderem Songdatenbank, Einstellungen und App-Dateien. Original-PDFs in anderen Apps oder Dokumentanbietern werden hier nicht mitgezählt.")
-                    append("\\n\\nDie automatische Cachepflege greift erst oberhalb von 128 MB.")
-                    if (!resultMessage.isNullOrBlank()) append("\\n\\n").append(resultMessage)
+                    append("\nDauerhafte App-Daten: ").append(dataSize)
+                    append("\n\nDauerhafte Daten umfassen unter anderem Songdatenbank, Einstellungen und App-Dateien. Original-PDFs in anderen Apps oder Dokumentanbietern werden hier nicht mitgezählt.")
+                    append("\n\nDie automatische Cachepflege greift erst oberhalb von 128 MB.")
+                    if (!resultMessage.isNullOrBlank()) append("\n\n").append(resultMessage)
                 }
                 androidx.appcompat.app.AlertDialog.Builder(a, R.style.ThemeOverlay_Saitenwerk_Dialog)
                     .setTitle("Speicher von SaitenWerk")
