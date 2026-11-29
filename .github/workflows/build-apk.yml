@@ -110,6 +110,34 @@ jobs:
           set -euo pipefail
           python3 ci/fix_update_already_installed.py
 
+      - name: Live-Fortschritt für APK-Updates integrieren und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/add_update_download_progress.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source = (Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/AppUpdateManager.kt").read_text(encoding="utf-8")
+          required = [
+              "private fun showDownloadProgress(id: Long)",
+              "COLUMN_BYTES_DOWNLOADED_SO_FAR",
+              "COLUMN_TOTAL_SIZE_BYTES",
+              "Update wird heruntergeladen",
+              "formatDownloadSize(downloaded)",
+              "DownloadManager.STATUS_PAUSED",
+              "progressHandler.postDelayed(this, 500L)",
+              "showDownloadProgress(id)",
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("FEHLER: Update-Fortschrittsanzeige unvollständig: " + ", ".join(missing))
+          if source.count("private fun showDownloadProgress(id: Long)") != 1:
+              raise SystemExit("FEHLER: Update-Fortschrittsdialog mehrfach vorhanden.")
+          print("UPDATE-FORTSCHRITT: PASS – Live-Prozent, MB-Anzeige, Pausenstatus und Wiederaufnahme geprüft.")
+          PY
+
       - name: BPM-Regler und Taktauswahl ausrichten
         run: |
           set -euo pipefail
