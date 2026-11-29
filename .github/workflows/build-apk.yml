@@ -139,6 +139,43 @@ jobs:
           print("UPDATE-FORTSCHRITT: PASS – Live-Prozent, MB-Anzeige, Pausenstatus und Wiederaufnahme geprüft.")
           PY
 
+      - name: Sichere Speicher- und Cacheverwaltung integrieren und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/add_safe_storage_management.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["PROJECT_DIR"])
+          source = (root / "app/src/main/java/de/saitenwerk/app/AppStorageManager.kt").read_text(encoding="utf-8")
+          main = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text(encoding="utf-8")
+          required = [
+              "context.cacheDir", "context.externalCacheDir",
+              "AUTO_CACHE_LIMIT_BYTES = 128L * 1024L * 1024L",
+              "fun persistentDataBytes(context: Context)",
+              "fun clearCache(context: Context)",
+              "AppStorageManager.trimCacheIfNeeded(this)",
+              'section("Speicher & Cache"',
+              "AppStorageManager.clearCache(a.applicationContext)",
+          ]
+          missing = [item for item in required if item not in source + main]
+          forbidden = [
+              'deleteDatabase("saitenwerk_songbook_user.db")',
+              "filesDir.deleteRecursively()",
+              "externalFilesDir",
+              "getExternalFilesDir",
+          ]
+          unsafe = [item for item in forbidden if item in source]
+          if missing:
+              raise SystemExit("FEHLER: Speicherverwaltung unvollständig: " + ", ".join(missing))
+          if unsafe:
+              raise SystemExit("FEHLER: Speicherverwaltung enthält unzulässige Löschpfade: " + ", ".join(unsafe))
+          print("SPEICHER-CACHE: PASS – Cache-Grenze, Anzeige und manuelle Bereinigung vorhanden.")
+          print("DATENSCHUTZ: PASS – dauerhafte Song-/PDF-/Einstellungsdaten und Update-Downloads bleiben außerhalb der Löschpfade.")
+          PY
+
       - name: BPM-Regler und Taktauswahl ausrichten
         run: |
           set -euo pipefail
@@ -1131,7 +1168,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "Live-Fortschrittsanzeige für App-Updates: animierter Ladeindikator, Prozentwert sowie geladene und gesamte Datenmenge; Pausenstatus und automatische Wiederaufnahme werden sichtbar. Nach 100 Prozent wird die APK-Prüfung und Installation vorbereitet."
+          SAITENWERK_CHANGELOG_DESCRIPTION: "Speicher & Cache: App-Datenspeicher und löschbaren Cache getrennt anzeigen; Cache manuell sicher leeren und bei mehr als 128 MB automatisch begrenzen. Songdatenbank, importierte PDFs, Einstellungen, Lernfortschritte und Update-Downloads bleiben unangetastet."
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
