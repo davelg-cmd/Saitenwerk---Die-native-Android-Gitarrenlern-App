@@ -1146,6 +1146,7 @@ jobs:
               "AppStorageManager.trimCacheIfNeeded(this)",
               'section("Speicher & Cache"',
               "AppStorageManager.clearCache(a.applicationContext)",
+              "android.widget.Toast.makeText(",
           ]
           missing = [item for item in required if item not in source + main]
           forbidden = [
