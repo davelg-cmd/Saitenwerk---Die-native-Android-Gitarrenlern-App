@@ -156,12 +156,7 @@ loop_block = attach_pattern.sub(indent + "changelogEntries.addView(entry)", loop
 s = s[:loop_start] + loop_block + s[loop_end:]
 # Measure the first three complete entries at the actual available width and
 # size the viewport to their combined height. All remaining entries scroll.
-measure_anchor = """            changelogEntries.addView(entry)
-        }
-        appInfoCard.addView(appInfoBox)"""
-measure_replacement = """            changelogEntries.addView(entry)
-        }
-        changelogScroll.post {
+measure_insert = """        changelogScroll.post {
             val availableWidth = changelogScroll.width
             if (availableWidth > 0 && changelogEntries.childCount > 0) {
                 changelogEntries.measure(
@@ -178,9 +173,10 @@ measure_replacement = """            changelogEntries.addView(entry)
             }
         }
         appInfoCard.addView(appInfoBox)"""
-if s.count(measure_anchor) != 1:
-    raise SystemExit("FEHLER: Messpunkt für die drei sichtbaren Changelog-Einträge nicht eindeutig gefunden.")
-s = s.replace(measure_anchor, measure_replacement, 1)
+app_info_anchor = "        appInfoCard.addView(appInfoBox)"
+if s.count(app_info_anchor) != 1:
+    raise SystemExit("FEHLER: Einfügepunkt für Changelog-Höhenmessung nicht eindeutig gefunden.")
+s = s.replace(app_info_anchor, measure_insert, 1)
 
 generated_start = s.find("        val changes = listOf(")
 generated_end = s.find("\n        changes.forEach", generated_start)
