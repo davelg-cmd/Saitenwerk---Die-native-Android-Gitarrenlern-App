@@ -60,15 +60,24 @@ def keep_awake_in_fragment(source: str, class_name: str, end_marker: str) -> str
 source = keep_awake_in_fragment(source, "TunerFragment", "\nclass TunerGaugeView")
 source = keep_awake_in_fragment(source, "LearnFragment", "\nclass PathFragment")
 
-# Keep the tuner audio engine free of a hard attack; protect against regressions.
-tuner_start = source.index("class TunerFragment : Fragment() {")
-tuner_end = source.index("\nclass TunerGaugeView", tuner_start)
-tuner = source[tuner_start:tuner_end]
+# Validate both fragment blocks with the same tolerant declaration matcher.
+def fragment_block(source: str, class_name: str, end_marker: str) -> str:
+    declaration = re.compile(
+        r"(?m)^class\\s+" + re.escape(class_name) +
+        r"\\s*:\\s*Fragment\\(\\)(?:\\s*,[^\\n{]+)?\\s*\\{"
+    )
+    match = declaration.search(source)
+    if not match:
+        raise SystemExit(f"FEHLER: Fragment-Deklaration {class_name} fehlt nach Einfügen.")
+    end = source.find(end_marker, match.start())
+    if end < 0:
+        raise SystemExit(f"FEHLER: Ende von {class_name} fehlt nach Einfügen.")
+    return source[match.start():end]
+
+tuner = fragment_block(source, "TunerFragment", "\\nclass TunerGaugeView")
+learn = fragment_block(source, "LearnFragment", "\\nclass PathFragment")
 if "FLAG_KEEP_SCREEN_ON" not in tuner:
     raise SystemExit("FEHLER: Display-Flag im Stimmgerät fehlt")
-learn_start = source.index("class LearnFragment : Fragment() {")
-learn_end = source.index("\nclass PathFragment", learn_start)
-learn = source[learn_start:learn_end]
 if "FLAG_KEEP_SCREEN_ON" not in learn:
     raise SystemExit("FEHLER: Display-Flag im Lernstudio fehlt")
 
