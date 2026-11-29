@@ -187,12 +187,36 @@ home=r'''    private fun buildHome() {
             songs.forEach{song->
                 val c=card();c.addView(label(song.title,18f,Color.WHITE));c.addView(label(song.artist+" · "+song.chords.size+" Akkorde",12f,Color.LTGRAY))
                 val actions=LinearLayout(requireContext()).apply{orientation=LinearLayout.HORIZONTAL}
-                val open=button("Song öffnen");open.setOnClickListener{showSong(song)}
-                actions.addView(open,LinearLayout.LayoutParams(0,dp(46),1f))
+                val open=button("Öffnen");open.setOnClickListener{showSong(song)}
+                actions.addView(open,LinearLayout.LayoutParams(0,dp(44),1f))
                 if(!song.source.startsWith("builtin:")){
-                    val star=button(if(song.id.toString() in favorites)"★" else "☆")
-                    star.setOnClickListener{val updated=favorites.toMutableSet();if(!updated.add(song.id.toString()))updated.remove(song.id.toString());prefs.edit().putStringSet("favorites",updated).apply();refresh(search.text.toString())}
-                    actions.addView(star,LinearLayout.LayoutParams(dp(54),dp(46)))
+                    val edit=button("Titel/Interpret")
+                    edit.setOnClickListener {
+                        val form=LinearLayout(requireContext()).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),0)}
+                        val title=EditText(requireContext()).apply{setText(song.title);hint="Liedtitel";setTextColor(Color.WHITE);setHintTextColor(Color.LTGRAY)}
+                        val artist=EditText(requireContext()).apply{setText(song.artist);hint="Interpret";setTextColor(Color.WHITE);setHintTextColor(Color.LTGRAY)}
+                        form.addView(title);form.addView(artist)
+                        androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Titel und Interpret korrigieren").setView(form)
+                            .setNegativeButton("Abbrechen",null).setPositiveButton("Speichern"){_,_->
+                                val changed=db.updateSongMetadata(song.id,title.text.toString(),artist.text.toString())
+                                if(changed>0) refresh(search.text.toString())
+                                else Toast.makeText(requireContext(),"Änderung nicht gespeichert. Prüfe, ob Titel und Interpret bereits vorhanden sind.",Toast.LENGTH_LONG).show()
+                            }.show()
+                    }
+                    actions.addView(edit,LinearLayout.LayoutParams(0,dp(44),1f))
+                    val delete=button("Löschen")
+                    delete.setOnClickListener {
+                        androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Song löschen?")
+                            .setMessage("Dieser Song wird aus deinem SaitenWerk-Songbook entfernt. Die Original-PDF-Datei bleibt erhalten.")
+                            .setNegativeButton("Abbrechen",null).setPositiveButton("Löschen"){_,_->
+                                db.deleteSong(song.id)
+                                val updated=(prefs.getStringSet("favorites",emptySet())?:emptySet()).toMutableSet()
+                                updated.remove(song.id.toString());prefs.edit().putStringSet("favorites",updated).apply()
+                                refresh(search.text.toString())
+                                Toast.makeText(requireContext(),"Song gelöscht.",Toast.LENGTH_SHORT).show()
+                            }.show()
+                    }
+                    actions.addView(delete,LinearLayout.LayoutParams(0,dp(44),1f))
                 }
                 c.addView(actions);content.addView(c)
             }
@@ -308,6 +332,37 @@ player=r'''    private fun showSong(song: SongbookSong) {
 
 '''
 s=s[:a]+player+s[b:]
+# Add safe per-song metadata editing and deletion to the SQLite layer.
+db_marker="    fun all(): List<SongbookSong> {"
+db_methods=r"""    fun updateSongMetadata(id: Long, title: String, artist: String): Int {
+        val cleanTitle=title.trim()
+        val cleanArtist=artist.trim().ifBlank { "Unbekannter Künstler" }
+        if(cleanTitle.isBlank()) return 0
+        return db.update("songs", android.content.ContentValues().apply {
+            put("title",cleanTitle); put("artist",cleanArtist)
+        }, "id=?", arrayOf(id.toString()))
+    }
+    fun deleteSong(id: Long): Int {
+        db.beginTransaction()
+        try {
+            db.delete("song_pdf_sources","song_id=?",arrayOf(id.toString()))
+            val removed=db.delete("songs","id=?",arrayOf(id.toString()))
+            db.rawQuery("SELECT uri FROM imported_pdfs",null).use { cursor ->
+                while(cursor.moveToNext()) {
+                    val uri=cursor.getString(0)
+                    db.execSQL("UPDATE imported_pdfs SET song_count=(SELECT COUNT(*) FROM song_pdf_sources WHERE pdf_uri=?) WHERE uri=?",arrayOf(uri,uri))
+                }
+            }
+            db.setTransactionSuccessful()
+            return removed
+        } finally { db.endTransaction() }
+    }
+"""
+if db_marker in s and "fun deleteSong(id: Long)" not in s:
+    s=s.replace(db_marker,db_methods+db_marker,1)
+elif "fun deleteSong(id: Long)" not in s:
+    raise SystemExit("SongbookDb.all() anchor missing")
+
 # Add state after replacing the player, so the splice cannot discard it.
 helper=s.find("    private fun renderSongbookLines(",a)
 if helper<0: raise SystemExit("renderSongbookLines anchor missing after player replacement")
