@@ -200,7 +200,7 @@ player=r'''    private fun showSong(song: SongbookSong) {
         // chords as [[CHORDS:G@0.123,A@0.500]] immediately before the lyric line.
         // Convert that metadata back into a fixed-width chord row for the native player.
         val lines=song.lyrics.lines().filter{it.isNotBlank()}.flatMap { raw ->
-            val m=Regex("""^\\[\\[CHORDS:([^]]+)]](.*)$""").matchEntire(raw)
+            val m=Regex("""^\[\[CHORDS:([^]]+)]](.*)$""").matchEntire(raw)
             if(m==null) listOf(raw) else {
                 val chordRow=CharArray(96){' '}
                 m.groupValues[1].split(",").forEach { entry ->
