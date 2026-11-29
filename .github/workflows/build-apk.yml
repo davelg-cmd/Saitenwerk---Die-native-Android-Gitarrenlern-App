@@ -1202,7 +1202,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: ${{ github.run_number == 703 && 'Zurück-Navigation app-weit überarbeitet: System-Zurück schließt zuerst Dialoge, Dropdowns und Unterseiten; Hauptbereiche werden ohne doppelte Navigationsziele verwaltet. Akkord- und Songdetails sowie Lernstudio-Unterseiten kehren zuerst zur Übersicht zurück. Checkboxen und gültige Akkord-Mehrfachauswahlen bleiben erhalten.' || '' }}
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.run_number == 704 && 'Zurück-Navigation app-weit überarbeitet: System-Zurück schließt zuerst Dialoge, Dropdowns und Unterseiten; Hauptbereiche werden ohne doppelte Navigationsziele verwaltet. Akkord- und Songdetails sowie Lernstudio-Unterseiten kehren zuerst zur Übersicht zurück. Checkboxen und gültige Akkord-Mehrfachauswahlen bleiben erhalten.' || '' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
