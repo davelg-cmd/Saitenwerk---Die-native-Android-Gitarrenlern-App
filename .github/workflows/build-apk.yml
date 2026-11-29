@@ -1130,6 +1130,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
+          SAITENWERK_CHANGELOG_DESCRIPTION: "Live-Fortschrittsanzeige für App-Updates: animierter Ladeindikator, Prozentwert sowie geladene und gesamte Datenmenge; Pausenstatus und automatische Wiederaufnahme werden sichtbar. Nach 100 Prozent wird die APK-Prüfung und Installation vorbereitet."
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
