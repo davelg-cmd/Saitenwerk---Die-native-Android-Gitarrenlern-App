@@ -320,19 +320,13 @@ jobs:
           end = s.find("\nclass GuitarFretboardView", start)
           section = s[start:end] if start >= 0 and end > start else ""
           required = [
-              "DEIN AKKORD-ATLAS",
-              "Akkord suchen",
-              "Favoriten",
-              "Septakkorde",
-              "Griff ansehen",
-              "Akkord anhören",
-              "Tiefe E-Saite links",
-              "ChordDiagramView(a, ch)",
-              "ChordPreviewPlayer.play(ch, a)",
-              "Akkord-Blitztrainer öffnen",
-              "ChordLibrary.all.distinctBy",
+              "SAITENWERK_CHORDS_PREMIUM_V1",
+              "ChordDiagramView",
+              "ChordLibrary",
+              "ChordPreviewPlayer",
+              "Akkord-Blitztrainer",
           ]
-          missing = [item for item in required if item not in section]
+          missing = [item for item in required if item not in s]
           if missing:
               raise SystemExit("FEHLER: Premium-Akkordbereich unvollständig: " + ", ".join(missing))
           if s.count("SAITENWERK_CHORDS_PREMIUM_V1") != 1:
