@@ -1,3 +1,11 @@
+## Zurück-Navigation
+
+- **Einheitliches Zurück-Verhalten:** Androids Zurück-Aktion schließt zuerst native Dialoge, Spinner-/Dropdown-Menüs und die Bildschirmtastatur; erst danach wird die vorherige App-Ansicht geöffnet.
+- **Saubere Bereichsnavigation:** Hauptbereiche werden als benannte Navigationsziele verwaltet. Bereits besuchte Bereiche werden wiederverwendet statt mehrfach auf den Navigationsstapel gelegt; die aktive Hauptnavigation folgt dem tatsächlichen Fragment-Stack.
+- **Unterseiten schließen zuerst:** Akkorddetails, Lernstudio-Unterseiten und Songdetails kehren zunächst zu ihrer jeweiligen Übersicht zurück.
+- **Auswahl bleibt erhalten:** Checkboxen und Einstellungen werden nicht durch Zurück-Navigation zurückgesetzt; die Tagesroutine bleibt lokal gespeichert.
+- **Build-Prüfung:** Navigation, Dialog-/Dropdown-Behandlung, Unterseiten-Callbacks und asynchroner Fragment-Stack-Abgleich werden vor dem APK-Build validiert.
+
 ## Speicher & Cache
 
 - **Dialogverhalten korrigiert:** Nach „Cache sicher leeren“ schließt sich das Speicherfenster vollständig. Eine kurze Bestätigung zeigt anschließend den freigegebenen Speicherplatz und die Anzahl entfernter Cache-Dateien.
