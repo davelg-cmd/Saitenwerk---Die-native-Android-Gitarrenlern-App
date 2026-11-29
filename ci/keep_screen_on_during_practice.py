@@ -6,8 +6,14 @@ main = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/Ma
 source = main.read_text(encoding="utf-8")
 
 def keep_awake_in_fragment(source: str, class_name: str, end_marker: str) -> str:
-    start_token = f"class {class_name} : Fragment() {{"
-    start = source.find(start_token)
+    # Fragment-Klassen dürfen zusätzliche Interfaces implementieren
+    # (z. B. SaitenWerkBackHandler). Nicht auf die alte exakte Deklaration
+    # "class X : Fragment() {" festlegen.
+    declaration = re.compile(
+        rf"(?m)^class\\s+{re.escape(class_name)}\\s*:\\s*Fragment\\(\\)(?:\\s*,[^{{\\n]+)?\\s*\\{{"
+    )
+    match = declaration.search(source)
+    start = match.start() if match else -1
     if start < 0:
         raise SystemExit(f"FEHLER: Fragment {class_name} nicht gefunden")
     end = source.find(end_marker, start)
