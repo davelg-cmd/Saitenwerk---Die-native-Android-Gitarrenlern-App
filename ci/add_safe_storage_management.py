@@ -125,11 +125,13 @@ settings_block = r'''        section("Speicher & Cache","Zeigt den belegten App-
                             a.runOnUiThread {
                                 if (!a.isFinishing) {
                                     progress.dismiss()
-                                    showStorageDialog(
-                                        "Bereinigung abgeschlossen: " +
+                                    android.widget.Toast.makeText(
+                                        a.applicationContext,
+                                        "Cache geleert: " +
                                             AppStorageManager.formatBytes(cleared.bytesBefore - cleared.bytesAfter) +
-                                            " freigegeben, " + cleared.deletedFiles + " Dateien entfernt."
-                                    )
+                                            " freigegeben, " + cleared.deletedFiles + " Dateien entfernt.",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             }
                         }, "SaitenWerk-Cachebereinigung").apply { isDaemon = true; start() }
