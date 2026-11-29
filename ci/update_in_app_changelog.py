@@ -32,6 +32,7 @@ changes = """        val changes = listOf(
             "27.11.2026 · Build 585" to "PDF-Import-Build repariert: Die CI-Bereinigung entfernt den generierten Songbook-Importer vor dessen erneuter Integration, statt ihn versehentlich vor dem Kompilieren zu löschen.",
             "27.11.2026 · Build 586" to "PDF-Titelerkennung weiter präzisiert: normale Liedtextzeilen werden strenger von echten Liedüberschriften unterschieden, um zu viele erkannte Songs zu vermeiden.",
             "27.11.2026 · Build 587" to "PDF-Songgrenzen weiter verbessert: Großschreibung allein zählt nicht mehr als Titelmerkmal. Erforderlich sind stärkere Layout-Abstände und typografische Abhebung, damit Verszeilen nicht als neue Songs gezählt werden.",
+            "29.11.2026 · Build 655" to "In-App-Changelog: Die vollständige Eintragsliste wird numerisch nach tatsächlicher Buildnummer absteigend sortiert. Neueste Builds stehen zuerst; historische Einträge behalten ihre ursprünglichen Buildnummern.",
             "25.11.2026 · Build 503" to "Akkord-Blitztrainer Hör-Quiz: Akkorde ausschließlich anhand authentischer Gitarrenklänge erkennen. Wiederholbare Wiedergabe, vier Antwortmöglichkeiten und dieselben vier Schwierigkeitsstufen. Eigene Hör-Trefferquoten, Fehlerliste, Serien und Reaktionszeiten bleiben von der visuellen Akkorderkennung getrennt; stufengebundenes Hör-Fehlertraining. Der vollständige Lernfortschritt-Reset löscht auch sämtliche Hör- und Einzelakkord-Statistiken.",
             "25.11.2026 · Build 498" to "Akkord-Blitztrainer: vier technikbasierte Schwierigkeitsstufen (Anfänger, Fortgeschrittene Anfänger, Fortgeschritten, Experte). 93 eindeutige Griffbilder werden nach Grifftechnik einsortiert; Beschreibung und Akkordanzahl werden angezeigt. Adaptive Wiederholung, Fehlerliste und Einzelakkord-Statistiken bleiben erhalten; Fehlertraining bleibt innerhalb der gewählten Stufe.",\n            "25.11.2026 · Build 495" to "Akkordgriff-Korrektur: C#7 und D#7 um die fehlende Quinte ergänzt. Das C6-Griffbild wurde als gültiger Shell-Akkord mit Grundton, Terz und Sexte geprüft; die Quinte darf hier bewusst entfallen. Die CI prüft Tonklassen sowie Sechs-Saiten- und Fingerpositionen. Der Premium-Blitztrainer und seine adaptive Datenbank bleiben erhalten.",
             "25.11.2026 · Build 491" to "Akkord-Blitztrainer Premium: vier Modi (Griffbild erkennen, Griff zuordnen, 60-Sekunden-Blitzrunde und Fehlertraining), adaptive Wiederholung nach individueller Trefferquote, dauerhaft gespeicherte Fehlerliste, Reaktionszeit und Serien. Die zentrale ChordLibrary wurde von 67 auf 94 eindeutige Griffbilder erweitert; neue Dur-, Moll-, Sept-, Add-, Sus-, Power-, übermäßige und verminderte Akkorde mit geprüften Sechs-Saiten- und Fingerpositionen. Der vollständige Lernfortschritt-Reset löscht auch die neuen Einzelakkord-Statistiken, bewahrt aber Modus- und Kategorieeinstellungen.",
@@ -51,13 +52,9 @@ if current_build_for_entry > 503:
     from datetime import datetime
     build_date = datetime.now().strftime("%d.%m.%Y")
     description = (
-        "PDF-Songbookimport mit sichtbarem Fortschrittsfenster: Seitenanalyse mit laufender Anzeige „Seite X von Y“, anschließende Auswertung der Liedanfänge und automatisches Schließen des Statusfensters bei Erfolg oder Fehler. Das Changelog wurde um die seit Build 503 hinzugekommenen Funktionen und Reparaturen ergänzt und ist jetzt in einem eigenen Scrollbereich vollständig lesbar."
-        if current_build_for_entry >= 590 else
-        "PDF-Songbookimport: Seiten werden layoutbasiert analysiert; gescannte Seiten werden per OCR erkannt, Akkordpositionen den passenden Textzeilen zugeordnet und die Titelerkennung gegen falsche Songgrenzen abgesichert."
-        if current_build_for_entry >= 581 else
-        "Premium-Akkordbibliothek: Akkord-Atlas mit Suche, Favoriten, Qualitätsfiltern, zweispaltiger Übersicht, großem Griffbild und authentischer Gitarren-Hörprobe. Die zentrale ChordLibrary und alle vorhandenen Trainer bleiben erhalten."
-        if current_build_for_entry >= 515 else
-        "Akkord-Blitztrainer Hör-Quiz: Akkorde ausschließlich anhand authentischer Gitarrenklänge erkennen. Wiederholbare Wiedergabe, vier Antwortmöglichkeiten, vier Schwierigkeitsstufen, getrennte Hörstatistiken und stufengebundenes Hör-Fehlertraining."
+        "In-App-Changelog dauerhaft verbessert: Build 655 ist jetzt korrekt als Sortierkorrektur dokumentiert. Bereits vorhandene Build-Einträge werden aus der vorherigen App-Version übernommen, fehlende historische Einträge bleiben erhalten und die gesamte Liste wird numerisch absteigend sortiert."
+        if current_build_for_entry == 656 else
+        "Technische Verbesserungen und Fehlerkorrekturen an SaitenWerk."
     )
     entry = f'            "{build_date} · Build {current_build_for_entry}" to "{description}",\n'
     changes = changes.replace("val changes = listOf(\n", "val changes = listOf(\n" + entry, 1)
@@ -70,6 +67,124 @@ if current_build != 427:
     if anchor not in changes:
         raise SystemExit("FEHLER: Build-426-Historieneintrag zum Ergänzen des Build-427-Verlaufs nicht gefunden.")
     changes = changes.replace(anchor, build_427 + anchor, 1)
+
+# Carry forward entries generated by previous successful builds.
+# Otherwise the previous dynamic build entry disappears when this script replaces the list.
+existing_list = s[start:end]
+existing_entries = re.findall(r'(?m)^\s*(".*?"\s+to\s+".*?"),?\s*
+if sort_marker not in changes:
+    raise SystemExit("FEHLER: Ende der Changelog-Liste zum Sortieren nicht gefunden.")
+changes = changes.replace(
+    sort_marker,
+    '\n        ).sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }',
+    1,
+)
+
+# The changelog is part of the scrollable About page, not an AlertDialog.
+# appInfoBox already belongs to the page's vertical content container.
+if "val aboutScroll = ScrollView(" not in s:
+    anchor = '        page.addView(appInfoCard'
+    pos = s.find(anchor)
+    if pos < 0:
+        raise SystemExit("FEHLER: App-Info-Karte der Über-Seite nicht gefunden.")
+    # Wrap the complete About page content in a ScrollView at its existing root.
+    # The page is the LinearLayout populated by the About section.
+    page_decl = re.search(r"val\s+page\s*=\s*LinearLayout\(a\)", s)
+    if not page_decl:
+        raise SystemExit("FEHLER: Wurzel-Layout der Über-Seite nicht gefunden.")
+    page_name = "page"
+    # Replace the root content's insertion into its parent with a ScrollView wrapper.
+    # Locate the exact final attachment of this page after all About cards are added.
+    attach = list(re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)\.addView\(page(?:,|\))", s))
+    if not attach:
+        raise SystemExit("FEHLER: Einbindung der Über-Seite in das Hauptlayout nicht gefunden.")
+    m = attach[-1]
+    parent_name = m.group(1)
+    wrapper = (
+        "        val aboutScroll = ScrollView(a).apply {\n"
+        "            isFillViewport = true\n"
+        "            isVerticalScrollBarEnabled = true\n"
+        "            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS\n"
+        "        }\n"
+        "        aboutScroll.addView(page, android.view.ViewGroup.LayoutParams(-1, -2))\n"
+    )
+    s = s[:m.start()] + wrapper + s[m.start():]
+    s = s[m.start():] + s[m.start():] if False else s
+    # Change only the located attachment to use the wrapper.
+    tail = s[m.start()+len(wrapper):]
+    tail = re.sub(r"\b" + re.escape(parent_name) + r"\.addView\(page", parent_name + ".addView(aboutScroll", tail, count=1)
+    if parent_name + ".addView(aboutScroll" not in tail:
+        raise SystemExit("FEHLER: ScrollView konnte nicht an die Über-Seite angeschlossen werden.")
+    s = s[:m.start()+len(wrapper)] + tail
+
+main.write_text(s, encoding="utf-8")
+
+required = [
+    "Verworfenes Songbook vollständig zurückgebaut",
+    "PDF-Importer",
+    "PDF-Viewer",
+    "Song-Praxis",
+    "Gemeinsamer Gitarrentrainer",
+    "Vollständiger Lernfortschritt-Reset",
+    "Interaktiver Griffbrett-Notentrainer",
+    "Intelligenter Schlagmuster-Trainer",
+    "Timing-Fenster",
+    "Heute-üben-Dashboard",
+    "Akkordauswahl-Dialog überarbeitet",
+    "Pattern-Textzeile entfernt",
+    "Muster-vorhören-Button",
+    "Takte-Button",
+    "Abschlag- und Aufschlag-Buttons entfernt",
+    "Training starten",
+    "Wischgesten",
+    "Akkordreihenfolge",
+    "Vorschau- und Taktanzahl-Zustände entfernt",
+    "Mehrfachauswahl von Gitarrenakkorden",
+    "Taktarten 3/4, 4/4 und 6/8",
+    "Akkordfolge",
+    "Build 483",
+    "Build 490",
+    "Build 491",
+    "Build 503",
+    "Build 498",
+    "Hör-Quiz",
+    "Hör-Fehlertraining",
+    "authentischer Gitarrenklänge",
+    "Build 495",
+    "Akkordgriff-Korrektur",
+    "C#7",
+    "D#7",
+    "C6",
+    "Akkord-Blitztrainer Premium",
+    "60-Sekunden-Blitzrunde",
+    "94 eindeutige Griffbilder",
+    "adaptive Wiederholung",
+]
+missing = [item for item in required if item not in s]
+if missing:
+    raise SystemExit("FEHLER: In-App-Changelog unvollständig: " + ", ".join(missing))
+if 'sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }' not in changes:
+    raise SystemExit("FEHLER: In-App-Changelog wird nicht numerisch nach Build-Nummer sortiert.")
+if '29.11.2026 · Build 655' not in changes or "vollständige Eintragsliste wird numerisch" not in changes:
+    raise SystemExit("FEHLER: Historischer Build 655 fehlt oder ist falsch dokumentiert.")
+print("IN-APP-CHANGELOG: PASS – vollständig und numerisch nach Build-Nummer absteigend sortiert.")
+, existing_list)
+known_builds = {
+    int(number)
+    for number in re.findall(r'(?m)^\s*"[^"]*?Build\s+(\d+)"\s+to\s+"', changes)
+}
+for existing_entry in existing_entries:
+    match = re.search(r'Build\s+(\d+)', existing_entry)
+    if not match:
+        continue
+    build_number = int(match.group(1))
+    if build_number not in known_builds:
+        changes = changes.replace(
+            '\n        )',
+            '\n' + existing_entry.strip().rstrip(',') + ',\n        )',
+            1,
+        )
+        known_builds.add(build_number)
 
 # Sort the complete history numerically by build number (newest first).
 # This also places dynamically generated current-build entries correctly.
