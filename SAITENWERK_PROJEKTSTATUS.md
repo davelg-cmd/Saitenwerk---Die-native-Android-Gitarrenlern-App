@@ -40,6 +40,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Akkorddetails, Lernstudio-Unterseiten und Songdetails schließen sich zuerst, bevor der jeweilige Hauptbereich verlassen wird.
    - Native AlertDialogs, Spinner-/Dropdown-Popups und die Bildschirmtastatur behalten ihre Android-eigene Zurück-Behandlung.
    - Checkboxen und Einstellungen werden nicht durch Zurück-Navigation zurückgesetzt; die Tagesroutine bleibt in SharedPreferences gespeichert.
+   - Die Mehrfachauswahl der Akkordfolge übernimmt eine gültige Auswahl bei System-Zurück; der explizite Button „Abbrechen“ verwirft Änderungen.
    - CI prüft die Navigation vor dem APK-Build. Verhalten mit Hardware-/Gesten-Zurück, Dialogen, Dropdowns, verschachtelten Seiten und Rotation muss auf dem Pixel-Gerät getestet werden.
 4. **YouTube-OAuth abschließen**
    - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
