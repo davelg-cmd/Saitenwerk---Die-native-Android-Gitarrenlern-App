@@ -24,25 +24,21 @@ if old_call not in s:
 s = s.replace(old_call, new_call, 1)
 
 anchor = "    private fun metadata(raw:String):Pair<String,String> {"
-helper = """    private fun metadataWithNearby(raw:String, nearby:List<String>):Pair<String,String> {
+helper = r"""    private fun metadataWithNearby(raw:String, nearby:List<String>):Pair<String,String> {
         val base=metadata(raw)
         if(base.second!="Unbekannter Künstler") return base
         val explicit=nearby.drop(1).firstOrNull {
-            Regex("(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\s*[:\\-–—]\\s*.+$").matches(it.trim())
+            Regex("""(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\s*[:\\-–—]\\s*.+$""").matches(it.trim())
         }
         if(explicit!=null) {
-            val artist=explicit.substringAfter(":",explicit).trim()
+            val artist=explicit.replaceFirst(
+                Regex("""(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\s*[:\\-–—]\\s*"""),""
+            ).trim()
             if(artist.isNotBlank()) return base.first to artist.take(100)
         }
-        val possible=nearby.drop(1).take(3).firstOrNull {
-            val v=cleanTitle(it)
-            v.length in 2..55 && letters(v)>=2 &&
-                !hintStart.containsMatchIn(v) &&
-                !toc.containsMatchIn(v) &&
-                !v.matches(Regex("(?i)^(seite|page)\\s*\\d+$")) &&
-                v.split(Regex("\\s+")).size<=8
-        }
-        return base.first to (possible?.take(100) ?: base.second)
+        // Keine beliebige Liedtextzeile als Interpret übernehmen.
+        // Ohne explizite Kennzeichnung bleibt der Interpret bewusst unbekannt.
+        return base
     }
 
 """
@@ -50,10 +46,15 @@ if anchor not in s:
     raise SystemExit("Adaptive PDF Import: metadata anchor missing.")
 s = s.replace(anchor, helper + anchor, 1)
 s = s.replace(
-    "val fingerprint=title.lowercase(Locale.ROOT)",
+    "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)",
     "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)",
     1,
 )
+old_dedup = "if(songs.none{it.title.lowercase(Locale.ROOT)==fingerprint}) {"
+new_dedup = "if(songs.none{(it.title.lowercase(Locale.ROOT)+\"|\"+it.artist.lowercase(Locale.ROOT))==fingerprint}) {"
+if old_dedup not in s:
+    raise SystemExit("Adaptive PDF Import: deduplication anchor missing.")
+s = s.replace(old_dedup, new_dedup, 1)
 marker.write_text(
     "SaitenWerk adaptiver PDF-Import V2 – variable Titel-/Interpret-Erkennung, "
     "früher OCR-Fallback und individuelle Songsegmente\n",
