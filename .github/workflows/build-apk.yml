@@ -1246,7 +1246,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.event.head_commit.message == 'Integrate centralized back navigation' && 'Zurück-Navigation zentral repariert: System-Zurück schließt zuerst aktive Akkord-, Lernstudio- und Songbook-Unterseiten, bevor der Fragment-Stack verändert wird. Die untere Navigation folgt dem tatsächlich sichtbaren Bereich; Einstellungen behalten den zuletzt aktiven Hauptbereich. Die PDF-Dateiauswahl kehrt beim Abbrechen ins Songbook zurück.' || '' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ github.event.head_commit.message == 'Improve adaptive PDF import' && 'PDF-Import verbessert: SaitenWerk wertet heterogene Songseiten layoutbasiert aus, erkennt Titel und Interpreten robuster und nutzt den OCR-Fallback bereits bei schwacher Textextraktion. Songsegmente werden individuell bewertet, damit unterschiedlich formatierte Lieder nicht mehr mit falschen Metadaten zusammengeführt werden.' || '' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
