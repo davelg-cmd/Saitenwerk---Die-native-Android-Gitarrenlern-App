@@ -34,16 +34,16 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Originalformatierung, Einrückungen und Gitarrenhinweise soweit möglich erhalten; keine Inline-Schreibweise wie `[G]Text`.
    - Importvorschau mit Titel/Interpret, formatiertem Text und Akkorden sowie Auswahl/Abwahl fehlerhafter Treffer prüfen/ergänzen.
    - Einzelne Songs bearbeiten/löschen; importierte PDFs entfernen, ohne Originaldateien auf dem Gerät zu löschen. Songs aus anderen Quellen erhalten.
-3. **Zurück-Navigation – Build 704 als unzureichend gemeldet; zentrale Reparatur in Arbeit**
-   - Nutzerfeedback nach Installation: Zurück aus Akkorddetails und PDF-/Songbook-Abläufen sprang teilweise direkt auf Start; die untere Navigation zeigte dabei teils weiterhin den zuvor aktiven Bereich.
+3. **Zurück-Navigation – zentral neu aufgebaut, Build 708 erfolgreich, Gerätetest offen**
+   - Nutzerfeedback zu Build 704: Zurück aus Akkorddetails und PDF-/Songbook-Abläufen sprang teilweise direkt auf Start; die untere Navigation zeigte teils weiterhin den zuvor aktiven Bereich.
    - Ursache im Build-704-Quellstand: Activity-Back-Handler und Fragment-eigene Callbacks verwalteten verschachtelte Ansichten getrennt. Dadurch hing die Priorität von der Dispatcher-/Lifecycle-Reihenfolge ab.
    - Neue Architektur: ein einziger Activity-Dispatcher fragt zuerst den aktuell sichtbaren Fragment-Handler ab, danach den Fragment-Backstack und erst am App-Root das Beenden.
-   - Akkorddetail, Lernstudio-Unterseiten und Songdetail implementieren denselben Back-Vertrag; konkurrierende Fragment-Callbacks werden entfernt.
+   - Akkorddetail, Lernstudio-Unterseiten und Songdetail implementieren denselben Back-Vertrag; konkurrierende Fragment-Callbacks wurden entfernt.
    - Die untere Navigation wird aus dem tatsächlich sichtbaren Fragment synchronisiert. Einstellungen behalten den zuletzt aktiven Hauptbereich; der Lernpfad wird dem Lernstudio-Tab zugeordnet.
    - Der Android-Dokumentpicker für PDF-Dateien bleibt ein eigener Systemdialog und kehrt beim Abbrechen zum Songbook zurück.
-   - CI führt die neue Quelltransformation zweimal zur Idempotenzprüfung aus und validiert die Reihenfolge der Back-Entscheidung sowie alle drei Inline-Unterseiten vor dem Kotlin-Build.
-   - Vorheriger Build 704 (Run `46317665134`, Version `3.1.0-beta.704`, versionCode `1704`) war erfolgreich kompiliert, hat das gemeldete Bedienproblem aber nicht behoben.
-   - Nach dem nächsten erfolgreichen Build sind vollständige Gerätetests auf dem Pixel erforderlich; bis dahin gilt die Navigation ausdrücklich nicht als abschließend bestätigt.
+   - CI führt die neue Quelltransformation zweimal zur Idempotenzprüfung aus; zentrale Reihenfolge, Inline-Unterseiten, native Dialoge/Dropdowns, PDF-Picker und Auswahlverhalten wurden geprüft.
+   - Build 708 (Run `46319726005`, Version `3.1.0-beta.708`, versionCode `1708`) erfolgreich: Kotlin-/APK-Build, Quellprojekt-Backup, APK-Artefakt und Beta-Release abgeschlossen.
+   - **Noch offen:** Gesten-/Zurück-Verhalten und Markierung der unteren Navigation auf dem Pixel-Gerät in Akkorddetails, Songbook/PDF, Lernstudio, Einstellungen und Dialogen praktisch testen. Bis dahin nicht als endgültig gerätebestätigt markieren.
 4. **YouTube-OAuth abschließen**
    - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
    - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
@@ -67,7 +67,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 
 | Bereich | Status | Hinweis |
 |---|---|---|
-| Native Android-Grundstruktur und Navigation | Zentrale Reparatur in Arbeit | Build 704 zeigte weiterhin Fehlverhalten; neuer zentraler Back-Dispatcher und synchronisierte Bottom-Navigation im nächsten Build zu prüfen |
+| Native Android-Grundstruktur und Navigation | Zentral neu aufgebaut (Build 708) | Ein Dispatcher für Unterseiten und Fragment-Stack; Bottom-Navigation folgt sichtbarem Fragment; Gerätetest auf Pixel noch offen |
 | Stimmgerät | Integriert | Genauigkeit/alternative Stimmungen testen |
 | Zentrale ChordLibrary / Akkord-Atlas | Integriert | Build 515; 94 eindeutige Griffbilder laut Projekt-Changelog |
 | Akkord-Blitztrainer | Integriert | Modi, adaptive Wiederholung, Fehlertraining |
@@ -169,3 +169,12 @@ Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
 - CI: neue Transformation wird zweimal ausgeführt, damit Idempotenz nachgewiesen wird; danach statische Prüfungen und Kotlin-Compile.
 - Commit/Build: Buildlauf ausstehend.
 - Gerätetest: ausstehend; erst nach Nutzerprüfung als erledigt markieren.
+
+
+## Build-Abschluss – zentrale Zurück-Navigation
+- Datum: 29.11.2026
+- Build: 708 (Version 3.1.0-beta.708, versionCode 1708)
+- Workflow: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/actions/runs/46319726005
+- Ergebnis: success; zentrale Navigationsprüfungen, Kotlin-Kompilierung, APK-Erstellung, Quellprojekt-Backup und Release-Bereitstellung erfolgreich.
+- APK: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/releases/download/beta-latest/saitenwerk-beta.apk
+- Gerätetest: ausstehend. Die vorherige Rückmeldung zu Build 704 bleibt als Regression dokumentiert; Build 708 darf erst nach Prüfung der Akkorddetail-, PDF-/Songbook-, Lernstudio-, Einstellungen- und Dialogabläufe auf dem Pixel als funktional bestätigt gelten.
