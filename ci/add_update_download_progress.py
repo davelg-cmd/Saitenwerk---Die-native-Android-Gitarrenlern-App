@@ -68,7 +68,18 @@ methods=r'''    private fun showDownloadProgress(id: Long) {
                 textSize = 12f
                 setPadding(0, (10 * density).toInt(), 0, 0)
             }
-            root.addView(progressStatus)
+            val statusRow = android.widget.LinearLayout(activity).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val statusSpinner = android.widget.ProgressBar(activity).apply {
+                isIndeterminate = true
+            }
+            statusRow.addView(statusSpinner, android.widget.LinearLayout.LayoutParams((24 * density).toInt(), (24 * density).toInt()).apply {
+                marginEnd = (12 * density).toInt()
+            })
+            statusRow.addView(progressStatus, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            root.addView(statusRow)
             root.addView(progressBar, android.widget.LinearLayout.LayoutParams(-1, (8 * density).toInt()).apply {
                 topMargin = (14 * density).toInt()
             })
@@ -197,7 +208,7 @@ new='''    fun dispose() {
 if s.count(old)!=1: raise SystemExit("dispose nicht eindeutig")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
-required=["private fun showDownloadProgress(id: Long)","COLUMN_BYTES_DOWNLOADED_SO_FAR","COLUMN_TOTAL_SIZE_BYTES","Update wird heruntergeladen","formatDownloadSize(downloaded)","DownloadManager.STATUS_PAUSED","progressHandler.postDelayed(this, 500L)","hideDownloadProgress()"]
+required=["private fun showDownloadProgress(id: Long)","val statusSpinner = android.widget.ProgressBar(activity)","COLUMN_BYTES_DOWNLOADED_SO_FAR","COLUMN_TOTAL_SIZE_BYTES","Update wird heruntergeladen","formatDownloadSize(downloaded)","DownloadManager.STATUS_PAUSED","progressHandler.postDelayed(this, 500L)","hideDownloadProgress()"]
 missing=[x for x in required if x not in s]
 if missing: raise SystemExit("Fortschrittsanzeige unvollständig: "+", ".join(missing))
 print("UPDATE-FORTSCHRITT: PASS")
