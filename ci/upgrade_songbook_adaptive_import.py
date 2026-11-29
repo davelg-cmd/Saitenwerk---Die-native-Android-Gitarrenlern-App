@@ -46,7 +46,7 @@ if anchor not in s:
     raise SystemExit("Adaptive PDF Import: metadata anchor missing.")
 s = s.replace(anchor, helper + anchor, 1)
 s = s.replace(
-    "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)",
+    "val fingerprint=title.lowercase(Locale.ROOT)",
     "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)",
     1,
 )
@@ -55,6 +55,13 @@ new_dedup = "if(songs.none{(it.title.lowercase(Locale.ROOT)+\"|\"+it.artist.lowe
 if old_dedup not in s:
     raise SystemExit("Adaptive PDF Import: deduplication anchor missing.")
 s = s.replace(old_dedup, new_dedup, 1)
+if "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)" not in s:
+    raise SystemExit("Adaptive PDF Import: fingerprint change failed.")
+if 'if(songs.none{(it.title.lowercase(Locale.ROOT)+\"|\"+it.artist.lowercase(Locale.ROOT))==fingerprint}) {' not in s:
+    raise SystemExit("Adaptive PDF Import: title/artist deduplication change failed.")
+if "val possible=nearby" in helper:
+    raise SystemExit("Adaptive PDF Import: unsafe inferred artist fallback remains.")
+
 marker.write_text(
     "SaitenWerk adaptiver PDF-Import V2 – variable Titel-/Interpret-Erkennung, "
     "früher OCR-Fallback und individuelle Songsegmente\n",
