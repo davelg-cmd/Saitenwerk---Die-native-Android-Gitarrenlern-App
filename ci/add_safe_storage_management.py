@@ -145,6 +145,11 @@ if "section(\"Speicher & Cache\"" not in s:
         raise SystemExit("FEHLER: Einstellungen-Anker für Speicherverwaltung nicht eindeutig.")
     s = s.replace(settings_anchor, settings_block + settings_anchor, 1)
 
+legacy_entry = 'Pair("29.11.2026 · Build 689","Speicher & Cache: App-Datenspeicher und löschbaren Cache getrennt anzeigen; Cache manuell sicher leeren und bei mehr als 128 MB automatisch begrenzen. Songdatenbank, importierte PDFs, Einstellungen, Lernfortschritte und Update-Downloads bleiben unangetastet."),'
+corrected_entry = 'Pair("29.11.2026 · Build 689","Automatische Cachepflege vorbereitet: SaitenWerk prüft den Cache beim Start und bereinigt ausschließlich Cache-Dateien ab 128 MB. Die Speicherübersicht und manuelle Bereinigung folgen in Build 691."),'
+if legacy_entry in s:
+    s = s.replace(legacy_entry, corrected_entry, 1)
+
 main.write_text(s, encoding="utf-8")
 
 checks = [
