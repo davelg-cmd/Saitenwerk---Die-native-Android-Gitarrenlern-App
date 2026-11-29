@@ -1170,6 +1170,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/upgrade_back_navigation.py
+          python3 ci/preserve_back_dialog_selection.py
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -1184,6 +1185,8 @@ jobs:
               "learning subpages back": "learnBackCallback?.isEnabled = true" in main,
               "song detail back": "songDetailBackCallback?.isEnabled = true" in song,
               "checkbox state persisted": 'putInt("learn_routine_done", mask)' in main,
+              "multi-choice persists on system Back": "setOnCancelListener { applyChordSelection(false) }" in main,
+              "explicit cancel remains distinct": '.setNegativeButton("Abbrechen", null)' in main,
               "bottom navigation synced after async pop": "addOnBackStackChangedListener { syncBottomNavigation() }" in main,
           }
           missing = [name for name, ok in checks.items() if not ok]
