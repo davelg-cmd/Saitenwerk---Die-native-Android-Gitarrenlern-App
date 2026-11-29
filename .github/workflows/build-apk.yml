@@ -122,6 +122,7 @@ jobs:
           source = (Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/AppUpdateManager.kt").read_text(encoding="utf-8")
           required = [
               "private fun showDownloadProgress(id: Long)",
+              "val statusSpinner = android.widget.ProgressBar(activity)",
               "COLUMN_BYTES_DOWNLOADED_SO_FAR",
               "COLUMN_TOTAL_SIZE_BYTES",
               "Update wird heruntergeladen",
