@@ -147,7 +147,7 @@ loop_end = s.find("        appInfoCard.addView(appInfoBox)", loop_start)
 if loop_start < 0 or loop_end < 0:
     raise SystemExit("FEHLER: Changelog-Ausgabebereich nicht eindeutig gefunden.")
 loop_block = s[loop_start:loop_end]
-attach_pattern = re.compile(r"(?m)^(\\s*)[A-Za-z_][A-Za-z0-9_]*\\.addView\\(entry\\)\\s*$")
+attach_pattern = re.compile(r"(?m)^(\s*)[A-Za-z_][A-Za-z0-9_]*\.addView\(entry\)\s*$")
 attachments = list(attach_pattern.finditer(loop_block))
 if len(attachments) != 1:
     raise SystemExit("FEHLER: Changelog-Eintrag konnte nicht eindeutig seinem bisherigen Container zugeordnet werden.")
