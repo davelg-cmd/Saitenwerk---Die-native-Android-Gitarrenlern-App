@@ -26,14 +26,22 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Neue Verwaltung zeigt löschbaren Cache und dauerhafte App-Daten getrennt an.
    - Manuelle Bereinigung greift ausschließlich auf `cacheDir` und `externalCacheDir) zu; automatische Bereinigung startet oberhalb von 128 MB.
    - Datenbank, SharedPreferences, App-Dateien, Songbook-Inhalte und Update-Downloads liegen außerhalb der Löschpfade.
-   - Build 691 (Run `46314883050`) erfolgreich; Kotlin-Kompilierung, APK- und Quellprojekt-Artefakt erfolgreich. Gerätetest der Speicheroberfläche steht noch aus.
+   - Build 691 (Run `46314883050`) erfolgreich; Build 694 (Run `46315676695`) erfolgreich und enthält die Korrektur, dass sich der Speicher-Dialog nach dem Cache-Leeren schließt und die Erfolgsmeldung als Toast erscheint.
+   - Die Cache-Dialogkorrektur ist noch nicht auf dem Gerät bestätigt; Cache-Verhalten und Speicheranzeige bleiben Teil des Praxistests.
 2. **Liederbuch/PDF-Import vollständig validieren**
    - Das besprochene PDF hat 469 Seiten; eine frühere Diagnose fand 428 mögliche Songs. Das ist keine bestätigte Zahl korrekt importierter Songs.
    - Layoutbasierte PDF-Auslesung und OCR-Fallback mit ML Kit sind implementiert; Akkordzeilen sollen oberhalb/unterhalb zugehöriger Textzeilen anhand ihrer Position zugeordnet werden.
    - Originalformatierung, Einrückungen und Gitarrenhinweise soweit möglich erhalten; keine Inline-Schreibweise wie `[G]Text`.
    - Importvorschau mit Titel/Interpret, formatiertem Text und Akkorden sowie Auswahl/Abwahl fehlerhafter Treffer prüfen/ergänzen.
    - Einzelne Songs bearbeiten/löschen; importierte PDFs entfernen, ohne Originaldateien auf dem Gerät zu löschen. Songs aus anderen Quellen erhalten.
-3. **YouTube-OAuth abschließen**
+3. **Zurück-Navigation – app-weite Überarbeitung integriert, Gerätetest offen**
+   - Benannte Fragment-Ziele verhindern doppelte Einträge im Navigationsstapel; das Zurückspringen zur Startseite leert die verschachtelte Historie.
+   - Der Fragment-Stack aktualisiert die Markierung der unteren Hauptnavigation asynchron und korrekt.
+   - Akkorddetails, Lernstudio-Unterseiten und Songdetails schließen sich zuerst, bevor der jeweilige Hauptbereich verlassen wird.
+   - Native AlertDialogs, Spinner-/Dropdown-Popups und die Bildschirmtastatur behalten ihre Android-eigene Zurück-Behandlung.
+   - Checkboxen und Einstellungen werden nicht durch Zurück-Navigation zurückgesetzt; die Tagesroutine bleibt in SharedPreferences gespeichert.
+   - CI prüft die Navigation vor dem APK-Build. Verhalten mit Hardware-/Gesten-Zurück, Dialogen, Dropdowns, verschachtelten Seiten und Rotation muss auf dem Pixel-Gerät getestet werden.
+4. **YouTube-OAuth abschließen**
    - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
    - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
    - Nutzerbezogener offizieller Google-Authorization-Flow, zunächst nur `youtube.readonly`; keine Google-Passwörter in SaitenWerk speichern. Kanalprüfung/Anzeige und Trennen testen.
@@ -56,7 +64,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 
 | Bereich | Status | Hinweis |
 |---|---|---|
-| Native Android-Grundstruktur und Navigation | Integriert | Gerätetest bleibt erforderlich |
+| Native Android-Grundstruktur und Navigation | Überarbeitet, Build 695 in Prüfung | Benannte Ziele, Unterseiten-Zurück und Dialog-/Dropdown-Priorität; Gerätetest offen |
 | Stimmgerät | Integriert | Genauigkeit/alternative Stimmungen testen |
 | Zentrale ChordLibrary / Akkord-Atlas | Integriert | Build 515; 94 eindeutige Griffbilder laut Projekt-Changelog |
 | Akkord-Blitztrainer | Integriert | Modi, adaptive Wiederholung, Fehlertraining |
@@ -74,9 +82,9 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 | YouTube-OAuth | Teilweise | Cloud-/Client-Konfiguration und Gerätetest offen |
 | YouTube-Wiedergabe | Teilweise | tatsächliche Wiedergabe/Synchronisation prüfen |
 | Einstellungen/App-Informationen | Vorhanden | vollständiger UI-Abgleich offen |
-| In-App-Changelog | Fehler gemeldet | Sortierpatch CI-erfolgreich, Nutzer meldet weiterhin Fehler |
+| In-App-Changelog | Nutzerbestätigt korrekt | Build 682 installiert; letzte drei Einträge und ältere Scroll-Historie korrekt dargestellt |
 | Automatische APK-Updates | Implementiert | Build 682 installiert; Fortschrittsanzeige kann erst beim nächsten verfügbaren Update praktisch geprüft werden |
-| Speicher & Cache | Integriert (Build 691) | getrennte Speicheranzeige, manuelles Leeren und automatische 128-MB-Cachegrenze; Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
+| Speicher & Cache | Integriert (Build 694) | getrennte Speicheranzeige, manuelles Leeren, automatische 128-MB-Cachegrenze; Dialogschluss korrigiert, Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
 
 ## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
 - Hör-Quiz vorerst ausschließlich: Akkorde am Klang erkennen.
