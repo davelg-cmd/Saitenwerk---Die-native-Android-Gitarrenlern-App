@@ -1,4 +1,4 @@
-## Speicher & Cache – Build 683
+## Speicher & Cache
 
 - **Speicherübersicht:** SaitenWerk zeigt löschbaren Cache und dauerhaft gespeicherte App-Daten getrennt an.
 - **Sichere manuelle Bereinigung:** Der Button entfernt ausschließlich Inhalte aus den app-eigenen Cache-Verzeichnissen.
