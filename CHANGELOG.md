@@ -1,4 +1,4 @@
-## Live-Fortschritt für App-Updates – Build 669
+## Live-Fortschritt für App-Updates
 
 - **Sichtbarer Downloadstatus:** Beim Aktualisieren zeigt Saitenwerk einen eigenen Fortschrittsdialog statt nur einer kurzen Startmeldung.
 - **Echte Downloadwerte:** Prozentanzeige sowie bereits geladene und gesamte Datenmenge werden direkt aus Androids DownloadManager gelesen und regelmäßig aktualisiert.
