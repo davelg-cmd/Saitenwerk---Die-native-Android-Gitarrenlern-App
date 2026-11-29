@@ -71,6 +71,17 @@ if current_build != 427:
         raise SystemExit("FEHLER: Build-426-Historieneintrag zum Ergänzen des Build-427-Verlaufs nicht gefunden.")
     changes = changes.replace(anchor, build_427 + anchor, 1)
 
+# Sort the complete history numerically by build number (newest first).
+# This also places dynamically generated current-build entries correctly.
+sort_marker = '\\n        )'
+if sort_marker not in changes:
+    raise SystemExit("FEHLER: Ende der Changelog-Liste zum Sortieren nicht gefunden.")
+changes = changes.replace(
+    sort_marker,
+    '\\n        ).sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }',
+    1,
+)
+
 # The changelog is part of the scrollable About page, not an AlertDialog.
 # appInfoBox already belongs to the page's vertical content container.
 if "val aboutScroll = ScrollView(" not in s:
@@ -154,4 +165,6 @@ required = [
 missing = [item for item in required if item not in s]
 if missing:
     raise SystemExit("FEHLER: In-App-Changelog unvollständig: " + ", ".join(missing))
-print("IN-APP-CHANGELOG: PASS – aktuelle Reparaturen und die letzten wichtigen Funktionen dokumentiert.")
+if 'sortedByDescending { it.first.substringAfter("Build ", "0").toIntOrNull() ?: 0 }' not in changes:
+    raise SystemExit("FEHLER: In-App-Changelog wird nicht numerisch nach Build-Nummer sortiert.")
+print("IN-APP-CHANGELOG: PASS – vollständig und numerisch nach Build-Nummer absteigend sortiert.")
