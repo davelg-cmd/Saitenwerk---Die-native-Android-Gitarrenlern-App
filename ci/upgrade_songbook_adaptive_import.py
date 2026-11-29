@@ -28,11 +28,11 @@ helper = r"""    private fun metadataWithNearby(raw:String, nearby:List<String>)
         val base=metadata(raw)
         if(base.second!="Unbekannter Künstler") return base
         val explicit=nearby.drop(1).firstOrNull {
-            Regex("(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\\\s*[:\\\\-–—]\\\\s*.+$").matches(it.trim())
+            Regex("(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\s*[:\\-–—]\\s*.+$").matches(it.trim())
         }
         if(explicit!=null) {
             val artist=explicit.replaceFirst(
-                Regex("(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\\\s*[:\\\\-–—]\\\\s*"),""
+                Regex("(?i)^(?:von|artist|interpret|künstler|gesungen von|performed by)\\s*[:\\-–—]\\s*"),""
             ).trim()
             if(artist.isNotBlank()) return base.first to artist.take(100)
         }
