@@ -51,7 +51,7 @@ if anchor not in s:
 s = s.replace(anchor, helper + anchor, 1)
 s = s.replace(
     "val fingerprint=title.lowercase(Locale.ROOT)",
-    "val fingerprint=title.lowercase(Locale.ROOT)+"|"+artist.lowercase(Locale.ROOT)",
+    "val fingerprint=title.lowercase(Locale.ROOT)+\"|\"+artist.lowercase(Locale.ROOT)",
     1,
 )
 marker.write_text(
