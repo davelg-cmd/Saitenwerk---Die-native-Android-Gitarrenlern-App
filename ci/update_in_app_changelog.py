@@ -124,6 +124,55 @@ if build_numbers != sorted(set(build_numbers), reverse=True):
 # MainActivity.kt schreiben. Vorher wurde nur die lokale Python-Variable geprüft.
 s = s[:start] + changes + s[end:]
 
+# Show the three newest changelog entries completely; keep all older entries
+# inside their own independently scrollable area.
+loop_anchor = "        changes.forEach { (date, description) ->"
+if s.count(loop_anchor) != 1:
+    raise SystemExit("FEHLER: Changelog-Ausgabeschleife nicht eindeutig gefunden.")
+scroll_setup = """        val changelogScroll = ScrollView(a).apply {
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isNestedScrollingEnabled = true
+        }
+        val changelogEntries = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        changelogScroll.addView(changelogEntries, android.view.ViewGroup.LayoutParams(-1, -2))
+        appInfoBox.addView(changelogScroll, LinearLayout.LayoutParams(-1, a.dp(220)))
+        changes.forEach { (date, description) ->"""
+s = s.replace(loop_anchor, scroll_setup, 1)
+entry_anchor = "            appInfoBox.addView(entry)"
+if s.count(entry_anchor) != 1:
+    raise SystemExit("FEHLER: Changelog-Einträge konnten nicht eindeutig dem Scrollbereich zugeordnet werden.")
+s = s.replace(entry_anchor, "            changelogEntries.addView(entry)", 1)
+# Measure the first three complete entries at the actual available width and
+# size the viewport to their combined height. All remaining entries scroll.
+measure_anchor = """            changelogEntries.addView(entry)
+        }
+        appInfoCard.addView(appInfoBox)"""
+measure_replacement = """            changelogEntries.addView(entry)
+        }
+        changelogScroll.post {
+            val availableWidth = changelogScroll.width
+            if (availableWidth > 0 && changelogEntries.childCount > 0) {
+                changelogEntries.measure(
+                    View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+                val visibleEntryCount = minOf(3, changelogEntries.childCount)
+                val firstThreeHeight = (0 until visibleEntryCount).sumOf {
+                    changelogEntries.getChildAt(it).measuredHeight
+                }
+                changelogScroll.layoutParams = changelogScroll.layoutParams.apply {
+                    height = firstThreeHeight.coerceAtLeast(a.dp(1))
+                }
+            }
+        }
+        appInfoCard.addView(appInfoBox)"""
+if s.count(measure_anchor) != 1:
+    raise SystemExit("FEHLER: Messpunkt für die drei sichtbaren Changelog-Einträge nicht eindeutig gefunden.")
+s = s.replace(measure_anchor, measure_replacement, 1)
+
 generated_start = s.find("        val changes = listOf(")
 generated_end = s.find("\n        changes.forEach", generated_start)
 if generated_start < 0 or generated_end < 0:
