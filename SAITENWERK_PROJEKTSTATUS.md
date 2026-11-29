@@ -1,0 +1,106 @@
+# SaitenWerk – verbindliche Projektübersicht
+
+Diese Datei ist die zentrale, fortlaufend zu pflegende Projektübersicht. Bei jeder neuen SaitenWerk-Unterhaltung zuerst diese Datei und den aktuellen Stand von `main` prüfen. Nach jeder abgeschlossenen Änderung Status, Commit, Build und offene Gerätetests aktualisieren. Nicht auf ältere Builds zurückspringen; immer vom neuesten erfolgreichen Projektstand ausgehen.
+
+## Projektziel
+SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwerk.app`) mit Offline-first-Trainingsfunktionen, Songpraxis, intelligentem Liederbuch und persönlichem Lernstudio. Repository: `davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App`, Branch: `main`.
+
+## Verbindliche Arbeitsregeln
+- Vor Änderungen aktuelle Dateien, Workflow und jüngste erfolgreiche Builds prüfen.
+- GitHub Actions-Erfolg bedeutet Build-/CI-Erfolg, nicht automatisch fehlerfreie Funktion auf dem Gerät.
+- Keine Funktion als fertig bezeichnen, wenn nur UI oder statische CI-Prüfung existiert.
+- Changelog-Einträge gehören zwingend sowohl in die In-App-Anzeige unter **Einstellungen → App-Informationen → Changelog** als auch in `CHANGELOG.md`. GitHub-Dokumentation ersetzt den In-App-Changelog nicht.
+- Jeder Build dokumentiert alle neuen Funktionen, Verbesserungen, Reparaturen und technischen Änderungen – auch kleine UI-/Audio-/Build-Korrekturen.
+- Keine alten oder verworfenen Zwischenstände wiederherstellen, sofern nicht ausdrücklich vereinbart.
+- Entscheidungen und Einschränkungen aus früheren Unterhaltungen beibehalten.
+
+## Aktueller Arbeitsstand
+
+### Phase 1 – Stabilisierung (aktiv)
+1. **In-App-Changelog – FEHLER NOCH NICHT GELÖST**
+   - Nutzer meldet weiterhin fehlerhafte Darstellung/Sortierung.
+   - Commit `1962fbe232246060a60eee3f06adb1280b358380` ergänzte in `ci/update_in_app_changelog.py` eine numerische Sortierung nach Buildnummer absteigend.
+   - GitHub Actions Run `46305132002` (Workflow-Lauf 655) war erfolgreich.
+   - Das ist kein Nachweis, dass die Anzeige auf dem Gerät korrekt ist. Nutzer bestätigt ausdrücklich: Fehler besteht weiterhin.
+   - Nicht erneut blind dieselbe Sortierung anwenden. Erst die konkrete Fehlform (Reihenfolge, doppelte/fehlende Einträge, falsche Buildnummern oder Layout/Abschneiden) feststellen und anschließend Quellcode, tatsächlich erzeugte Kotlin-Datei und sichtbare App-Ausgabe gegeneinander prüfen.
+   - Historischer Hinweis aus früheren Unterhaltungen: Der Changelog liegt direkt in **„Über SaitenWerk“ / App-Informationen**, nicht in einem AlertDialog. Es gab Probleme mit der ScrollView und fehlerhaften Annahmen über Root-Layout und View-Einbindung. Frühere Builds 595–600 scheiterten wegen falscher Funktions-/Layoutannahmen, fehlendem Python-`re`-Import und falschem Parent-Layout-Namen. Diese Fehler nicht wiederholen.
+   - Gewünschte Sortierung: numerisch nach tatsächlicher Buildnummer, neuester Build zuerst; historische Einträge bleiben erhalten. Nicht alphabetisch und nicht nur nach Datum sortieren.
+2. **Liederbuch/PDF-Import vollständig validieren**
+   - Das besprochene PDF hat 469 Seiten; eine frühere Diagnose fand 428 mögliche Songs. Das ist keine bestätigte Zahl korrekt importierter Songs.
+   - Layoutbasierte PDF-Auslesung und OCR-Fallback mit ML Kit sind implementiert; Akkordzeilen sollen oberhalb/unterhalb zugehöriger Textzeilen anhand ihrer Position zugeordnet werden.
+   - Originalformatierung, Einrückungen und Gitarrenhinweise soweit möglich erhalten; keine Inline-Schreibweise wie `[G]Text`.
+   - Importvorschau mit Titel/Interpret, formatiertem Text und Akkorden sowie Auswahl/Abwahl fehlerhafter Treffer prüfen/ergänzen.
+   - Einzelne Songs bearbeiten/löschen; importierte PDFs entfernen, ohne Originaldateien auf dem Gerät zu löschen. Songs aus anderen Quellen erhalten.
+3. **YouTube-OAuth abschließen**
+   - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
+   - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
+   - Nutzerbezogener offizieller Google-Authorization-Flow, zunächst nur `youtube.readonly`; keine Google-Passwörter in SaitenWerk speichern. Kanalprüfung/Anzeige und Trennen testen.
+
+### Phase 2 – Lernsystem verbinden (danach)
+- Lernpfad mit Akkord-Blitztrainer, Hör-Quiz, Griffbrett-Notentrainer, Rhythmus-/Akkordwechseltraining und Songpraxis sinnvoll verknüpfen.
+- Individuelle Schwächen aus echten Trainingsdaten ableiten und passende Übungen empfehlen.
+- Hör-Quiz zunächst ausschließlich Akkorde am Klang erkennen lassen; umfassenderes Hörtraining bleibt zurückgestellt.
+
+### Phase 3 – neue Funktionen (Ideen, noch nicht beschlossen)
+- Intelligenter persönlicher Lernpfad und Wochenplan.
+- Rhythmuserkennung per Mikrofon mit Timing-/Betonungsfeedback.
+- Eigene Songs/Arrangements, Transponieren, Capo und Setlisten.
+- Gitarren-Wissensbereich zu Akkordaufbau, Intervallen, Tonarten, Tonleitern und Griffbrett.
+
+### Phase 4 – Release-Qualität
+- Geräteprüfung aller Kernfunktionen, Update-Ablauf, Offline-Verhalten, Absturzfreiheit, Darstellung, App-Symbol und Performance.
+
+## Funktionsinventar und Status
+
+| Bereich | Status | Hinweis |
+|---|---|---|
+| Native Android-Grundstruktur und Navigation | Integriert | Gerätetest bleibt erforderlich |
+| Stimmgerät | Integriert | Genauigkeit/alternative Stimmungen testen |
+| Zentrale ChordLibrary / Akkord-Atlas | Integriert | Build 515; 94 eindeutige Griffbilder laut Projekt-Changelog |
+| Akkord-Blitztrainer | Integriert | Modi, adaptive Wiederholung, Fehlertraining |
+| Schwierigkeitsstufen | Integriert | Anfänger, Fortgeschrittene Anfänger, Fortgeschritten, Experte |
+| Akkord-Hör-Quiz | Integriert | Reines Klang-Erkennen; getrennte Hörstatistik |
+| Gitarren-Audioengine | Integriert | Klangqualität und Geräteverhalten testen |
+| Lernstudio / Heute üben | Integriert | Intelligente trainerübergreifende Planung offen |
+| Griffbrett-Notentrainer | Integriert | Sechs Saiten, zwölf Bünde, Tonwiedergabe |
+| Lernfortschritt-Reset | Integriert | Lernwerte löschen, persönliche Einstellungen behalten |
+| Songpraxis / Player | Teilweise | Vollständige Synchronisation und Gerätetest offen |
+| Intelligentes Songbook | Implementiert, Validierung offen | Vollständiger PDF-Praxistest fehlt |
+| PDF-Import und OCR | Implementiert, Validierung offen | 469-Seiten-PDF nicht vollständig bestätigt |
+| Songtitel/Interpret bearbeiten, Einzelsong löschen | Implementiert | Gerätetest erforderlich |
+| Importierte PDFs verwalten/löschen | Implementiert | Originaldatei soll erhalten bleiben |
+| YouTube-OAuth | Teilweise | Cloud-/Client-Konfiguration und Gerätetest offen |
+| YouTube-Wiedergabe | Teilweise | tatsächliche Wiedergabe/Synchronisation prüfen |
+| Einstellungen/App-Informationen | Vorhanden | vollständiger UI-Abgleich offen |
+| In-App-Changelog | Fehler gemeldet | Sortierpatch CI-erfolgreich, Nutzer meldet weiterhin Fehler |
+| Automatische APK-Updates | Implementiert | auf Gerät testen |
+| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
+
+## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
+- Hör-Quiz vorerst ausschließlich: Akkorde am Klang erkennen.
+- Keine zweite Akkorddatenbank; zentrale ChordLibrary weiterverwenden.
+- Songbook-Akkorde als separate Zeilen mit Layoutpositionen, nicht als Inline-Tags im Liedtext.
+- Gitarrenhinweise wie Intro, Outro, Solo, Bridge, Zwischenspiel und Capo nicht verwerfen oder als Songtitel fehlinterpretieren.
+- PDF entfernen darf nicht die Originaldatei auf dem Gerät löschen.
+- Songs, die aus mehreren PDFs stammen oder manuell angelegt wurden, beim Entfernen einer PDF nicht versehentlich löschen.
+- Lernfortschritt-Reset löscht Statistiken/Bestwerte, aber keine persönlichen Einstellungen.
+- YouTube zunächst nur Leseberechtigung `youtube.readonly`.
+- Frühere Songbook-Zwischenimplementierung wurde zurückgebaut; das aktuelle Songbook ist die spätere Neuimplementierung. Keine alte Zwischenversion wiederherstellen.
+
+## Changelog- und Build-Referenzen
+- Aktueller bekannter Commit zum Changelog-Sortierpatch: `1962fbe232246060a60eee3f06adb1280b358380`.
+- Zugehöriger GitHub-Actions-Lauf: `46305132002`, Ergebnis success; Nutzer meldet den Anzeige-Fehler dennoch weiter.
+- Aktueller Build-Workflow: `.github/workflows/build-apk.yml`.
+- In-App-Changelog-Integrationsskript: `ci/update_in_app_changelog.py`.
+- App-Informationen-/Über-Seite: `ci/update_about_beta_ui.py`.
+- Vollständige Änderungshistorie: `CHANGELOG.md`.
+
+## Pflegeprotokoll
+Bei jeder neuen Arbeit diesen Abschnitt ergänzen:
+- Datum:
+- Bereich:
+- Änderung:
+- Commit:
+- Build-/Workflow-Ergebnis:
+- Auf Gerät geprüft:
+- Noch offen:
