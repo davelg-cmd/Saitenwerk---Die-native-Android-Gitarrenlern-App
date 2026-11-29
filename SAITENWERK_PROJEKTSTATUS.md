@@ -41,7 +41,8 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - Native AlertDialogs, Spinner-/Dropdown-Popups und die Bildschirmtastatur behalten ihre Android-eigene Zurück-Behandlung.
    - Checkboxen und Einstellungen werden nicht durch Zurück-Navigation zurückgesetzt; die Tagesroutine bleibt in SharedPreferences gespeichert.
    - Die Mehrfachauswahl der Akkordfolge übernimmt eine gültige Auswahl bei System-Zurück; der explizite Button „Abbrechen“ verwirft Änderungen.
-   - CI prüft die Navigation vor dem APK-Build. Verhalten mit Hardware-/Gesten-Zurück, Dialogen, Dropdowns, verschachtelten Seiten und Rotation muss auf dem Pixel-Gerät getestet werden.
+   - CI prüft die Navigation vor dem APK-Build. Build 702 (Run `46317276076`, Version `3.1.0-beta.702`, versionCode `1702`) erfolgreich; Kotlin-Compile und APK-Artefakt erfolgreich.
+   - Verhalten mit Hardware-/Gesten-Zurück, Dialogen, Dropdowns, verschachtelten Seiten und Rotation muss noch auf dem Pixel-Gerät getestet werden.
 4. **YouTube-OAuth abschließen**
    - Google-Cloud-Projekt: Name `SaitenWerk`, Projekt-ID `saitenwerk-516015`; YouTube Data API v3 wurde aktiviert.
    - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
@@ -65,7 +66,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 
 | Bereich | Status | Hinweis |
 |---|---|---|
-| Native Android-Grundstruktur und Navigation | Überarbeitet, Build 695 in Prüfung | Benannte Ziele, Unterseiten-Zurück und Dialog-/Dropdown-Priorität; Gerätetest offen |
+| Native Android-Grundstruktur und Navigation | Überarbeitet (Build 702) | Benannte Ziele, Unterseiten-Zurück, Dialog-/Dropdown-Priorität und Checkbox-Erhalt; Gerätetest offen |
 | Stimmgerät | Integriert | Genauigkeit/alternative Stimmungen testen |
 | Zentrale ChordLibrary / Akkord-Atlas | Integriert | Build 515; 94 eindeutige Griffbilder laut Projekt-Changelog |
 | Akkord-Blitztrainer | Integriert | Modi, adaptive Wiederholung, Fehlertraining |
