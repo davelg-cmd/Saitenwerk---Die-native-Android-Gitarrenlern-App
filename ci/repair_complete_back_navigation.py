@@ -127,24 +127,25 @@ main = replace_once(
     "central back dispatcher and nav synchronization"
 )
 
-main = replace_once(
-    main,
-    """            else -> return
+if "lastMainSectionId = when (id)" not in main:
+    main = replace_once(
+        main,
+        """            else -> return
+            }
+            navigateTo(destination)
         }
-        navigateTo(destination)
-    }
-
-    fun openSettings()""",
-    """            else -> return
+    
+        fun openSettings()""",
+        """            else -> return
+            }
+            lastMainSectionId = when (id) { 6 -> 5; else -> id }
+            navigateTo(destination)
+            // The back-stack listener performs the final sync after commit.
         }
-        lastMainSectionId = when (id) { 6 -> 5; else -> id }
-        navigateTo(destination)
-        // The back-stack listener performs the final sync after commit.
-    }
-
-    fun openSettings()""",
-    "remember active destination"
-)
+    
+        fun openSettings()""",
+        "remember active destination"
+    )
 
 main = replace_once(
     main,
