@@ -1,3 +1,11 @@
+## Live-Fortschritt für App-Updates – Build 669
+
+- **Sichtbarer Downloadstatus:** Beim Aktualisieren zeigt Saitenwerk einen eigenen Fortschrittsdialog statt nur einer kurzen Startmeldung.
+- **Echte Downloadwerte:** Prozentanzeige sowie bereits geladene und gesamte Datenmenge werden direkt aus Androids DownloadManager gelesen und regelmäßig aktualisiert.
+- **Statusmeldungen:** Verbindungsaufbau, laufender Download, pausierter Download und abgeschlossener Download werden verständlich angezeigt.
+- **Wiederaufnahme:** Kehrt der Nutzer während eines laufenden Downloads zur App zurück, wird der aktuelle Fortschritt erneut angezeigt.
+- **Installationsübergang:** Nach 100 Prozent wird die Prüfung der APK und die Vorbereitung des Android-Installationsdialogs angezeigt.
+
 ## Unreleased – Songbook-PDF-Erkennung und Verwaltung
 
 - **PDF-Auslesung verbessert:** Das Songbook verarbeitet PDF-Seiten einzeln und ordnet die extrahierten Textzeilen strukturierter zu. Titel, Künstler, Liedtext und Akkorde werden mit einer erweiterten Akkorderkennung ausgewertet.
