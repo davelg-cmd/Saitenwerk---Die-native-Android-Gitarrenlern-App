@@ -55,6 +55,8 @@ if current_build_for_entry > 503:
     description = (
         "In-App-Changelog dauerhaft verbessert: Build 655 ist jetzt korrekt als Sortierkorrektur dokumentiert. Bereits vorhandene Build-Einträge werden aus der vorherigen App-Version übernommen, fehlende historische Einträge bleiben erhalten und die gesamte Liste wird numerisch absteigend sortiert."
         if current_build_for_entry == 656 else
+        "Live-Fortschrittsanzeige für App-Updates: Download mit animiertem Ladeindikator, Prozentwert, geladener und gesamter Datenmenge; Pausenstatus und automatische Wiederaufnahme werden sichtbar. Nach 100 Prozent wird die APK-Prüfung und Installation angezeigt."
+        if current_build_for_entry == 669 else
         "Technische Verbesserungen und Fehlerkorrekturen an SaitenWerk."
     )
     entry = f'            "{build_date} · Build {current_build_for_entry}" to "{description}",\n'
