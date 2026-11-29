@@ -127,7 +127,7 @@ main = replace_once(
     "central back dispatcher and nav synchronization"
 )
 
-if "lastMainSectionId = when (id)" not in main:
+if "navigateTo(destination)" not in main:
     main = replace_once(
         main,
         """            else -> return
