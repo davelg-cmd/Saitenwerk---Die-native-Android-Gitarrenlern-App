@@ -10,7 +10,7 @@ def keep_awake_in_fragment(source: str, class_name: str, end_marker: str) -> str
     # (z. B. SaitenWerkBackHandler). Nicht auf die alte exakte Deklaration
     # "class X : Fragment() {" festlegen.
     declaration = re.compile(
-        rf"(?m)^class\\s+{re.escape(class_name)}\\s*:\\s*Fragment\\(\\)(?:\\s*,[^{{\\n]+)?\\s*\\{{"
+        rf"(?m)^class\s+{re.escape(class_name)}\s*:\s*Fragment\(\)(?:\s*,[^{\n]+)?\s*\{"
     )
     match = declaration.search(source)
     start = match.start() if match else -1
