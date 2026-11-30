@@ -49,8 +49,8 @@ parser = r'''private object SongbookLayoutParser {
         val line=page.lines[index]
         val text=cleanTitle(line.text)
         if(text.length !in 3..100 || letters(text)<3 || isChordLine(line) || toc.containsMatchIn(text) ||
-            hintStart.containsMatchIn(text) || text.matches(Regex("""^\d{1,4}$"""))) return null
-        if(Regex("""(?i)^(seite|page|inhalt|inhaltsverzeichnis|index|copyright|www\.|trans\.?|capo\b|stimmung\b|tuning\b)""").containsMatchIn(text)) return null
+            hintStart.containsMatchIn(text) || text.matches(Regex("""^\\d{1,4}$"""))) return null
+        if(Regex("""(?i)^(seite|page|inhalt|inhaltsverzeichnis|index|copyright|www\\.|trans\\.?|capo\\b|stimmung\\b|tuning\\b)""").containsMatchIn(text)) return null
         if(wordCount(text)>14 || (wordCount(text)>11 && text.length>65) || isSentenceLike(text)) return null
 
         val prev=page.lines.getOrNull(index-1)
@@ -66,13 +66,20 @@ parser = r'''private object SongbookLayoutParser {
         var followingText=0
         var followingChords=0
         var explicitMeta=0
-        for(k in 1..min(7,page.lines.size-index-1)){
+        var shortFollowing=0
+        for(k in 1..min(8,page.lines.size-index-1)){
             val n=page.lines[index+k]
             if(explicitArtist.matches(n.text.trim())) explicitMeta++
             else if(isChordLine(n)) followingChords++
             else if(letters(n.text)>=8 && !hintStart.containsMatchIn(n.text)) followingText++
+            if(k<=3 && isLikelyArtist(n.text)) shortFollowing++
         }
-        val hasBody=followingText>=1 && (followingChords>=1 || followingText>=2)
+
+        // A real song heading normally has actual song material immediately
+        // below it. Chords are helpful but are not mandatory because many
+        // PDF layouts put lyrics first and chords elsewhere.
+        val hasBody=followingText>=2 || (followingText>=1 && followingChords>=1) ||
+            explicitMeta>0 || shortFollowing>0
         val encodedMeta=titleAndArtistFromText(text)!=null
 
         var score=0
@@ -82,13 +89,17 @@ parser = r'''private object SongbookLayoutParser {
         if(strongGapAfter) score+=1
         if(nearTop) score+=1
         if(hasBody) score+=3
-        if(encodedMeta) score+=3
-        if(explicitMeta>0) score+=2
+        if(encodedMeta) score+=4
+        if(explicitMeta>0) score+=3
+        if(shortFollowing>0) score+=2
         if(wordCount(text)<=8) score+=1
         if(text.length<=70) score+=1
 
-        val strongStructuralSignal=large || bold || strongGapBefore || encodedMeta || explicitMeta>0
-        if(!strongStructuralSignal || !hasBody) return null
+        val layoutSignals=(if(large) 1 else 0)+(if(bold) 1 else 0)+
+            (if(strongGapBefore) 1 else 0)+(if(strongGapAfter) 1 else 0)
+        val positionalSignal=nearTop && index<=8
+        val structuralSignal=layoutSignals>=1 || positionalSignal
+        if(!hasBody || (!structuralSignal && encodedMeta.not() && explicitMeta==0)) return null
         if(score<6) return null
         return Candidate(page.number,index,score,text)
     }
@@ -257,7 +268,7 @@ if "if(extractedChars<80) {" not in s:
     raise SystemExit("Adaptive PDF Import V3: OCR threshold anchor missing.")
 
 marker.write_text(
-    "SaitenWerk adaptiver PDF-Import V3 – per-Song-Segmentierung, "
+    "SaitenWerk adaptiver PDF-Import V4 – per-Song-Segmentierung, "
     "mehrsignalisierte Titelgrenzen, Metadaten-Isolation und Confidence-Scoring\n",
     encoding="utf-8",
 )
