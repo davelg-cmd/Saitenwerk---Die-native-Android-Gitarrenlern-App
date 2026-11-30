@@ -74,7 +74,7 @@ internal object SongbookLayoutImporter {
                             )
                         }
                         val extractedChars=tokens.sumOf{it.text.length}
-                        if(extractedChars<18) {
+                        if(extractedChars<80) {
                             val ocrTokens=mutableListOf<LayoutToken>()
                             val bitmapPage=renderer.openPage(index)
                             try {
@@ -230,8 +230,94 @@ private object SongbookLayoutParser {
         return name.take(120) to artist.take(100).ifBlank{"Unbekannter Künstler"}
     }
 
+    private data class TocEntry(val number:Int,val label:String,val page:Int)
+    private val tocLinePatterns = listOf(
+        Regex("""^\s*(\d{1,4})[.)]\s*(.*?)\s*(?:\.{2,}|…{1,}|·{2,}|-{3,})\s*(\d{1,4})\s*$"""),
+        Regex("""^\s*(\d{1,4})[.)]\s*(.{2,}?)\s+(\d{1,4})\s*$""")
+    )
+    private fun parseFromContents(pages:List<LayoutPage>,source:String):List<SongbookSong>? {
+        val entries=mutableListOf<TocEntry>()
+        var lastContentsPhysical=0
+        pages.filter{it.number<=12}.forEach { page ->
+            var found=false
+            page.lines.forEach lineLoop@{ line ->
+                val value=line.text.replace('\u00A0',' ').replace(Regex("""\s+""")," ").trim()
+                val match=tocLinePatterns.firstNotNullOfOrNull { it.matchEntire(value) } ?: return@lineLoop
+                val number=match.groupValues[1].toIntOrNull() ?: return@lineLoop
+                val label=match.groupValues[2].trim().trim('.','·','…',' ','-')
+                val songPage=match.groupValues[3].toIntOrNull() ?: return@lineLoop
+                if(number>0 && songPage>1 && letters(label)>=3 && label.length<=140) {
+                    entries += TocEntry(number,label,songPage)
+                    found=true
+                }
+            }
+            if(found) lastContentsPhysical=page.number
+        }
+        val ordered=entries.distinctBy{it.number}.sortedBy{it.number}
+        if(ordered.size<20 || lastContentsPhysical==0) return null
+        if(ordered.first().number!=1 || ordered.zipWithNext().any{it.first.number+1!=it.second.number}) return null
+        if(ordered.first().page<=lastContentsPhysical || ordered.zipWithNext().any{it.first.page>=it.second.page}) return null
+        val lastPhysical=pages.maxOfOrNull{it.number} ?: return null
+        if(ordered.last().page>lastPhysical) return null
+        val byNumber=pages.associateBy{it.number}
+        val duplicateCounts=HashMap<String,Int>()
+        val songs=mutableListOf<SongbookSong>()
+        ordered.forEachIndexed { index,entry ->
+            val endPage=ordered.getOrNull(index+1)?.page ?: (lastPhysical+1)
+            val (baseTitle,artist)=metadata(entry.label)
+            val key=baseTitle.lowercase(Locale.ROOT)+"|"+artist.lowercase(Locale.ROOT)
+            val occurrence=(duplicateCounts[key] ?: 0)+1
+            duplicateCounts[key]=occurrence
+            val title=if(occurrence==1) baseTitle else baseTitle+" (Eintrag "+entry.number+")"
+            val body=mutableListOf<String>()
+            val chords=linkedSetOf<String>()
+            for(pageNumber in entry.page until endPage) {
+                val page=byNumber[pageNumber] ?: continue
+                val pageLines=page.lines.filterNot { line ->
+                    val t=line.text.trim()
+                    t.contains("Songbook vom",true) || t.contains("Lyricsarchiv.de",true) ||
+                    Regex("""(?i)\bseite\s+\d+\s+von\s+\d+\b""").containsMatchIn(t)
+                }
+                val contentLines=if(pageNumber==entry.page) pageLines.dropWhile {
+                    cleanTitle(it.text).equals(cleanTitle(entry.label),true) ||
+                    cleanTitle(it.text).equals(cleanTitle(baseTitle),true)
+                } else pageLines
+                val chordRows=contentLines.filter{isChordLine(it)}
+                val textRows=contentLines.filter{!isChordLine(it)}
+                val attached=mutableMapOf<LayoutLine,MutableList<LayoutLine>>()
+                val unattached=mutableListOf<LayoutLine>()
+                chordRows.forEach { chordLine ->
+                    val nearest=textRows.minByOrNull{abs(it.y-chordLine.y)}
+                    if(nearest!=null && abs(nearest.y-chordLine.y)<=max(22f,chordLine.height*2.6f))
+                        attached.getOrPut(nearest){mutableListOf()}.add(chordLine)
+                    else unattached.add(chordLine)
+                }
+                textRows.forEach { textLine ->
+                    val placements=attached[textLine].orEmpty().flatMap{chordPlacements(it,page)}.distinct()
+                    placements.forEach{chords += it.substringBefore("@")}
+                    val marker=if(placements.isEmpty()) "" else "[[CHORDS:"+placements.joinToString(",")+"]]"
+                    if(textLine.text.isNotBlank()) body += marker+textLine.text
+                }
+                unattached.forEach { chordLine ->
+                    val placements=chordPlacements(chordLine,page)
+                    placements.forEach{chords += it.substringBefore("@")}
+                    if(placements.isNotEmpty()) body += "[[CHORDS:"+placements.joinToString(",")+"]]"
+                }
+            }
+            val lyrics=body.joinToString("\n").trim()
+            if(letters(baseTitle)>=3 && lyrics.count{it.isLetter()}>=20) {
+                songs += SongbookSong(title=title.take(120),artist=artist.take(100),
+                    lyrics=lyrics,chords=chords.toList(),source=source)
+            }
+        }
+        if(songs.size<ordered.size*0.70) return null
+        SongbookLayoutImporter.lastDiagnostic += "\nTOC-INDEX: "+ordered.size+" Einträge erkannt; "+songs.size+" Songbereiche über PDF-Seitenzahlen zugeordnet."
+        return songs
+    }
+
     fun parse(pages:List<LayoutPage>,source:String):List<SongbookSong> {
         if(pages.isEmpty()) return emptyList()
+        parseFromContents(pages,source)?.let { return it }
         val rawStarts=mutableListOf<Pair<Int,Int>>()
         pages.forEachIndexed { pi,page ->
             val median=(page.lines.map{it.height}.sorted().let{it.getOrNull(it.size/2)} ?: 8f).coerceAtLeast(1f)
@@ -242,9 +328,7 @@ private object SongbookLayoutParser {
         }
         val repeated=rawStarts.groupBy { cleanTitle(pages[it.first].lines[it.second].text).lowercase(Locale.ROOT) }
             .filter { (_,v)->v.map{it.first}.distinct().size>=3 }.keys
-        val starts=rawStarts.filter { (pi,li)->
-            cleanTitle(pages[pi].lines[li].text).lowercase(Locale.ROOT) !in repeated
-        }
+        val starts=rawStarts.filter { (pi,li)->cleanTitle(pages[pi].lines[li].text).lowercase(Locale.ROOT) !in repeated}
         if(starts.isEmpty()) return emptyList()
         val songs=mutableListOf<SongbookSong>()
         starts.forEachIndexed { si,pair ->
@@ -261,9 +345,6 @@ private object SongbookLayoutParser {
             val (title,artist)=metadata(collected.first().second.text)
             val body=mutableListOf<String>()
             val allChords=linkedSetOf<String>()
-            // Chord rows are paired with the nearest lyric row on either side.
-            // This supports both layouts found in this book: chords-above-text
-            // and chords-below-text. It does not assume alternating row order.
             val byPage=collected.drop(1).groupBy{it.first.number}
             byPage.values.forEach { pageItems ->
                 val page=pageItems.first().first
@@ -274,20 +355,16 @@ private object SongbookLayoutParser {
                 val unattached=mutableListOf<LayoutLine>()
                 chordRows.forEach { chordLine ->
                     val nearest=textRows.minByOrNull { abs(it.y-chordLine.y) }
-                    val maxDistance=max(22f,chordLine.height*2.6f)
-                    if(nearest!=null && abs(nearest.y-chordLine.y)<=maxDistance)
+                    if(nearest!=null && abs(nearest.y-chordLine.y)<=max(22f,chordLine.height*2.6f))
                         attached.getOrPut(nearest){mutableListOf()}.add(chordLine)
                     else unattached.add(chordLine)
                 }
                 textRows.forEach { textLine ->
-                    val placements=attached[textLine].orEmpty()
-                        .flatMap{chordPlacements(it,page)}
-                        .distinct()
+                    val placements=attached[textLine].orEmpty().flatMap{chordPlacements(it,page)}.distinct()
                     placements.forEach { allChords += it.substringBefore("@") }
                     val marker=if(placements.isEmpty()) "" else "[[CHORDS:"+placements.joinToString(",")+"]]"
                     body += marker+textLine.text
                 }
-                // Keep isolated chord rows instead of silently discarding them.
                 unattached.forEach { chordLine ->
                     val placements=chordPlacements(chordLine,page)
                     placements.forEach { allChords += it.substringBefore("@") }
@@ -298,8 +375,7 @@ private object SongbookLayoutParser {
             if(letters(title)>=3 && lyrics.count{it.isLetter()}>=30) {
                 val fingerprint=title.lowercase(Locale.ROOT)
                 if(songs.none{it.title.lowercase(Locale.ROOT)==fingerprint}) {
-                    songs += SongbookSong(title=title,artist=artist,lyrics=lyrics,
-                        chords=allChords.toList(),source=source)
+                    songs += SongbookSong(title=title,artist=artist,lyrics=lyrics,chords=allChords.toList(),source=source)
                 }
             }
         }
