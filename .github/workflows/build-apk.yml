@@ -612,6 +612,13 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_adaptive_import.py
 
+      - name: PDF-Inhaltsverzeichnis als primäre Songgrenze verwenden
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_toc_segmentation_v4.py
+
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -1239,7 +1246,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'PDF') && 'PDF-Import verbessert: SaitenWerk wertet heterogene Songseiten layoutbasiert aus und nutzt OCR bereits bei schwacher Textextraktion. Interpreten werden nur aus eindeutigen Metadaten übernommen; beliebige Liedtextzeilen werden nicht mehr als Künstler fehlinterpretiert. Dubletten werden anhand von Titel und Interpret abgeglichen.' || '' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'PDF') && 'PDF-Import verbessert: SaitenWerk nutzt das Inhaltsverzeichnis als primäre Songgrenze, rekonstruiert auch umgebrochene TOC-Einträge und trennt mehrseitige Songs exakt nach den PDF-Seiten. Titel und Interpret stammen nur aus dem jeweiligen TOC-Eintrag; bei Unsicherheit wird kein fremder Interpret übernommen.' || '' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
