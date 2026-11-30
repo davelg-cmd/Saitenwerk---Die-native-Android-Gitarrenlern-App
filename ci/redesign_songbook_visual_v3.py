@@ -73,8 +73,7 @@ if old_actions not in home:
     raise SystemExit("Songbook V3 action anchor missing.")
 home = home.replace(old_actions, new_actions, 1)
 
-old_pdf = '''        val importedPdfs=db.importedPdfs()
-        if(importedPdfs.isNotEmpty()) {
+old_pdf = '''        if(importedPdfs.isNotEmpty()) {
             addText("MEINE IMPORTIERTEN PDFS",13f,Color.rgb(205,145,91),2)
             importedPdfs.forEach { pdf ->
                 val pdfCard=card()
