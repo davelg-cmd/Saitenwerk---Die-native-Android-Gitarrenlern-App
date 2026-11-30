@@ -146,6 +146,7 @@ helper = r'''    private data class TocEntry(val number:Int,val label:String,val
         }
         return songs
     }
+    '''
 
 s = s.replace(anchor, helper + anchor, 1)
 s = s.replace(anchor + "\n        if(pages.isEmpty()) return emptyList()", anchor + "\n        if(pages.isEmpty()) return emptyList()\n        parseFromContents(pages,source)?.let { return it }", 1)
