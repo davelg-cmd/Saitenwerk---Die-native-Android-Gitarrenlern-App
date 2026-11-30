@@ -15,6 +15,7 @@ if start < 0 or end < 0:
 existing_list = s[start:end]
 
 changes = """        val changes = listOf(
+            "30.11.2026 · Build 745" to "Songbook-Design überarbeitet: neue Premium-Bibliotheksansicht mit kompakter Kopfkarte, Song-/Akkord-/PDF-Statistik, klaren Aktionen, Suchfeld, Filter-Chips und deutlich übersichtlicheren Songkarten. Import, Suche, Favoriten, Klassiker und Songverwaltung bleiben erhalten.",
             "27.11.2026 · Build 540" to "PDF-Parser stabilisiert: Zeilenumbrüche und Textnormalisierung werden in der Kotlin-Integration korrekt verarbeitet, damit PDF-Inhalte nicht durch fehlerhafte Escape-Sequenzen beschädigt werden.",
             "27.11.2026 · Build 543" to "PDF-Songbook erweitert: ein vorhandenes PDF-Inhaltsverzeichnis kann als Songindex ausgewertet werden. Zusätzlich wurden Kontraste und Bedienelemente im Dark-Theme vereinheitlicht.",
             "27.11.2026 · Build 545" to "Songbook auf persönliche Bibliotheken umgestellt: jeder Nutzer startet mit einem eigenen leeren Songbestand und kann eigene PDFs importieren, statt ungefragt einen gemeinsamen Beispielbestand zu erhalten.",
