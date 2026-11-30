@@ -612,13 +612,6 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_adaptive_import.py
 
-      - name: PDF-Inhaltsverzeichnis als primäre Songgrenze verwenden
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/fix_songbook_toc_segmentation_v4.py
-
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
