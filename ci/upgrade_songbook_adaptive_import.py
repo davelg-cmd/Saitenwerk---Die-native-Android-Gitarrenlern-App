@@ -233,7 +233,7 @@ parser = r'''private object SongbookLayoutParser {
             }
         }
 
-        lastDiagnostic = buildString {
+        SongbookLayoutImporter.lastDiagnostic = buildString {
             appendLine("SAITENWERK PDF-IMPORT V3")
             appendLine("Seiten: ${pages.size}")
             appendLine("Titelkandidaten: ${candidates.size}")
