@@ -316,7 +316,7 @@ required=[
     "private fun startYoutubeAutoLinking(source: String)",
     "private fun findBestYoutubeMatch(token: String, song: SongbookSong)",
     "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video",
-    "youtubePrefs.edit().putString("pending_pdf_uri", source).apply()",
+    'youtubePrefs.edit().putString("pending_pdf_uri", source).apply()',
     "Alle importierten Songs wurden mit passenden YouTube-Videos verknüpft."
 ]
 missing=[x for x in required if x not in s]
