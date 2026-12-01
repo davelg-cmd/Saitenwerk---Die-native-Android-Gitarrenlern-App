@@ -17,19 +17,61 @@ if old_end < 0:
     raise SystemExit("FEHLER: Ende des PDF-Importblocks nicht gefunden.")
 
 new_import = '''    private fun importPdf(uri:Uri) {
-        val progress=ProgressBar(requireContext())
-        root.addView(progress,0,LinearLayout.LayoutParams(-1,dp(5)))
+        val progressCard=card()
+        val progressStatus=label("PDF wird vorbereitet …",14f,Color.WHITE)
+        val progress=ProgressBar(requireContext(),null,android.R.attr.progressBarStyleHorizontal).apply {
+            max=100
+            progress=0
+        }
+        progressCard.addView(progressStatus)
+        progressCard.addView(progress,LinearLayout.LayoutParams(-1,dp(8)).apply {
+            topMargin=dp(8)
+        })
+        root.addView(progressCard,0)
         executor.execute {
             try {
                 requireContext().contentResolver.openInputStream(uri).use { input ->
                     if(input==null) error("PDF konnte nicht geöffnet werden.")
                     PDFBoxResourceLoader.init(requireContext().applicationContext)
                     PDDocument.load(input).use { doc ->
-                        val text=PDFTextStripper().getText(doc)
+                        val totalPages=doc.numberOfPages.coerceAtLeast(1)
+                        val pages=mutableListOf<String>()
+                        for(pageIndex in 0 until totalPages) {
+                            val pageNumber=pageIndex+1
+                            activity?.runOnUiThread {
+                                if(isAdded) {
+                                    progress.progress=((pageNumber*70)/totalPages).coerceIn(1,70)
+                                    progressStatus.text="PDF wird analysiert … Seite $pageNumber von $totalPages"
+                                }
+                            }
+                            val stripper=PDFTextStripper().apply {
+                                sortByPosition=true
+                                lineSeparator="\n"
+                                startPage=pageNumber
+                                endPage=pageNumber
+                            }
+                            val pageText=stripper.getText(doc).trim()
+                            if(pageText.isNotBlank()) {
+                                pages += "[[SAITENWERK_SEITE_$pageNumber]]\n$pageText"
+                            }
+                        }
+                        activity?.runOnUiThread {
+                            if(isAdded) {
+                                progress.progress=78
+                                progressStatus.text="PDF-Texte erkannt – Songindex wird aufgebaut …"
+                            }
+                        }
+                        val text=pages.joinToString("\n\n")
                         val songs=SongbookParser.parse(text,uri.toString())
+                        activity?.runOnUiThread {
+                            if(isAdded) {
+                                progress.progress=92
+                                progressStatus.text=songs.size.toString()+" Songs erkannt – Datenbank wird aktualisiert …"
+                            }
+                        }
                         val savedCount = db.replacePdfSongs(uri.toString(), songs)
                         requireActivity().runOnUiThread {
-                            if(progress.parent!=null) root.removeView(progress)
+                            if(progressCard.parent!=null) root.removeView(progressCard)
                             if (songs.isEmpty()) {
                                 AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
                                     .setMessage("Es wurden keine Songs erkannt.")
