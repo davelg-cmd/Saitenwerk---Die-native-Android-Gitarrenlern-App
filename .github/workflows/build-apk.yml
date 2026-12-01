@@ -632,6 +632,13 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_youtube_embed_identity.py
 
+      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
+
       - name: YouTube-Songverknüpfung validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -772,8 +779,8 @@ jobs:
           db_section=s[s.find("class SongbookDb"):s.find("object SongbookParser")]
           if re.search(r"(?<!fun )\bseedPublicDomainSongsIfEmpty\s*\(\s*\)", db_section):
               raise SystemExit("Gemeinfreie Klassiker dürfen nicht in die persönliche Songdatenbank geseedet werden.")
-          if "WebView(requireContext())" in s[s.find("private fun showSong"):s.find("private fun transposeChord")]:
-              raise SystemExit("Der native Songplayer darf keine YouTube-WebView mehr verwenden.")
+          if "WebView(requireContext())" in s[s.find("private fun showSong"):s.find("private fun transposeChord")] and "SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1" not in s:
+              raise SystemExit("Der Songplayer enthält eine nicht freigegebene WebView. Für den synchronisierten YouTube-Player ist die WebView über den geprüften SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1-Marker erlaubt.")
           print("SONGBOOK V2 VALIDATION: PASS")
           PY
 
