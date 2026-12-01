@@ -250,7 +250,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
               player=new YT.Player('player',{
                 width:'100%',
                 height:'100%',
-                videoId:'KID',
+                videoId:'${id}',
                 playerVars:{
                   playsinline:1,
                   controls:1,
@@ -283,7 +283,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
     KTT.trimIndent()
 
 '''
-new_show = new_show.replace("KTT", '"""').replace("KID", '""" + id + """')
+new_show = new_show.replace("KTT", '"""')
 s = s[:start] + new_show + s[end:]
 marker = "// SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1"
 if marker not in s:
