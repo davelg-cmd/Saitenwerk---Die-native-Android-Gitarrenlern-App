@@ -632,13 +632,6 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_youtube_embed_identity.py
 
-      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
-
       - name: YouTube-Songverknüpfung validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -874,6 +867,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/redesign_songbook_visual_v3.py
+
+      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
