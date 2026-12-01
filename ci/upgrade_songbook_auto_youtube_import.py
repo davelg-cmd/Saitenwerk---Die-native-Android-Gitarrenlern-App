@@ -46,13 +46,13 @@ new_import = '''    private fun importPdf(uri:Uri) {
                             }
                             val stripper=PDFTextStripper().apply {
                                 sortByPosition=true
-                                lineSeparator="\n"
+                                lineSeparator="\\n"
                                 startPage=pageNumber
                                 endPage=pageNumber
                             }
                             val pageText=stripper.getText(doc).trim()
                             if(pageText.isNotBlank()) {
-                                pages += "[[SAITENWERK_SEITE_$pageNumber]]\n$pageText"
+                                pages += "[[SAITENWERK_SEITE_$pageNumber]]\\n$pageText"
                             }
                         }
                         activity?.runOnUiThread {
@@ -61,7 +61,7 @@ new_import = '''    private fun importPdf(uri:Uri) {
                                 progressStatus.text="PDF-Texte erkannt – Songindex wird aufgebaut …"
                             }
                         }
-                        val text=pages.joinToString("\n\n")
+                        val text=pages.joinToString("\\n\\n")
                         val songs=SongbookParser.parse(text,uri.toString())
                         activity?.runOnUiThread {
                             if(isAdded) {
