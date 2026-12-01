@@ -155,8 +155,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             else
                 "Keine Zeitmarken vorhanden – automatische Synchronisierung wird versucht",
             12f,
-            Color.LTGRAY,
-            4
+            Color.LTGRAY
         )
         root.addView(status)
 
