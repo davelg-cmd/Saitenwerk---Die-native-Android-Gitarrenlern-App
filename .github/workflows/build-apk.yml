@@ -598,6 +598,13 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_youtube_links.py
 
+      - name: YouTube-Verknüpfung beim PDF-Import automatisch durchführen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_auto_youtube_import.py
+
       - name: PDF-Songbook auf layoutbasierte Erkennung umstellen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -1239,7 +1246,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'PDF') && 'PDF-Import verbessert: SaitenWerk nutzt das Inhaltsverzeichnis als primäre Songgrenze, rekonstruiert auch umgebrochene TOC-Einträge und trennt mehrseitige Songs exakt nach den PDF-Seiten. Titel und Interpret stammen nur aus dem jeweiligen TOC-Eintrag; bei Unsicherheit wird kein fremder Interpret übernommen.' || '' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'YouTube') && 'Songbook erweitert: Beim PDF-Import werden erkannte Songs automatisch über die YouTube-Suche mit passenden Videos verknüpft. Die Verknüpfung läuft fortsetzbar und berücksichtigt das tägliche YouTube-Suchkontingent.' || (contains(github.event.head_commit.message, 'PDF') && 'PDF-Import verbessert: SaitenWerk nutzt das Inhaltsverzeichnis als primäre Songgrenze, rekonstruiert auch umgebrochene TOC-Einträge und trennt mehrseitige Songs exakt nach den PDF-Seiten. Titel und Interpret stammen nur aus dem jeweiligen TOC-Eintrag; bei Unsicherheit wird kein fremder Interpret übernommen.' || '') }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
