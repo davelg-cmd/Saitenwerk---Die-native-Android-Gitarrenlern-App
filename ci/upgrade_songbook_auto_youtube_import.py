@@ -39,14 +39,14 @@ new_import = '''    private fun importPdf(uri:Uri) {
                             if (youtubeAccessToken.isNullOrBlank()) {
                                 youtubePrefs.edit().putString("pending_pdf_uri", uri.toString()).apply()
                                 AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt und gespeichert.\n\nSoll SaitenWerk jetzt für jeden importierten Song automatisch das passende YouTube-Video suchen und verknüpfen?")
+                                    .setMessage(savedCount.toString() + " Songs erkannt und gespeichert.\\n\\nSoll SaitenWerk jetzt für jeden importierten Song automatisch das passende YouTube-Video suchen und verknüpfen?")
                                     .setNegativeButton("Später", null)
                                     .setPositiveButton("YouTube verbinden & verknüpfen") { _, _ ->
                                         authorizeYoutube()
                                     }.show()
                             } else {
                                 AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt.\n\nDie automatische YouTube-Verknüpfung wurde gestartet.")
+                                    .setMessage(savedCount.toString() + " Songs erkannt.\\n\\nDie automatische YouTube-Verknüpfung wurde gestartet.")
                                     .setPositiveButton("Songbook öffnen") { _, _ ->
                                         buildHome()
                                         startYoutubeAutoLinking(uri.toString())
