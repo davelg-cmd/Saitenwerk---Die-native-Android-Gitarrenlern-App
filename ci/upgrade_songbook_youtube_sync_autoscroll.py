@@ -23,7 +23,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
         var activeLine = -1
         var autoScroll = true
-        var web: WebView? = null
+        var web: android.webkit.WebView? = null
         var status: TextView? = null
         val rows = mutableListOf<TextView>()
 
@@ -75,7 +75,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
 
         if (!song.youtubeId.isNullOrBlank()) {
             val playerCard = card()
-            web = WebView(requireContext()).apply {
+            web = android.webkit.WebView(requireContext()).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = true
@@ -233,7 +233,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         refreshRows()
     }
 
-    private fun songbookSyncedYoutubeHtml(id: String) = """
+    private fun songbookSyncedYoutubeHtml(id: String) = KTT
         <!doctype html>
         <html>
         <head>
@@ -251,7 +251,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
               player=new YT.Player('player',{
                 width:'100%',
                 height:'100%',
-                videoId:'""" + id + r"""',
+                videoId:'VIDEO_ID',
                 playerVars:{
                   playsinline:1,
                   controls:1,
@@ -281,9 +281,10 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
           </script>
         </body>
         </html>
-    """.trimIndent()
+    KTT.trimIndent()
 
 '''
+new_show = new_show.replace("KTT", '"""').replace("VIDEO_ID", "' + id + '")
 s = s[:start] + new_show + s[end:]
 marker = "// SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1"
 if marker not in s:
