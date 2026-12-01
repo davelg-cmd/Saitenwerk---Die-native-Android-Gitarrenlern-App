@@ -7,38 +7,15 @@ root = Path(os.environ["PROJECT_DIR"])
 path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = path.read_text(encoding="utf-8")
 
-# The importer must persist the PDF first; linking then works on stable song IDs.
-old_import = '''    private fun importPdf(uri:Uri) {
-        val progress=ProgressBar(requireContext())
-        root.addView(progress,0,LinearLayout.LayoutParams(-1,dp(5)))
-        executor.execute {
-            try {
-                requireContext().contentResolver.openInputStream(uri).use { input ->
-                    if(input==null) error("PDF konnte nicht geöffnet werden.")
-                    PDFBoxResourceLoader.init(requireContext().applicationContext)
-                    PDDocument.load(input).use { doc ->
-                        val text=PDFTextStripper().getText(doc)
-                        val songs=SongbookParser.parse(text,uri.toString())
-                        songs.forEach { db.upsert(it) }
-                        requireActivity().runOnUiThread {
-                            if(progress.parent!=null) root.removeView(progress)
-                            AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                .setMessage(songs.size.toString() + " Songs erkannt und in das Songbook übernommen.\\n\\nAkkorde und Lyrics wurden als strukturierte Songdaten gespeichert.")
-                                .setPositiveButton("Songbook öffnen"){_,_->buildHome()}.show()
-                        }
-                    }
-                }
-            } catch(t:Throwable) {
-                requireActivity().runOnUiThread {
-                    if(progress.parent!=null) root.removeView(progress)
-                    AlertDialog.Builder(requireContext()).setTitle("Import fehlgeschlagen")
-                        .setMessage(t.message ?: "Unbekannter PDF-Fehler").setPositiveButton("OK",null).show()
-                }
-            }
-        }
-    }
+# Earlier CI steps may already have refined the importer. Locate the complete
+# function by Kotlin method boundaries instead of relying on one exact template.
+old_start = s.find("    private fun importPdf(uri:Uri)")
+if old_start < 0:
+    raise SystemExit("FEHLER: importPdf(uri:Uri) nicht gefunden.")
+old_end = s.find("\n    private fun ", old_start + len("    private fun importPdf(uri:Uri)"))
+if old_end < 0:
+    raise SystemExit("FEHLER: Ende des PDF-Importblocks nicht gefunden.")
 
-'''
 new_import = '''    private fun importPdf(uri:Uri) {
         val progress=ProgressBar(requireContext())
         root.addView(progress,0,LinearLayout.LayoutParams(-1,dp(5)))
@@ -62,14 +39,14 @@ new_import = '''    private fun importPdf(uri:Uri) {
                             if (youtubeAccessToken.isNullOrBlank()) {
                                 youtubePrefs.edit().putString("pending_pdf_uri", uri.toString()).apply()
                                 AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt und gespeichert.\\n\\nSoll SaitenWerk jetzt für jeden importierten Song automatisch das passende YouTube-Video suchen und verknüpfen?")
+                                    .setMessage(savedCount.toString() + " Songs erkannt und gespeichert.\n\nSoll SaitenWerk jetzt für jeden importierten Song automatisch das passende YouTube-Video suchen und verknüpfen?")
                                     .setNegativeButton("Später", null)
                                     .setPositiveButton("YouTube verbinden & verknüpfen") { _, _ ->
                                         authorizeYoutube()
                                     }.show()
                             } else {
                                 AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt.\\n\\nDie automatische YouTube-Verknüpfung wurde gestartet.")
+                                    .setMessage(savedCount.toString() + " Songs erkannt.\n\nDie automatische YouTube-Verknüpfung wurde gestartet.")
                                     .setPositiveButton("Songbook öffnen") { _, _ ->
                                         buildHome()
                                         startYoutubeAutoLinking(uri.toString())
@@ -90,9 +67,7 @@ new_import = '''    private fun importPdf(uri:Uri) {
     }
 
 '''
-if old_import not in s:
-    raise SystemExit("FEHLER: finaler PDF-Importblock nicht gefunden.")
-s=s.replace(old_import,new_import,1)
+s = s[:old_start] + new_import + s[old_end + 1:]
 
 # DB helper: keep linking scoped to the imported PDF and only return unresolved songs.
 db_anchor="    fun all(): List<SongbookSong> {"
@@ -170,18 +145,10 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                         Toast.makeText(requireContext(), "YouTube-Berechtigung ist abgelaufen. Bitte YouTube erneut verbinden.", Toast.LENGTH_LONG).show()
                     }
                     quotaStopped -> {
-                        Toast.makeText(
-                            requireContext(),
-                            "$linked Songs verknüpft. Weitere $remaining Songs werden nach dem nächsten YouTube-Suchkontingent weitergeführt.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Toast.makeText(requireContext(), "$linked Songs verknüpft. Weitere $remaining Songs werden nach dem nächsten YouTube-Suchkontingent weitergeführt.", Toast.LENGTH_LONG).show()
                     }
                     remaining > 0 -> {
-                        Toast.makeText(
-                            requireContext(),
-                            "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Toast.makeText(requireContext(), "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.", Toast.LENGTH_LONG).show()
                     }
                     else -> {
                         Toast.makeText(requireContext(), "Alle importierten Songs wurden mit passenden YouTube-Videos verknüpft.", Toast.LENGTH_LONG).show()
@@ -290,7 +257,7 @@ if "private fun startYoutubeAutoLinking(source: String)" not in s:
         raise SystemExit("FEHLER: YouTube-Methodeneinfügepunkt nicht gefunden.")
     s=s.replace(methods_anchor,methods+methods_anchor,1)
 
-# Resume after OAuth succeeds. Both resolution paths need to resume.
+# Resume after YouTube OAuth succeeds.
 s=s.replace("                fetchYoutubeChannel()\n", "                fetchYoutubeChannel()\n                resumePendingYoutubeLinking()\n", 1)
 s=s.replace("                        fetchYoutubeChannel()\n", "                        fetchYoutubeChannel()\n                        resumePendingYoutubeLinking()\n", 1)
 
