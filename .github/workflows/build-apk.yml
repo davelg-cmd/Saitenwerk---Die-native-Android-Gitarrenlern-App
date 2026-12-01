@@ -605,20 +605,6 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_auto_youtube_import.py
 
-      - name: PDF-Songbook auf layoutbasierte Erkennung umstellen
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/upgrade_songbook_layout_import.py
-
-      - name: Adaptiven PDF-Import pro Song nachschärfen
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/upgrade_songbook_adaptive_import.py
-
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -724,26 +710,13 @@ jobs:
               "MEINE IMPORTIERTEN PDFS",
               "PDF aus Songbook entfernen",
               "queryPdfDisplayName",
-              "SongbookLayoutImporter.import",
-              "db.replacePdfSongs(uri.toString(),songs)",
+              "SongbookParser.parse(text,uri.toString())",
+              "db.replacePdfSongs(uri.toString(), songs)",
+              "startYoutubeAutoLinking(uri.toString())",
           ]
           missing = [x for x in required if x not in s]
           if missing:
               raise SystemExit("FEHLER: Intelligentes Songbook unvollständig: " + ", ".join(missing))
-          layout = (root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
-          layout_required = [
-              "internal object SongbookLayoutImporter",
-              "PDDocument.load(input)",
-              "PDFTextStripper()",
-              "PdfRenderer(descriptor)",
-              "TextRecognition.getClient",
-              "Tasks.await",
-              "SongbookLayoutParser.parse(pages,source)",
-              "[[CHORDS:",
-          ]
-          layout_missing = [x for x in layout_required if x not in layout]
-          if layout_missing:
-              raise SystemExit("FEHLER: Layout-PDF-Importer unvollständig: " + ", ".join(layout_missing))
           if "com.tom-roush:pdfbox-android:2.0.27.0" not in gradle.read_text(encoding="utf-8"):
               raise SystemExit("FEHLER: PDFBox-Android-Abhängigkeit fehlt.")
           if "com.google.mlkit:text-recognition:16.0.1" not in gradle.read_text(encoding="utf-8"):
