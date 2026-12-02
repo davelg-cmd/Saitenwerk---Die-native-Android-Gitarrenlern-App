@@ -902,7 +902,7 @@ jobs:
           s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
           required=[
               "SAITENWERK_SONGBOOK_PREMIUM_UI_V5",
-              "SAITENWERK SONGBOOK",
+              "MEIN SONGBOOK",
               "Deine Songs. Deine PDFs. Dein Sound.",
               "PDF-SAMMLUNGEN",
               "PDF vollständig entfernen?",
