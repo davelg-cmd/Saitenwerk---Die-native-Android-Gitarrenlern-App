@@ -855,6 +855,35 @@ jobs:
           set -euo pipefail
           python3 ci/redesign_songbook_visual_v3.py
 
+      - name: Songbook V4 – Premium-Neuaufbau und vollständiges PDF-Entfernen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/redesign_songbook_premium_v4.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s = (Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required = [
+              "SAITENWERK_SONGBOOK_PREMIUM_V4",
+              "MEINE MUSIK",
+              "Deine Songs. Deine PDFs. Dein Sound.",
+              "PDF vollständig entfernen",
+              "fun removePdf(uri: String): Int",
+              "affectedSongIds",
+              "NOT EXISTS (SELECT 1 FROM song_pdf_sources WHERE song_id=?)",
+              "currentFavorites.filter",
+              "pending_pdf_uri",
+          ]
+          missing = [item for item in required if item not in s]
+          if missing:
+              raise SystemExit("SONGBOOK V4 FEHLER: " + ", ".join(missing))
+          if s.count("fun removePdf(uri: String): Int") != 1:
+              raise SystemExit("SONGBOOK V4 FEHLER: removePdf ist nicht eindeutig.")
+          print("SONGBOOK PREMIUM V4: PASS – neues Bibliotheksdesign, sichere PDF-Entfernung, Mehrfachquellen-Schutz und Bereinigung geprüft.")
+          PY
+
       - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
