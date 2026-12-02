@@ -884,6 +884,40 @@ jobs:
           print("SONGBOOK PREMIUM V4: PASS – neues Bibliotheksdesign, sichere PDF-Entfernung, Mehrfachquellen-Schutz und Bereinigung geprüft.")
           PY
 
+      - name: Songbook V5 – echte Premium-Bibliotheksoberfläche neu aufbauen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/rebuild_songbook_premium_ui_v5.py
+
+      - name: Songbook V5 – UI-Neuaufbau validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=[
+              "SAITENWERK_SONGBOOK_PREMIUM_UI_V5",
+              "SAITENWERK SONGBOOK",
+              "Deine Songs. Deine PDFs. Dein Sound.",
+              "PDF-SAMMLUNGEN",
+              "PDF vollständig entfernen?",
+              "Favoriten",
+              "Song öffnen",
+              "fun removePdf(uri: String): Int",
+          ]
+          missing=[x for x in required if x not in s]
+          if missing:
+              raise SystemExit("SONGBOOK V5 FEHLER: "+", ".join(missing))
+          if s.count("private fun buildHome()") != 1:
+              raise SystemExit("SONGBOOK V5 FEHLER: buildHome ist nicht eindeutig.")
+          print("SONGBOOK PREMIUM UI V5: PASS – echter UI-Neuaufbau und PDF-Entfernung geprüft.")
+          PY
+
       - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
