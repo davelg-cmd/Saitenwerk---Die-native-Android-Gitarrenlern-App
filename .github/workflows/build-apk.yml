@@ -598,6 +598,13 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_youtube_links.py
 
+      - name: Layout-basierten PDF-Importer aus Build-752 wiederherstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_layout_import.py
+
       - name: YouTube-Verknüpfung beim PDF-Import automatisch durchführen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
