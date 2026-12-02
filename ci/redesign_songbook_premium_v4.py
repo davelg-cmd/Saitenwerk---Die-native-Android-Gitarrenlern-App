@@ -80,7 +80,7 @@ new_remove_call = """val removedSongs = db.removePdf(pdf.uri)
                             val currentFavorites = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
                             prefs.edit().putStringSet(
                                 "favorites",
-                                currentFavorites.filter { it.toLongOrNull() in remainingIds }.toSet()
+                                currentFavorites.filter { favoriteId -> favoriteId.toLongOrNull()?.let { remainingIds.contains(it) } == true }.toSet()
                             ).apply()"""
 if old_remove_call not in s:
     raise SystemExit("FEHLER: PDF-Entfernungsaktion nicht gefunden.")
