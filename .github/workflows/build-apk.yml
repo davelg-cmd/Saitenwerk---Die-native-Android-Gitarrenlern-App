@@ -696,6 +696,9 @@ jobs:
           s = songbook.read_text(encoding="utf-8")
           kotlin_sources = list((root / "app/src/main/java").rglob("*.kt"))
           combined = "\n".join(p.read_text(encoding="utf-8") for p in kotlin_sources)
+          # The layout importer is generated from this checked-in source script during CI.
+          layout_script = Path("ci/upgrade_songbook_layout_import.py").read_text(encoding="utf-8")
+          combined += "\n" + layout_script
           required = [
               "class SongbookFragment",
               "class SongbookDb",
