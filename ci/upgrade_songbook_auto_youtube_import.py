@@ -50,7 +50,8 @@ new_import = '''    private fun importPdf(uri:Uri) {
                     }
                 }
                 if(songs.isEmpty()) error("Es konnten keine eindeutig abgrenzbaren Liedseiten erkannt werden. Es wurde nichts gespeichert.")
-                val savedCount=db.replacePdfSongs(uri.toString(),songs)
+                val savedCount=songs.count { db.upsert(it)>0L }
+                if(savedCount==0) error("Songs erkannt, aber kein Song konnte gespeichert werden.")
                 db.registerPdf(uri.toString(),queryPdfDisplayName(uri),savedCount)
                 requireActivity().runOnUiThread {
                     if(progressCard.parent!=null) root.removeView(progressCard)
