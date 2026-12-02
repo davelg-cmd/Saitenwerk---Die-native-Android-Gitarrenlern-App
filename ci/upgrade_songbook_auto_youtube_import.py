@@ -30,85 +30,64 @@ new_import = '''    private fun importPdf(uri:Uri) {
         root.addView(progressCard,0)
         executor.execute {
             try {
-                requireContext().contentResolver.openInputStream(uri).use { input ->
-                    if(input==null) error("PDF konnte nicht geöffnet werden.")
-                    PDFBoxResourceLoader.init(requireContext().applicationContext)
-                    PDDocument.load(input).use { doc ->
-                        val totalPages=doc.numberOfPages.coerceAtLeast(1)
-                        val pages=mutableListOf<String>()
-                        for(pageIndex in 0 until totalPages) {
-                            val pageNumber=pageIndex+1
-                            activity?.runOnUiThread {
-                                if(isAdded) {
-                                    progress.progress=((pageNumber*70)/totalPages).coerceIn(1,70)
-                                    progressStatus.text="PDF wird analysiert … Seite $pageNumber von $totalPages"
-                                }
-                            }
-                            val stripper=PDFTextStripper().apply {
-                                sortByPosition=true
-                                lineSeparator="\\n"
-                                startPage=pageNumber
-                                endPage=pageNumber
-                            }
-                            val pageText=stripper.getText(doc).trim()
-                            if(pageText.isNotBlank()) {
-                                pages += "[[SAITENWERK_SEITE_$pageNumber]]\\n$pageText"
-                            }
+                val songs=SongbookLayoutImporter.importPdf(
+                    requireContext().applicationContext,
+                    uri,
+                    uri.toString()
+                ) { message,current,total ->
+                    activity?.runOnUiThread {
+                        if(isAdded) {
+                            progress.max=total.coerceAtLeast(1)
+                            progress.progress=current.coerceIn(0,progress.max)
+                            progressStatus.text=message
                         }
-                        activity?.runOnUiThread {
-                            if(isAdded) {
-                                progress.progress=78
-                                progressStatus.text="PDF-Texte erkannt – Songindex wird aufgebaut …"
-                            }
-                        }
-                        val text=pages.joinToString("\\n\\n")
-                        val songs=SongbookParser.parse(text,uri.toString())
-                        activity?.runOnUiThread {
-                            if(isAdded) {
-                                progress.progress=92
-                                progressStatus.text=songs.size.toString()+" Songs erkannt – Datenbank wird aktualisiert …"
-                            }
-                        }
-                        val savedCount = db.replacePdfSongs(uri.toString(), songs)
-                        requireActivity().runOnUiThread {
-                            if(progressCard.parent!=null) root.removeView(progressCard)
-                            if (songs.isEmpty()) {
-                                AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage("Es wurden keine Songs erkannt.")
-                                    .setPositiveButton("OK",null).show()
-                                return@runOnUiThread
-                            }
-                            if (youtubeAccessToken.isNullOrBlank()) {
-                                youtubePrefs.edit().putString("pending_pdf_uri", uri.toString()).apply()
-                                AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt und gespeichert.\\n\\nSoll SaitenWerk jetzt für jeden importierten Song automatisch das passende YouTube-Video suchen und verknüpfen?")
-                                    .setNegativeButton("Später", null)
-                                    .setPositiveButton("YouTube verbinden & verknüpfen") { _, _ ->
-                                        authorizeYoutube()
-                                    }.show()
-                            } else {
-                                AlertDialog.Builder(requireContext()).setTitle("PDF analysiert")
-                                    .setMessage(savedCount.toString() + " Songs erkannt.\\n\\nDie automatische YouTube-Verknüpfung wurde gestartet.")
-                                    .setPositiveButton("Songbook öffnen") { _, _ ->
-                                        buildHome()
-                                        startYoutubeAutoLinking(uri.toString())
-                                    }.show()
-                                startYoutubeAutoLinking(uri.toString())
-                            }
-                        }
+                    }
+                }
+                activity?.runOnUiThread {
+                    if(isAdded) {
+                        progress.progress=progress.max
+                        progressStatus.text=songs.size.toString()+" Songs erkannt – Datenbank wird aktualisiert …"
+                    }
+                }
+                if(songs.isEmpty()) error("Es konnten keine eindeutig abgrenzbaren Liedseiten erkannt werden. Es wurde nichts gespeichert.")
+                val savedCount=db.replacePdfSongs(uri.toString(),songs)
+                db.registerPdf(uri.toString(),queryPdfDisplayName(uri),savedCount)
+                requireActivity().runOnUiThread {
+                    if(progressCard.parent!=null) root.removeView(progressCard)
+                    if(youtubeAccessToken.isNullOrBlank()) {
+                        youtubePrefs.edit().putString("pending_pdf_uri",uri.toString()).apply()
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("PDF importiert")
+                            .setMessage(savedCount.toString()+" Songs erkannt und gespeichert.\\n\\nSoll SaitenWerk jetzt für jeden importierten Song automatisch ein passendes YouTube-Video suchen und verknüpfen?")
+                            .setNegativeButton("Später",null)
+                            .setPositiveButton("YouTube verbinden & verknüpfen"){_,_->authorizeYoutube()}
+                            .show()
+                    } else {
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("PDF importiert")
+                            .setMessage(savedCount.toString()+" Songs erkannt und gespeichert.\\n\\nDie automatische YouTube-Verknüpfung wurde gestartet.")
+                            .setPositiveButton("Songbook öffnen"){_,_->buildHome()}
+                            .show()
+                        startYoutubeAutoLinking(uri.toString())
                     }
                 }
             } catch(t:Throwable) {
                 requireActivity().runOnUiThread {
-                    if(progress.parent!=null) root.removeView(progress)
-                    AlertDialog.Builder(requireContext()).setTitle("Import fehlgeschlagen")
-                        .setMessage(t.message ?: "Unbekannter PDF-Fehler").setPositiveButton("OK",null).show()
+                    if(progressCard.parent!=null) root.removeView(progressCard)
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("Import fehlgeschlagen")
+                        .setMessage(buildString {
+                            append("Fehlertyp: ").append(t.javaClass.name)
+                            append("\\nMeldung: ").append(t.message ?: "keine")
+                            t.cause?.let { append("\\nUrsache: ").append(it.javaClass.name).append(": ").append(it.message ?: "keine Meldung") }
+                        })
+                        .setPositiveButton("OK",null)
+                        .show()
                 }
             }
         }
     }
 
-'''
 s = s[:old_start] + new_import + s[old_end + 1:]
 
 # DB helper: keep linking scoped to the imported PDF and only return unresolved songs.
