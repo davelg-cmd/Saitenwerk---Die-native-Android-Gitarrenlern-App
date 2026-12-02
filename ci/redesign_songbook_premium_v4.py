@@ -72,7 +72,7 @@ s = s.replace(
 )
 # The existing confirmation already explains that the source PDF stays on the device.
 old_remove_call = "db.removePdf(pdf.uri)"
-new_remove_call = """                            val removedSongs = db.removePdf(pdf.uri)
+new_remove_call = """val removedSongs = db.removePdf(pdf.uri)
                             if (youtubePrefs.getString("pending_pdf_uri", null) == pdf.uri) {
                                 youtubePrefs.edit().remove("pending_pdf_uri").apply()
                             }
