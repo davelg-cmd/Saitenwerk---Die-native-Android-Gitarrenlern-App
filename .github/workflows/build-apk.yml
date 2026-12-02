@@ -710,8 +710,9 @@ jobs:
               "MEINE IMPORTIERTEN PDFS",
               "PDF aus Songbook entfernen",
               "queryPdfDisplayName",
-              "SongbookParser.parse(text,uri.toString())",
-              "db.replacePdfSongs(uri.toString(), songs)",
+              "SongbookLayoutImporter.importPdf(",
+              "SongbookLayoutParser.parse(pages,source)",
+              "db.upsert(it)>0L",
               "startYoutubeAutoLinking(uri.toString())",
           ]
           missing = [x for x in required if x not in s]
