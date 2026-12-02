@@ -87,6 +87,7 @@ new_import = '''    private fun importPdf(uri:Uri) {
             }
         }
     }
+'''
 
 s = s[:old_start] + new_import + s[old_end + 1:]
 
