@@ -694,9 +694,8 @@ jobs:
           if not songbook.is_file():
               raise SystemExit("FEHLER: IntelligentSongbook.kt fehlt.")
           s = songbook.read_text(encoding="utf-8")
-          layout_importer = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
-          layout = layout_importer.read_text(encoding="utf-8") if layout_importer.is_file() else ""
-          combined = s + "\n" + layout
+          kotlin_sources = list((root / "app/src/main/java").rglob("*.kt"))
+          combined = "\n".join(p.read_text(encoding="utf-8") for p in kotlin_sources)
           required = [
               "class SongbookFragment",
               "class SongbookDb",
