@@ -71,15 +71,8 @@ s = s.replace(
     1
 )
 # The existing confirmation already explains that the source PDF stays on the device.
-old_remove = '''                            db.removePdf(pdf.uri)
-                            runCatching {
-                                requireContext().contentResolver.releasePersistableUriPermission(
-                                    Uri.parse(pdf.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                            }
-                            buildHome()
-                            Toast.makeText(requireContext(), "PDF und zugehörige Songs entfernt.", Toast.LENGTH_LONG).show()'''
-new_remove = '''                            val removedSongs = db.removePdf(pdf.uri)
+old_remove_call = "                            db.removePdf(pdf.uri)"
+new_remove_call = """                            val removedSongs = db.removePdf(pdf.uri)
                             if (youtubePrefs.getString("pending_pdf_uri", null) == pdf.uri) {
                                 youtubePrefs.edit().remove("pending_pdf_uri").apply()
                             }
@@ -88,22 +81,15 @@ new_remove = '''                            val removedSongs = db.removePdf(pdf.
                             prefs.edit().putStringSet(
                                 "favorites",
                                 currentFavorites.filter { it.toLongOrNull() in remainingIds }.toSet()
-                            ).apply()
-                            runCatching {
-                                requireContext().contentResolver.releasePersistableUriPermission(
-                                    Uri.parse(pdf.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                            }
-                            buildHome()
-                            Toast.makeText(
-                                requireContext(),
-                                "PDF vollständig aus Saitenwerk entfernt. $removedSongs ausschließlich zugehörige Songs gelöscht.",
-                                Toast.LENGTH_LONG
-                            ).show()'''
-if old_remove not in s:
+                            ).apply()"""
+if old_remove_call not in s:
     raise SystemExit("FEHLER: PDF-Entfernungsaktion nicht gefunden.")
-s = s.replace(old_remove, new_remove, 1)
-
+s = s.replace(old_remove_call, new_remove_call, 1)
+old_toast = 'Toast.makeText(requireContext(),"PDF-Import und zugehörige Songs gelöscht.",Toast.LENGTH_LONG).show()'
+new_toast = 'Toast.makeText(requireContext(),"PDF vollständig aus Saitenwerk entfernt. $removedSongs ausschließlich zugehörige Songs gelöscht.",Toast.LENGTH_LONG).show()'
+if old_toast not in s:
+    raise SystemExit("FEHLER: Abschlussmeldung der PDF-Entfernung nicht gefunden.")
+s = s.replace(old_toast, new_toast, 1)
 s = s.replace(
     "private fun buildHome() { // SONGBOOK_VISUAL_V3",
     "private fun buildHome() { // SONGBOOK_VISUAL_V3 " + marker,
