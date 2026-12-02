@@ -694,6 +694,9 @@ jobs:
           if not songbook.is_file():
               raise SystemExit("FEHLER: IntelligentSongbook.kt fehlt.")
           s = songbook.read_text(encoding="utf-8")
+          layout_importer = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
+          layout = layout_importer.read_text(encoding="utf-8") if layout_importer.is_file() else ""
+          combined = s + "\n" + layout
           required = [
               "class SongbookFragment",
               "class SongbookDb",
@@ -711,11 +714,12 @@ jobs:
               "PDF aus Songbook entfernen",
               "queryPdfDisplayName",
               "SongbookLayoutImporter.importPdf(",
-              "SongbookLayoutParser.parse(pages,source)",
+              "private object SongbookLayoutParser",
+              "fun parse(pages:List<LayoutPage>,source:String)",
               "db.upsert(it)>0L",
               "startYoutubeAutoLinking(uri.toString())",
           ]
-          missing = [x for x in required if x not in s]
+          missing = [x for x in required if x not in combined]
           if missing:
               raise SystemExit("FEHLER: Intelligentes Songbook unvollständig: " + ", ".join(missing))
           if "com.tom-roush:pdfbox-android:2.0.27.0" not in gradle.read_text(encoding="utf-8"):
