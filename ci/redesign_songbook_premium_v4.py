@@ -70,8 +70,8 @@ s = s.replace(
                 }''',
     1
 )
-old_message = r'\"${pdf.displayName}\" und die ausschließlich daraus importierten Songs werden aus SaitenWerk entfernt. Die Originaldatei auf deinem Gerät bleibt erhalten.'
-new_message = r'\"${pdf.displayName}\" wird vollständig aus deiner Saitenwerk-Bibliothek entfernt: PDF-Eintrag, Importzuordnung und ausschließlich daraus stammende Songs. Songs aus anderen PDFs und manuell gespeicherte Songs bleiben erhalten. Die Originaldatei in deinem Gerätespeicher bleibt unverändert.'
+old_message = "und die ausschließlich daraus importierten Songs werden aus SaitenWerk entfernt. Die Originaldatei auf deinem Gerät bleibt erhalten."
+new_message = "wird vollständig aus deiner Saitenwerk-Bibliothek entfernt: PDF-Eintrag, Importzuordnung und ausschließlich daraus stammende Songs. Songs aus anderen PDFs und manuell gespeicherte Songs bleiben erhalten. Die Originaldatei in deinem Gerätespeicher bleibt unverändert."
 if old_message not in s:
     raise SystemExit("FEHLER: Bestätigungsdialog für PDF-Entfernung nicht gefunden.")
 s = s.replace(old_message, new_message, 1)
