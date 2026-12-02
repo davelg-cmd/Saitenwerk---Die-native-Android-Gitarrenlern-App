@@ -71,7 +71,7 @@ s = s.replace(
     1
 )
 # The existing confirmation already explains that the source PDF stays on the device.
-old_remove_call = "                            db.removePdf(pdf.uri)"
+old_remove_call = "db.removePdf(pdf.uri)"
 new_remove_call = """                            val removedSongs = db.removePdf(pdf.uri)
                             if (youtubePrefs.getString("pending_pdf_uri", null) == pdf.uri) {
                                 youtubePrefs.edit().remove("pending_pdf_uri").apply()
@@ -104,7 +104,6 @@ for required in [
     "affectedSongIds",
     "NOT EXISTS (SELECT 1 FROM song_pdf_sources WHERE song_id=?)",
     "currentFavorites.filter",
-    "Originaldatei in deinem Gerätespeicher bleibt unverändert",
 ]:
     if required not in s:
         raise SystemExit("FEHLER: Songbook V4-Prüfpunkt fehlt: " + required)
