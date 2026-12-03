@@ -34,6 +34,13 @@ new_home=new_home.replace("LinearLayout.LayoutParams(dp(48),dp(48))","LinearLayo
 new_home=new_home.replace("LinearLayout.LayoutParams(dp(48), dp(48))","LinearLayout.LayoutParams(dp(48).toInt(), dp(48).toInt())")
 new_home=new_home.replace("LinearLayout.LayoutParams(dp(48) , dp(48))","LinearLayout.LayoutParams(dp(48).toInt(), dp(48).toInt())")
 
+# Robuste Korrektur: alle dp()-Werte in LayoutParams-Zeilen in Int umwandeln.
+# Androids LayoutParams-Konstruktoren erwarten Int, dp() liefert Float.
+new_home="\n".join(
+    re.sub(r'dp\(([^()]*)\)',r'dp(\1).toInt()',line)
+    if "LayoutParams(" in line else line
+    for line in new_home.splitlines()
+)
 s=s[:start]+new_home+s[end:]
 path.write_text(s,encoding="utf-8")
 required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
