@@ -23,7 +23,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
         val chordMap = org.json.JSONObject().apply {
             lines.forEachIndexed { index, line ->
-                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val match = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)
                 val chord = match?.groupValues?.getOrNull(1)?.split(",")?.firstOrNull()?.substringBefore("@").orEmpty()
                 if (chord.isNotBlank()) put(index.toString(), chord)
             }
