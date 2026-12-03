@@ -78,7 +78,7 @@ new_home=convert_layout_params_dims(new_home)
 # Give the imported-song browser enough height to show several songs at once.
 # Select only a ScrollView whose following code belongs to the song library.
 scroll_candidates = []
-for m in re.finditer(r'val\s+(\\w+)\\s*=\\s*ScrollView\\(requireContext\\(\\)\\)', new_home):
+for m in re.finditer(r'val\s+(\w+)\s*=\s*ScrollView\(requireContext\(\)\)', new_home):
     window = new_home[m.start():m.start()+2400]
     score = sum(marker.lower() in window.lower() for marker in (
         "DEINE MUSIK", "Meine Songs", "Favoriten", "Klassiker", "songList", "Song, Interpret"
@@ -89,7 +89,7 @@ if not scroll_candidates:
     raise SystemExit("FEHLER: Song-ScrollView im V5-Output nicht eindeutig gefunden.")
 _, _, song_scroll_var = max(scroll_candidates, key=lambda x: (x[0], -x[1]))
 scroll_decl = re.search(
-    rf'val\\s+{re.escape(song_scroll_var)}\\s*=\\s*ScrollView\\(requireContext\\(\\)\\)',
+    rf'val\s+{re.escape(song_scroll_var)}\s*=\s*ScrollView\(requireContext\(\)\)',
     new_home
 )
 if not scroll_decl:
