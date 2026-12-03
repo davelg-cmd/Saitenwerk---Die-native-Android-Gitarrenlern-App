@@ -103,6 +103,8 @@ song_scroll_layout = (
     f'        {song_scroll_var}.layoutParams = LinearLayout.LayoutParams(-1, dp(360).toInt())'
 )
 new_home = new_home[:scroll_decl.end()] + song_scroll_layout + new_home[scroll_decl.end():]
+# Entferne den eingebetteten zweiten addView-Aufruf aus LayoutParams.apply.
+new_home = re.sub(r'(\\w+\\.layoutParams\\s*=\\s*LinearLayout\\.LayoutParams\\([^\\n]*?\\))\\.apply\\s*\\{\\s*addView\\(form\\)\\s*\\}', r'\\1', new_home)
 
 s=s[:start]+new_home+s[end:]
 # Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
