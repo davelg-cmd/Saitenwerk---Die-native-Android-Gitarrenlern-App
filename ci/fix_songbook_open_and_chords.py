@@ -55,7 +55,7 @@ show = show.replace("val rows = mutableListOf<TextView>()", "val rows = mutableL
 show = show.replace("        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }\n        var activeLine = -1", """        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
         val chordMap = org.json.JSONObject().apply {
             lines.forEachIndexed { index, line ->
-                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val match = Regex("^\\\\[\\\\[CHORDS:([^]]+)]]").find(line)
                 val chord = match?.groupValues?.getOrNull(1)?.substringBefore(",")?.substringBefore("@").orEmpty()
                 if (chord.isNotBlank()) put(index.toString(), chord)
             }
