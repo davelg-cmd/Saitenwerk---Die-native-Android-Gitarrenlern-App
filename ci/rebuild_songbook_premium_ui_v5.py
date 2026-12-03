@@ -45,7 +45,7 @@ new_home="\n".join(
 def convert_layout_params_dims(source):
     out=[]
     cursor=0
-    pattern=re.compile(r'(?:LinearLayout|FrameLayout)\.LayoutParams\s*\(')
+    pattern=re.compile(r'LayoutParams\s*\(')
     while True:
         match=pattern.search(source,cursor)
         if not match:
@@ -70,6 +70,8 @@ def convert_layout_params_dims(source):
     return ''.join(out)
 new_home=convert_layout_params_dims(new_home)
 s=s[:start]+new_home+s[end:]
+# Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
+s=convert_layout_params_dims(s)
 path.write_text(s,encoding="utf-8")
 required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
 missing=[x for x in required if x not in s]
