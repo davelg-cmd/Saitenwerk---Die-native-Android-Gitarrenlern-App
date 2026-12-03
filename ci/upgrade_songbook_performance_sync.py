@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import os
+import kotlin.math.roundToInt
 root=Path(os.environ["PROJECT_DIR"])
 p=root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s=p.read_text(encoding="utf-8")
@@ -69,14 +70,66 @@ new=r'''    private fun showSong(song: SongbookSong) {
     private var songbookActiveLine:Int=-1
     private fun renderSongbookLines(lines:List<String>,chords:org.json.JSONObject,views:MutableList<View>,scroll:ScrollView,select:(Int)->Unit){
         val box=scroll.getChildAt(0) as? LinearLayout ?: return
-        box.removeAllViews();views.clear()
+        box.removeAllViews()
+        views.clear()
         lines.forEachIndexed{index,line->
-            val item=LinearLayout(requireContext()).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(7),dp(10),dp(7));setBackgroundColor(if(index==songbookActiveLine)Color.rgb(67,49,35)else Color.rgb(22,24,29))}
-            val chord=chords.optString(index.toString(),"");if(chord.isNotBlank())item.addView(label(chord,15f,Color.rgb(218,169,112)))
-            item.addView(label(line,17f,Color.WHITE));item.setOnClickListener{select(index);Toast.makeText(requireContext(),"Zeile \${index+1} ausgewählt",Toast.LENGTH_SHORT).show()}
-            box.addView(item,LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{bottomMargin=dp(5)});views.add(item)
+            val item=FrameLayout(requireContext()).apply{
+                setPadding(dp(10),dp(4),dp(10),dp(8))
+                setBackgroundColor(if(index==songbookActiveLine)Color.rgb(67,49,35)else Color.rgb(22,24,29))
+                minimumHeight=dp(64).toInt()
+            }
+
+            val lyric=label(line,17f,Color.WHITE).apply{
+                gravity=android.view.Gravity.TOP or android.view.Gravity.START
+                includeFontPadding=true
+                setPadding(0,0,0,0)
+            }
+            val lyricLp=FrameLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{
+                topMargin=dp(34).toInt()
+                leftMargin=0
+                rightMargin=0
+            }
+            item.addView(lyric,lyricLp)
+
+            val marker=Regex("^\\[\\[CHORDS:([^]]+)]]").find(line)
+            val payload=marker?.groupValues?.getOrNull(1).orEmpty()
+            if(payload.isNotBlank()){
+                val entries=payload.split(",")
+                entries.forEach{entry->
+                    val parts=entry.split("@",limit=2)
+                    val value=parts.firstOrNull().orEmpty().trim()
+                    val rawX=parts.getOrNull(1)?.toFloatOrNull()?.takeIf{it.isFinite()}
+                    if(value.isBlank()) return@forEach
+                    val chordLabel=label(value,15f,Color.rgb(218,169,112)).apply{
+                        gravity=android.view.Gravity.CENTER_VERTICAL
+                        includeFontPadding=true
+                        setPadding(0,0,0,0)
+                    }
+                    val lp=FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,dp(30).toInt()).apply{
+                        topMargin=0
+                        leftMargin=0
+                    }
+                    item.addView(chordLabel,lp)
+                    item.post{
+                        val maxX=(item.width-dp(20).toInt()-chordLabel.measuredWidth).coerceAtLeast(0)
+                        val x=(rawX ?: 0f).coerceIn(0f,0.98f)
+                        lp.leftMargin=(x*maxX).roundToInt()
+                        chordLabel.layoutParams=lp
+                    }
+                }
+            }
+
+            item.setOnClickListener{
+                select(index)
+                Toast.makeText(requireContext(),"Zeile ${index+1} ausgewählt",Toast.LENGTH_SHORT).show()
+            }
+            box.addView(item,LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{
+                bottomMargin=dp(6)
+            })
+            views.add(item)
         }
     }
+
     private fun updateSongbookLine(seconds:Double,times:org.json.JSONObject,lines:List<String>,views:List<View>,scroll:ScrollView,status:TextView?){
         var next=-1;var latest=-1.0
         for(i in lines.indices)if(times.has(i.toString())){val t=times.optDouble(i.toString(),-1.0);if(t<=seconds&&t>=latest){latest=t;next=i}}
