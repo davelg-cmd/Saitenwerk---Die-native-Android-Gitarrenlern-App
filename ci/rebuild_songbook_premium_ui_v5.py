@@ -112,6 +112,45 @@ if "SAITENWERK_PDF_REMOVE_PANEL_V1" not in new_home:
         }
 """
     new_home=new_home[:close_pos]+pdf_panel+new_home[close_pos:]
+# Final Songbook UI cleanup MUST happen after the complete V5 screen generation.
+# V5 currently injects a second PDF management card; the existing PDF collection
+# already contains the single removal action. Remove the injected management
+# panel here, after all V5 transformations, so later scripts cannot recreate it.
+new_home, removed_pdf_panel = re.subn(
+    r'\\s*// SAITENWERK_PDF_REMOVE_PANEL_V1.*?root\\.addView\\(pdfManagementCard\\)\\s*}',
+    '\\n',
+    new_home,
+    count=1,
+    flags=re.S,
+)
+if removed_pdf_panel != 1:
+    raise SystemExit(f"FEHLER: Doppelte PDF-Verwaltung im V5-Output nicht eindeutig entfernt (Treffer: {removed_pdf_panel}).")
+
+# Give the imported-song browser enough height to show several songs at once.
+# Select only a ScrollView whose following code belongs to the song library.
+scroll_candidates = []
+for m in re.finditer(r'val\\s+(\\w+)\\s*=\\s*ScrollView\\(requireContext\\(\\)\\)', new_home):
+    window = new_home[m.start():m.start()+2400]
+    score = sum(marker.lower() in window.lower() for marker in (
+        "DEINE MUSIK", "Meine Songs", "Favoriten", "Klassiker", "songList", "Song, Interpret"
+    ))
+    if score:
+        scroll_candidates.append((score, m.start(), m.group(1)))
+if not scroll_candidates:
+    raise SystemExit("FEHLER: Song-ScrollView im V5-Output nicht eindeutig gefunden.")
+_, _, song_scroll_var = max(scroll_candidates, key=lambda x: (x[0], -x[1]))
+scroll_decl = re.search(
+    rf'val\\s+{re.escape(song_scroll_var)}\\s*=\\s*ScrollView\\(requireContext\\(\\)\\)',
+    new_home
+)
+if not scroll_decl:
+    raise SystemExit("FEHLER: Song-ScrollView-Deklaration konnte nicht wiedergefunden werden.")
+song_scroll_layout = (
+    f'\\n        // SAITENWERK_SONG_LIST_VIEW_V2\\n'
+    f'        {song_scroll_var}.layoutParams = LinearLayout.LayoutParams(-1, dp(360).toInt())'
+)
+new_home = new_home[:scroll_decl.end()] + song_scroll_layout + new_home[scroll_decl.end():]
+
 s=s[:start]+new_home+s[end:]
 # Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
 s=convert_layout_params_dims(s)
