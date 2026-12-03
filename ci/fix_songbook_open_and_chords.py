@@ -87,6 +87,41 @@ if 'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)' not in s[show_start:ly
 '''
     s = s[:lyrics_pos] + lyrics_block + s[lyrics_pos:]
 
+
+# Render imported positioned chord markers as chord rows above their lyric line.
+# The importer stores timing/position metadata as [[CHORDS:...]]; never expose
+# that internal marker as visible lyric text.
+if "renderSongbookLines(lines, org.json.JSONObject(), rows, scroll)" not in s:
+    s = s.replace(
+        "val rows = mutableListOf<TextView>()",
+        "val rows = mutableListOf<View>()",
+        1
+    )
+    s = s.replace(
+        "view.setTextColor(if (index == activeLine) Color.WHITE else Color.LTGRAY)",
+        "",
+        1
+    )
+    start = s.find("        lines.forEachIndexed { index, line ->", s.find("private fun showSong("))
+    end_marker = "        if (times.length() == 0 && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {"
+    end = s.find(end_marker, start)
+    if start < 0 or end < 0:
+        raise SystemExit("FEHLER: Lyrics-Zeilenblock in showSong() nicht gefunden.")
+    replacement = """        renderSongbookLines(lines, org.json.JSONObject(), rows, scroll) { index ->
+            activeLine = index
+            refreshRows()
+            if (index < rows.size) {
+                scroll.smoothScrollTo(0, (rows[index].top - scroll.height / 3).coerceAtLeast(0))
+            }
+            web?.evaluateJavascript(
+                "window.seekTo && window.seekTo(" + times.optDouble(index.toString(), 0.0) + ");",
+                null
+            )
+        }
+
+"""
+    s = s[:start] + replacement + s[end:]
+
 checks = [
     "card.setOnClickListener { showSong(song) }",
     'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)',
