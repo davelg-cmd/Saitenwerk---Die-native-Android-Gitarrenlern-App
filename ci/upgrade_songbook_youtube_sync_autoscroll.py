@@ -21,50 +21,37 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         }.getOrElse { org.json.JSONObject() }
 
         val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+        val chordMap = org.json.JSONObject().apply {
+            lines.forEachIndexed { index, line ->
+                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val chord = match?.groupValues?.getOrNull(1)?.split(",")?.firstOrNull()?.substringBefore("@").orEmpty()
+                if (chord.isNotBlank()) put(index.toString(), chord)
+            }
+        }
+        val chordDiagram = SongbookChordDiagram(requireContext())
+        lateinit var currentChord: TextView
+        var playPauseButton: TextView? = null
         var activeLine = -1
         var autoScroll = true
         var web: android.webkit.WebView? = null
         var status: TextView? = null
-        val rows = mutableListOf<TextView>()
+        val rows = mutableListOf<View>()
 
         fun refreshRows() {
+            songbookActiveLine = activeLine
             rows.forEachIndexed { index, view ->
-                view.setBackgroundColor(
-                    if (index == activeLine) Color.rgb(73, 52, 34)
-                    else Color.rgb(22, 31, 40)
-                )
-                view.setTextColor(if (index == activeLine) Color.WHITE else Color.LTGRAY)
+                view.setBackgroundColor(if (index == activeLine) Color.rgb(67, 49, 35) else Color.rgb(22, 24, 29))
             }
         }
 
         lateinit var scroll: ScrollView
 
         fun applyVideoTime(seconds: Double) {
-            var best = -1
-            var bestTime = -1.0
-            for (i in lines.indices) {
-                val t = times.optDouble(i.toString(), -1.0)
-                if (t >= 0.0 && t <= seconds + 0.35 && t >= bestTime) {
-                    best = i
-                    bestTime = t
-                }
+            updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
+            activeLine = songbookActiveLine
+            if (autoScroll && activeLine in rows.indices) {
+                scroll.post { scroll.smoothScrollTo(0, (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)) }
             }
-            if (best >= 0 && best != activeLine) {
-                activeLine = best
-                refreshRows()
-                if (autoScroll && best < rows.size) {
-                    scroll.post {
-                        val target = (rows[best].top - scroll.height / 3).coerceAtLeast(0)
-                        scroll.smoothScrollTo(0, target)
-                    }
-                }
-            }
-            status?.text =
-                if (times.length() > 0)
-                    "YouTube " + "%.1f".format(java.util.Locale.US, seconds) + " s · " +
-                        times.length() + " von " + lines.size + " Zeilen synchronisiert"
-                else
-                    "Noch keine Zeitmarken – automatische Synchronisierung wird versucht"
         }
 
         val back = button("‹  Songbook")
@@ -85,6 +72,18 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     @android.webkit.JavascriptInterface
                     fun onTime(seconds: Double) {
                         activity?.runOnUiThread { applyVideoTime(seconds) }
+                    }
+
+                    @android.webkit.JavascriptInterface
+                    fun onPlaybackState(state: Int) {
+                        activity?.runOnUiThread {
+                            playPauseButton?.text = if (state == 1) "Ⅱ  Pause" else "▶  Start"
+                            if (state == 1 && activeLine < 0 && rows.isNotEmpty()) {
+                                activeLine = 0
+                                refreshRows()
+                                if (autoScroll) scroll.post { scroll.smoothScrollTo(0, 0) }
+                            }
+                        }
                     }
 
                     @android.webkit.JavascriptInterface
@@ -124,16 +123,21 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             root.addView(missing)
         }
 
-        val controls = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.HORIZONTAL
+        currentChord = label("AKKORD JETZT: —", 16f, Color.rgb(255, 205, 135)).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(22, 31, 40)); cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(139, 94, 58))
+            }
         }
-        val play = button("▶  Wiedergabe")
-        play.setOnClickListener {
-            web?.evaluateJavascript("window.playVideo && window.playVideo();", null)
-        }
-        val pause = button("Ⅱ  Pause")
-        pause.setOnClickListener {
-            web?.evaluateJavascript("window.pauseVideo && window.pauseVideo();", null)
+        root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(48).toInt()).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        root.addView(chordDiagram, LinearLayout.LayoutParams(-1, dp(110).toInt()))
+        val controls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        playPauseButton = button("▶  Start")
+        playPauseButton?.setOnClickListener {
+            web?.evaluateJavascript("window.toggleVideo && window.toggleVideo();", null)
+            if (web == null) status?.text = "Für dieses Lied ist kein YouTube-Video verknüpft."
         }
         val scrollToggle = button("↕  Auto-Scroll: AN")
         scrollToggle.setOnClickListener {
@@ -144,9 +148,8 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                 scroll.smoothScrollTo(0, target)
             }
         }
-        controls.addView(play, LinearLayout.LayoutParams(0, dp(46), 1f))
-        controls.addView(pause, LinearLayout.LayoutParams(0, dp(46), 1f))
-        controls.addView(scrollToggle, LinearLayout.LayoutParams(0, dp(46), 1.15f))
+        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(46).toInt(), 1f))
+        controls.addView(scrollToggle, LinearLayout.LayoutParams(0, dp(46).toInt(), 1f))
         root.addView(controls)
 
         status = label(
@@ -181,30 +184,15 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         scroll.addView(lyrics)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        lines.forEachIndexed { index, line ->
-            val row = TextView(requireContext()).apply {
-                text = line
-                textSize = 17f
-                setTextColor(Color.LTGRAY)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                setBackgroundColor(Color.rgb(22, 31, 40))
-                setOnClickListener {
-                    activeLine = index
-                    refreshRows()
-                    scroll.smoothScrollTo(0, (top - scroll.height / 3).coerceAtLeast(0))
-                    web?.evaluateJavascript(
-                        "window.seekTo && window.seekTo(" + times.optDouble(index.toString(), 0.0) + ");",
-                        null
-                    )
-                }
-            }
-            lyrics.addView(
-                row,
-                LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(3)
-                }
+        renderSongbookLines(lines, chordMap, rows, scroll) { index ->
+            activeLine = index
+            songbookActiveLine = index
+            refreshRows()
+            if (index in rows.indices) scroll.smoothScrollTo(0, (rows[index].top - scroll.height / 3).coerceAtLeast(0))
+            web?.evaluateJavascript(
+                "window.seekTo && window.seekTo(" + times.optDouble(index.toString(), 0.0) + ");",
+                null
             )
-            rows.add(row)
         }
 
         if (times.length() == 0 && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {
@@ -269,12 +257,12 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                       }catch(x){}
                     },250);
                   },
+                  onStateChange:function(e){SaitenWerk.onPlaybackState(e.data);},
                   onError:function(e){SaitenWerk.onPlayerError(e.data);}
                 }
               });
             }
-            function playVideo(){ if(player) player.playVideo(); }
-            function pauseVideo(){ if(player) player.pauseVideo(); }
+            function toggleVideo(){ if(player){ var state=player.getPlayerState(); if(state===1 || state===3) player.pauseVideo(); else player.playVideo(); } }
             function currentTime(){ return player ? player.getCurrentTime() : 0; }
             function seekTo(seconds){ if(player) player.seekTo(seconds,true); }
           </script>
@@ -294,4 +282,4 @@ p.write_text(s, encoding="utf-8")
     "Playback time is matched to stored lyric timestamps; timestamps can be auto-derived from available YouTube captions or set manually.\n",
     encoding="utf-8"
 )
-print("YOUTUBE-SYNC-AUTOSCROLL-V1: PASS")
+print("YOUTUBE-SYNC-AUTOSCROLL-V2: PASS – Lyrics mit Akkorden, Auto-Scroll, Akkordanzeige und Start/Pause-Schalter.")
