@@ -52,6 +52,16 @@ if "card.setOnClickListener { showSong(song) }" not in s:
 
 # Use the shared renderer; it strips the internal [[CHORDS:...]] metadata and places chords above lyrics.
 show = show.replace("val rows = mutableListOf<TextView>()", "val rows = mutableListOf<View>()", 1)
+show = show.replace("        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }\n        var activeLine = -1", """        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+        val chordMap = org.json.JSONObject().apply {
+            lines.forEachIndexed { index, line ->
+                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val chord = match?.groupValues?.getOrNull(1)?.substringBefore(",")?.substringBefore("@").orEmpty()
+                if (chord.isNotBlank()) put(index.toString(), chord)
+            }
+        }
+        val chordDiagram = SongbookChordDiagram(requireContext())
+        var activeLine = -1""", 1)
 show = show.replace("        var status: TextView? = null\n", "        var status: TextView? = null\n        lateinit var currentChord: TextView\n        var playPauseButton: TextView? = null\n", 1)
 
 # Existing helper uses this shared active row index.
