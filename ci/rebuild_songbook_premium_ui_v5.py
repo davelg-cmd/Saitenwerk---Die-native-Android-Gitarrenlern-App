@@ -95,7 +95,7 @@ scroll_decl = re.search(
 if not scroll_decl:
     raise SystemExit("FEHLER: Song-ScrollView-Deklaration konnte nicht wiedergefunden werden.")
 song_scroll_layout = (
-    f'\\n        // SAITENWERK_SONG_LIST_VIEW_V2\\n'
+    f'\n        // SAITENWERK_SONG_LIST_VIEW_V2\n'
     f'        {song_scroll_var}.layoutParams = LinearLayout.LayoutParams(-1, dp(360).toInt())'
 )
 new_home = new_home[:scroll_decl.end()] + song_scroll_layout + new_home[scroll_decl.end():]
@@ -104,7 +104,7 @@ s=s[:start]+new_home+s[end:]
 # Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
 s=convert_layout_params_dims(s)
 path.write_text(s,encoding="utf-8")
-required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","PDF-BUCH ENTFERNEN","PDF-BUCH ENTFERNEN","Song öffnen  ›","fun removePdf(uri: String): Int"]
+required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","PDF-BUCH ENTFERNEN","Song öffnen  ›","fun removePdf(uri: String): Int"]
 missing=[x for x in required if x not in s]
 if missing: raise SystemExit("SONGBOOK V5 FEHLER: "+", ".join(missing))
 if s.count("private fun buildHome()")!=1: raise SystemExit("SONGBOOK V5 FEHLER: buildHome ist nicht eindeutig.")
