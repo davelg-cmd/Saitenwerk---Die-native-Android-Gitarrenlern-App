@@ -890,6 +890,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/rebuild_songbook_premium_ui_v5.py
+          echo '--- SONGBOOK V5 KOTLIN DIAGNOSTIK: ZEILEN 800-818 ---'
+          nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n '800,818p'
+          echo '--- ENDE DIAGNOSTIK ---'
 
       - name: Songbook V5 – UI-Neuaufbau validieren
         env:
