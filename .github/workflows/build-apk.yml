@@ -925,6 +925,13 @@ jobs:
           print("SONGBOOK PREMIUM UI V5: PASS – echter UI-Neuaufbau und PDF-Entfernung geprüft.")
           PY
 
+      - name: Songbook – Songkarten öffnen und Akkorde/Lyrics anzeigen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_open_and_chords.py
+
       - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
