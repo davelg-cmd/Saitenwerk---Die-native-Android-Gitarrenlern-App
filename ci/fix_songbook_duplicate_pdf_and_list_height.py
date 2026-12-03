@@ -15,17 +15,21 @@ if start < 0 or end < 0:
     raise SystemExit("FEHLER: buildHome-Bereich nicht gefunden.")
 home = s[start:end]
 
-# V4 already renders the PDF removal control in the PDF collection card.
-# V5 appended a second management card, which produced the duplicate button
-# visible in the current UI. Remove only the V5 marker block.
-home, removed = re.subn(
-    r'\n\s*// SAITENWERK_PDF_REMOVE_PANEL_V1.*?\n\s*root\.addView\(pdfManagementCard\)\n\s*}',
-    "",
-    home,
-    flags=re.S,
+# V4 already renders the single PDF removal control in the PDF collection card.
+# V5 appended a second management card. Keep that generated block intact but
+# disable its outer condition so we do not risk breaking Kotlin brace structure.
+marker = "SAITENWERK_PDF_REMOVE_PANEL_V1"
+if marker not in home:
+    raise SystemExit("FEHLER: V5-PDF-Verwaltungsblock nicht gefunden.")
+home = home.replace(
+    "        // SAITENWERK_PDF_REMOVE_PANEL_V1\n",
+    "        // SAITENWERK_PDF_REMOVE_PANEL_V1\n        if (false) {\n",
+    1
 )
-if removed != 1:
-    raise SystemExit(f"FEHLER: Doppelte V5-PDF-Verwaltung nicht eindeutig gefunden (Treffer: {removed}).")
+needle = "            root.addView(pdfManagementCard)\n        }"
+if needle not in home:
+    raise SystemExit("FEHLER: Ende des V5-PDF-Verwaltungsblocks nicht gefunden.")
+home = home.replace(needle, "            root.addView(pdfManagementCard)\n        }\n        }", 1)
 
 # Give the imported-song browser enough vertical space for several cards.
 # We deliberately target the ScrollView whose surrounding code contains the
