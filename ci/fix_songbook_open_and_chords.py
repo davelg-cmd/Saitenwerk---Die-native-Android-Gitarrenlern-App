@@ -26,14 +26,13 @@ if old not in s:
 if "card.setOnClickListener { showSong(song) }" not in s:
     s = s.replace(old, new, 1)
 
-anchor = '''        addText(song.title, 26f, Color.WHITE, 2)
-        addText(song.artist, 14f, Color.LTGRAY, 8)
-
-        if (!song.youtubeId.isNullOrBlank()) {'''
-replacement = '''        addText(song.title, 26f, Color.WHITE, 2)
-        addText(song.artist, 14f, Color.LTGRAY, 8)
-
-        // Erkannte Akkorde samt Griffbildern direkt im Songdetail anzeigen.
+# Find the title/artist header robustly; backup variants may differ in whitespace.
+import re
+pattern = re.compile(r'        addText\(song\.title, 26f, Color\.WHITE, 2\)\s+        addText\(song\.artist, 14f, Color\.LTGRAY, 8\)\s+(if \(!song\.youtubeId\.isNullOrBlank\(\)\) \{)')
+match = pattern.search(s)
+if not match:
+    raise SystemExit("FEHLER: Songdetail-Einstieg (Titel/Interpret vor YouTube) nicht gefunden.")
+replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songdetail anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
             val chordScroll = android.widget.HorizontalScrollView(requireContext()).apply {
@@ -66,9 +65,8 @@ replacement = '''        addText(song.title, 26f, Color.WHITE, 2)
             addText("Für diesen Song wurden keine Liedtextzeilen aus dem PDF übernommen.", 14f, Color.LTGRAY, 8)
         }
 
-        if (!song.youtubeId.isNullOrBlank()) {'''
-if anchor not in s:
-    raise SystemExit("FEHLER: Songdetail-Einstieg nicht gefunden.")
+        \1'''
+s = pattern.sub(lambda m: replacement.replace(r'\1',m.group(1)), s, count=1)
 if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
     s = s.replace(anchor, replacement, 1)
 
