@@ -27,10 +27,11 @@ if old not in s:
 if "card.setOnClickListener { showSong(song) }" not in s:
     s = s.replace(old, new, 1)
 
-# Locate the YouTube block within the showSong() function using whitespace-tolerant matching.
-show_start = s.find("showSong(song: SongbookSong)")
-if show_start < 0:
+# Locate showSong() and its YouTube block without assuming a specific parameter type.
+show_match = re.search(r"(?m)^[ \t]*(?:private[ \t]+)?fun[ \t]+showSong[ \t]*\(", s)
+if not show_match:
     raise SystemExit("FEHLER: showSong() nicht gefunden.")
+show_start = show_match.start()
 pattern = re.compile(r'(?m)^[ \t]*if[ \t]*\(!song\.youtubeId\.isNullOrBlank\(\)\)[ \t]*\{')
 match = pattern.search(s, show_start)
 if not match:
