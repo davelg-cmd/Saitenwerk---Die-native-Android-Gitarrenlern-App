@@ -77,7 +77,7 @@ show = show[:a] + '''fun applyVideoTime(seconds: Double) {
             if (autoScroll && activeLine in rows.indices) {
                 scroll.post { scroll.smoothScrollTo(0, (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)) }
             }
-        }''' + show[b:]
+        }\n\n        ''' + show[b:]
 
 # Player bridge callback reports real play/pause state.
 needle = '''                    fun onTime(seconds: Double) {
