@@ -933,24 +933,6 @@ jobs:
           python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
 
 
-      - name: Songbook UI – doppelte PDF-Entfernung beseitigen und Songliste vergrößern
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/fix_songbook_duplicate_pdf_and_list_height.py
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
-          if s.count("PDF vollständig entfernen") != 1:
-              raise SystemExit("FEHLER: PDF-Entfernung ist weiterhin doppelt vorhanden.")
-          if s.count("SAITENWERK_SONG_LIST_VIEW_V1") != 1 or "dp(360).toInt()" not in s:
-              raise SystemExit("FEHLER: Song-Scroll-Fenster wurde nicht korrekt vergrößert.")
-          print("SONGBOOK UI FIX: PASS – genau eine PDF-Entfernung und erweitertes Song-Scroll-Fenster.")
-          PY
-
-
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
