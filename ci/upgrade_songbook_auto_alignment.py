@@ -44,53 +44,79 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
         fun words(value:String)=value.lowercase(java.util.Locale.ROOT)
             .replace(Regex("[^\\p{L}\\p{N} ]")," ")
             .split(Regex("\\s+")).filter{it.length>2}.toSet()
-        for (language in listOf("de","en")) {
-            val url="https://www.youtube.com/api/timedtext?v="+
-                java.net.URLEncoder.encode(videoId,"UTF-8")+
-                "&lang="+language+"&kind=asr&fmt=json3"
-            val connection=(java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                connectTimeout=7000;readTimeout=9000
-                setRequestProperty("User-Agent","Mozilla/5.0 (Android) SaitenWerk")
+
+        data class Track(val url:String,val language:String,val auto:Boolean)
+        fun fetchTracks():List<Track>{
+            val body = "{\"context\":{\"client\":{\"clientName\":\"ANDROID\",\"clientVersion\":\"20.10.38\",\"hl\":\"de\",\"gl\":\"DE\"}},\"videoId\":\""+videoId.replace("\\","\\\\").replace("\"","\\\"")+"\"}"
+            val connection=(java.net.URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection() as java.net.HttpURLConnection).apply{
+                requestMethod="POST";doOutput=true;connectTimeout=8000;readTimeout=10000
+                setRequestProperty("Content-Type","application/json")
+                setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 17) SaitenWerk/3.1")
+                setRequestProperty("Accept","application/json")
+                outputStream.use{it.write(body.toByteArray(Charsets.UTF_8))}
             }
-            val events=try {
-                if(connection.responseCode !in 200..299) continue
+            return try{
+                if(connection.responseCode !in 200..299) return emptyList()
+                val json=org.json.JSONObject(connection.inputStream.bufferedReader().use{it.readText()})
+                val tracks=json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks") ?: return emptyList()
+                buildList{
+                    for(i in 0 until tracks.length()){
+                        val t=tracks.optJSONObject(i)?:continue
+                        val url=t.optString("baseUrl","")
+                        val lang=t.optString("languageCode","")
+                        if(url.isNotBlank()) add(Track(url,lang,t.optString("kind","")=="asr"))
+                    }
+                }
+            }catch(_:Throwable){emptyList()}finally{connection.disconnect()}
+        }
+
+        fun fetchEvents(track:Track):List<Pair<Double,String>>{
+            val separator=if(track.url.contains("?"))"&" else "?"
+            val connection=(java.net.URL(track.url+separator+"fmt=json3").openConnection() as java.net.HttpURLConnection).apply{
+                connectTimeout=8000;readTimeout=10000
+                setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 17) SaitenWerk/3.1")
+                setRequestProperty("Accept","application/json,text/plain,*/*")
+            }
+            return try{
+                if(connection.responseCode !in 200..299) return emptyList()
                 val body=connection.inputStream.bufferedReader().use{it.readText()}
-                val array=org.json.JSONObject(body).optJSONArray("events") ?: continue
+                if(body.isBlank()) return emptyList()
+                val array=org.json.JSONObject(body).optJSONArray("events")?:return emptyList()
                 val captions=mutableListOf<Pair<Double,String>>()
-                for(i in 0 until array.length()) {
-                    val event=array.optJSONObject(i) ?: continue
-                    val segments=event.optJSONArray("segs") ?: continue
-                    val text=buildString {
-                        for(j in 0 until segments.length()) append(segments.optJSONObject(j)?.optString("utf8","") ?: "")
+                for(i in 0 until array.length()){
+                    val event=array.optJSONObject(i)?:continue
+                    val segments=event.optJSONArray("segs")?:continue
+                    val text=buildString{
+                        for(j in 0 until segments.length()) append(segments.optJSONObject(j)?.optString("utf8","")?:"")
                     }.trim()
                     val start=event.optDouble("tStartMs",-1.0)/1000.0
                     if(start>=0 && text.isNotBlank()) captions += start to text
                 }
                 captions
-            } catch (_:Throwable) { emptyList() } finally { connection.disconnect() }
-            if(events.isEmpty()) continue
+            }catch(_:Throwable){emptyList()}finally{connection.disconnect()}
+        }
 
+        val tracks=fetchTracks().sortedWith(compareBy<Track>{it.language.lowercase(java.util.Locale.ROOT)!="de"}.thenBy{it.auto})
+        for(track in tracks){
+            val events=fetchEvents(track)
+            if(events.isEmpty()) continue
             var cursor=0
-            for(lineIndex in lines.indices) {
+            for(lineIndex in lines.indices){
                 val target=words(lines[lineIndex])
                 if(target.size<2) continue
-                var bestScore=0.0
-                var bestStart=-1.0
-                var bestEnd=cursor
-                for(start in cursor until events.size) {
+                var bestScore=0.0;var bestStart=-1.0;var bestEnd=cursor
+                for(start in cursor until events.size){
                     val combined=StringBuilder()
-                    for(end in start until minOf(events.size,start+9)) {
+                    for(end in start until minOf(events.size,start+9)){
                         if(events[end].first-events[start].first>11.0) break
-                        combined.append(' ').append(events[end].second)
+                        combined.append(" ").append(events[end].second)
                         val spoken=words(combined.toString())
                         val score=target.count{it in spoken}.toDouble()/target.size
-                        if(score>bestScore) {
-                            bestScore=score;bestStart=events[start].first;bestEnd=end+1
-                        }
+                        if(score>bestScore){bestScore=score;bestStart=events[start].first;bestEnd=end+1}
                     }
                     if(bestScore>=0.82) break
                 }
-                if(bestStart>=0 && bestScore>=0.52) {
+                if(bestStart>=0 && bestScore>=0.52){
                     result.put(lineIndex.toString(),bestStart)
                     cursor=maxOf(cursor,bestEnd)
                 }
@@ -100,9 +126,6 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
         }
         return result
     }
-
-'''
-    s = s.replace(helper_anchor, helper + helper_anchor, 1)
 
 p.write_text(s, encoding="utf-8")
 print("SONGBOOK-AUTO-CAPTION-ALIGNMENT: PASS")
