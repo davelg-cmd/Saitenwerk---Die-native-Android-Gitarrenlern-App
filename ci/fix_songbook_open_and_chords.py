@@ -26,12 +26,14 @@ if old not in s:
 if "card.setOnClickListener { showSong(song) }" not in s:
     s = s.replace(old, new, 1)
 
-# Find the title/artist header robustly; backup variants may differ in whitespace.
-import re
-pattern = re.compile(r'        addText\(song\.title, 26f, Color\.WHITE, 2\)\s+        addText\(song\.artist, 14f, Color\.LTGRAY, 8\)\s+(if \(!song\.youtubeId\.isNullOrBlank\(\)\) \{)')
-match = pattern.search(s)
-if not match:
-    raise SystemExit("FEHLER: Songdetail-Einstieg (Titel/Interpret vor YouTube) nicht gefunden.")
+# Insert immediately before the YouTube player inside showSong().
+show_start = s.find("private fun showSong(")
+if show_start < 0:
+    raise SystemExit("FEHLER: showSong() nicht gefunden.")
+marker = "        if (!song.youtubeId.isNullOrBlank()) {"
+pos = s.find(marker, show_start)
+if pos < 0:
+    raise SystemExit("FEHLER: YouTube-Bereich in showSong() nicht gefunden.")
 replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songdetail anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
@@ -65,8 +67,9 @@ replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songde
             addText("Für diesen Song wurden keine Liedtextzeilen aus dem PDF übernommen.", 14f, Color.LTGRAY, 8)
         }
 
-        \1'''
-s = pattern.sub(lambda m: replacement.replace(r'\1',m.group(1)), s, count=1)
+'''
+if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
+    s = s[:pos] + replacement + s[pos:]
 if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
     s = s.replace(anchor, replacement, 1)
 
