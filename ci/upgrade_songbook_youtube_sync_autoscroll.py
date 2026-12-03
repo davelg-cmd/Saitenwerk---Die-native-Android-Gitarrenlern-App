@@ -273,6 +273,8 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
 '''
 new_show = new_show.replace("KTT", '"""')
 s = s[:start] + new_show + s[end:]
+s = s.replace('currentChord.text=activeChord.ifBlank { "—" }',
+              'currentChord.text="AKKORD JETZT: " + activeChord.ifBlank { "—" }')
 marker = "// SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1"
 if marker not in s:
     s += "\n" + marker + "\n"
