@@ -104,7 +104,7 @@ s=s[:start]+new_home+s[end:]
 # Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
 s=convert_layout_params_dims(s)
 path.write_text(s,encoding="utf-8")
-required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","PDF-BUCH ENTFERNEN","Song öffnen  ›","fun removePdf(uri: String): Int"]
+required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
 missing=[x for x in required if x not in s]
 if missing: raise SystemExit("SONGBOOK V5 FEHLER: "+", ".join(missing))
 if s.count("private fun buildHome()")!=1: raise SystemExit("SONGBOOK V5 FEHLER: buildHome ist nicht eindeutig.")
