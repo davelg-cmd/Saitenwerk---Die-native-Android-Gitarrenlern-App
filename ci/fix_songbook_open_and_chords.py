@@ -31,9 +31,18 @@ if "card.setOnClickListener { showSong(song) }" not in s:
 show_start = s.find("private fun showSong(")
 if show_start < 0:
     raise SystemExit("FEHLER: showSong() nicht gefunden.")
-# The current premium Songbook revisions may change the player conditional.
-# Anchor the chord UI to the artist line, which is part of the song header itself.
-artist_match = re.search(r'(?m)^\\s*addText\\(song\\.artist,.*
+# Anchor the chord UI immediately after the artist line in showSong().
+show_lines = s[show_start:].splitlines(keepends=True)
+artist_offset = 0
+for line in show_lines:
+    if "addText(song.artist," in line:
+        artist_offset += len(line)
+        break
+    artist_offset += len(line)
+else:
+    raise SystemExit("FEHLER: Künstlerzeile im Songdetail nicht gefunden.")
+pos = show_start + artist_offset
+
 chord_block = '''        // Akkorde aus dem importierten Song direkt in der Songansicht anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
