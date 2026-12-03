@@ -8,35 +8,33 @@ if not target.is_file():
     raise SystemExit("FEHLER: IntelligentSongbook.kt fehlt.")
 s = target.read_text(encoding="utf-8")
 
-# Song cards: make the whole visible card an opening target and let it grow
-# with its content instead of clipping the action at a fixed height.
-old_card = '''                val open = button("Song öffnen  ›").apply { tag = "saitenwerk-primary"; setOnClickListener { showSong(song) } }
+# Expand the song cards and make their visible surface open the song.
+if "card.setOnClickListener { showSong(song) }" not in s:
+    old = '''                val open = button("Song öffnen  ›").apply { tag = "saitenwerk-primary"; setOnClickListener { showSong(song) } }
                 card.addView(open, LinearLayout.LayoutParams(-1, dp(44).toInt().toInt().toInt()).apply { topMargin = dp(12).toInt() })
                 content.addView(card, LinearLayout.LayoutParams(-1, dp(150).toInt().toInt().toInt()).apply { bottomMargin = dp(9).toInt() })'''
-new_card = '''                val open = button("Song öffnen  ›").apply { tag = "saitenwerk-primary"; setOnClickListener { showSong(song) } }
+    if old not in s:
+        raise SystemExit("FEHLER: Songkarten-Aufbau nicht gefunden.")
+    new = '''                val open = button("Song öffnen  ›").apply { tag = "saitenwerk-primary"; setOnClickListener { showSong(song) } }
                 card.addView(open, LinearLayout.LayoutParams(-1, dp(44).toInt().toInt().toInt()).apply { topMargin = dp(12).toInt() })
                 card.isClickable = true
                 card.isFocusable = true
                 card.setOnClickListener { showSong(song) }
                 top.setOnClickListener { showSong(song) }
                 meta.setOnClickListener { showSong(song) }
-                cover.setOnClickListener { showSong(song) }
                 content.addView(card, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9).toInt() })'''
-if "card.setOnClickListener { showSong(song) }" not in s:
-    if old_card not in s:
-        raise SystemExit("FEHLER: Songkarten-Aufbau nicht gefunden.")
-    s = s.replace(old_card, new_card, 1)
+    s = s.replace(old, new, 1)
 
-# Insert chord display at the stable title/artist anchor. Do not depend on
-# YouTube implementation details; those have changed between Songbook versions.
-detail_anchor = '''        addText(song.title, 26f, Color.WHITE, 2)
-        addText(song.artist, 14f, Color.LTGRAY, 8)
-
-        if (!song.youtubeId.isNullOrBlank()) {'''
-detail_replacement = '''        addText(song.title, 26f, Color.WHITE, 2)
-        addText(song.artist, 14f, Color.LTGRAY, 8)
-
-        // Akkorde aus dem importierten Song direkt unter Titel und Interpret.
+# Insert at the real YouTube conditional inside showSong(). This is a stable,
+# verified anchor from the current source, unlike title formatting blocks.
+show_start = s.find("private fun showSong(")
+if show_start < 0:
+    raise SystemExit("FEHLER: showSong() nicht gefunden.")
+youtube_anchor = "        if (!song.youtubeId.isNullOrBlank()) {"
+pos = s.find(youtube_anchor, show_start)
+if pos < 0:
+    raise SystemExit("FEHLER: YouTube-Einstieg in showSong() nicht gefunden.")
+chord_block = '''        // Akkorde aus dem importierten Song direkt in der Songansicht anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
             val chordScroll = android.widget.HorizontalScrollView(requireContext()).apply {
@@ -66,33 +64,29 @@ detail_replacement = '''        addText(song.title, 26f, Color.WHITE, 2)
             root.addView(chordScroll, LinearLayout.LayoutParams(-1, dp(136)))
         }
 
-        if (!song.youtubeId.isNullOrBlank()) {'''
+'''
 if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
-    if detail_anchor not in s:
-        raise SystemExit("FEHLER: Titel-/Interpret-Anker in showSong() nicht gefunden.")
-    s = s.replace(detail_anchor, detail_replacement, 1)
+    s = s[:pos] + chord_block + s[pos:]
 
-# Clearly label the lyrics area and explain when the imported PDF contained no
-# readable lyric rows; the importer cannot display text that was never extracted.
-lyrics_anchor = '''        scroll = ScrollView(requireContext())
-        val lyrics = LinearLayout(requireContext()).apply {'''
-lyrics_replacement = '''        addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)
+# Give the lyrics list a heading and explain empty extraction results.
+lyrics_anchor = "        scroll = ScrollView(requireContext())"
+lyrics_pos = s.find(lyrics_anchor, show_start)
+if lyrics_pos < 0:
+    raise SystemExit("FEHLER: ScrollView im Songdetail nicht gefunden.")
+if 'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)' not in s[show_start:lyrics_pos]:
+    lyrics_block = '''        addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)
         if (lines.isEmpty()) {
             addText("Für diesen Song wurden keine Liedtextzeilen aus dem PDF übernommen.", 14f, Color.LTGRAY, 8)
         }
-        scroll = ScrollView(requireContext())
-        val lyrics = LinearLayout(requireContext()).apply {'''
-if 'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)' not in s:
-    if lyrics_anchor not in s:
-        raise SystemExit("FEHLER: Liedtext-Scrollbereich nicht gefunden.")
-    s = s.replace(lyrics_anchor, lyrics_replacement, 1)
+'''
+    s = s[:lyrics_pos] + lyrics_block + s[lyrics_pos:]
 
-# PDF imports store inline chord markers such as [G] in the lyric text.
-# Render those chord names separately and keep the actual lyric line clean.
-row_anchor = '''            val row = TextView(requireContext()).apply {
-                text = line
-                textSize = 17f'''
-row_replacement = r'''            val chordPattern = Regex("""\[([A-H](?:#|b)?(?:maj7|maj9|m7b5|m7|m9|sus2|sus4|add9|dim7|dim|aug|7|6|5|9|11|13|m)?)\]""", RegexOption.IGNORE_CASE)
+# Strip inline chord tokens from lyrics and show them as copper chord labels.
+row_anchor = "            val row = TextView(requireContext()).apply {\n                text = line\n                textSize = 17f"
+if "val inlineChords = chordPattern.findAll(line)" not in s:
+    if row_anchor not in s:
+        raise SystemExit("FEHLER: Lyrics-Zeilenrenderer nicht gefunden.")
+    row_replacement = r'''            val chordPattern = Regex("""\[([A-H](?:#|b)?(?:maj7|maj9|m7b5|m7|m9|sus2|sus4|add9|dim7|dim|aug|7|6|5|9|11|13|m)?)\]""", RegexOption.IGNORE_CASE)
             val inlineChords = chordPattern.findAll(line).map { it.groupValues[1] }.distinct().toList()
             if (inlineChords.isNotEmpty()) {
                 val chordLabels = LinearLayout(requireContext()).apply {
@@ -109,12 +103,8 @@ row_replacement = r'''            val chordPattern = Regex("""\[([A-H](?:#|b)?(?
             val row = TextView(requireContext()).apply {
                 text = chordPattern.replace(line, "").trim()
                 textSize = 17f'''
-if "val inlineChords = chordPattern.findAll(line)" not in s:
-    if row_anchor not in s:
-        raise SystemExit("FEHLER: Lyrics-Zeilenrenderer nicht gefunden.")
     s = s.replace(row_anchor, row_replacement, 1)
 
-target.write_text(s, encoding="utf-8")
 checks = [
     "card.setOnClickListener { showSong(song) }",
     'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)',
@@ -122,7 +112,8 @@ checks = [
     "val inlineChords = chordPattern.findAll(line)",
     "SongbookChordDiagram(requireContext()).apply { setChord(chord) }",
 ]
-missing = [item for item in checks if item not in s]
+missing = [x for x in checks if x not in s]
 if missing:
     raise SystemExit("FEHLER: Validierung fehlgeschlagen: " + "; ".join(missing))
+target.write_text(s, encoding="utf-8")
 print("SONGBOOK OPEN + CONTENT: PASS")
