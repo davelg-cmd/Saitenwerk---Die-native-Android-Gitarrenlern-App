@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import os
-import kotlin.math.roundToInt
 root=Path(os.environ["PROJECT_DIR"])
 p=root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s=p.read_text(encoding="utf-8")
@@ -79,7 +78,8 @@ new=r'''    private fun showSong(song: SongbookSong) {
                 minimumHeight=dp(64).toInt()
             }
 
-            val lyric=label(line,17f,Color.WHITE).apply{
+            val displayLine=line.replaceFirst(Regex("^\\[\\[CHORDS:[^]]+]]"),"")
+            val lyric=label(displayLine,17f,Color.WHITE).apply{
                 gravity=android.view.Gravity.TOP or android.view.Gravity.START
                 includeFontPadding=true
                 setPadding(0,0,0,0)
@@ -113,7 +113,7 @@ new=r'''    private fun showSong(song: SongbookSong) {
                     item.post{
                         val maxX=(item.width-dp(20).toInt()-chordLabel.measuredWidth).coerceAtLeast(0)
                         val x=(rawX ?: 0f).coerceIn(0f,0.98f)
-                        lp.leftMargin=(x*maxX).roundToInt()
+                        lp.leftMargin=(x*maxX).toInt()
                         chordLabel.layoutParams=lp
                     }
                 }
