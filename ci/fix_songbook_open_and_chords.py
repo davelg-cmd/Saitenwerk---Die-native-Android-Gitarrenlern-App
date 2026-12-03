@@ -68,16 +68,42 @@ show = show.replace("        var status: TextView? = null\n", "        var statu
 show = show.replace("        fun refreshRows() {\n            rows.forEachIndexed", "        fun refreshRows() {\n            songbookActiveLine = activeLine\n            rows.forEachIndexed", 1)
 
 # Replace the current time callback logic with shared lyric renderer + active chord indicator.
-a = show.find("fun applyVideoTime(seconds: Double) {")
-b = show.find("val back = button(", a) if a >= 0 else -1
-if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime/Back-Button-Grenze fehlt.")
-show = show[:a] + '''fun applyVideoTime(seconds: Double) {
+old_callback = """        fun applyVideoTime(seconds: Double) {
+            var best = -1
+            var bestTime = -1.0
+            for (i in lines.indices) {
+                val t = times.optDouble(i.toString(), -1.0)
+                if (t >= 0.0 && t <= seconds + 0.35 && t >= bestTime) {
+                    best = i
+                    bestTime = t
+                }
+            }
+            if (best >= 0 && best != activeLine) {
+                activeLine = best
+                refreshRows()
+                if (autoScroll && best < rows.size) {
+                    scroll.post {
+                        val target = (rows[best].top - scroll.height / 3).coerceAtLeast(0)
+                        scroll.smoothScrollTo(0, target)
+                    }
+                }
+            }
+            status?.text =
+                if (times.length() > 0)
+                    "YouTube " + "%.1f".format(java.util.Locale.US, seconds) + " s · " +
+                        times.length() + " von " + lines.size + " Zeilen synchronisiert"
+                else
+                    "Noch keine Zeitmarken – automatische Synchronisierung wird versucht"
+        }"""
+new_callback = """        fun applyVideoTime(seconds: Double) {
             updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
             activeLine = songbookActiveLine
             if (autoScroll && activeLine in rows.indices) {
                 scroll.post { scroll.smoothScrollTo(0, (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)) }
             }
-        }\n\n        ''' + show[b:]
+        }"""
+if old_callback not in show: raise SystemExit("FEHLER: Originale applyVideoTime-Funktion nicht exakt gefunden.")
+show = show.replace(old_callback, new_callback, 1)
 
 # Player bridge callback reports real play/pause state.
 needle = '''                    fun onTime(seconds: Double) {
