@@ -58,11 +58,9 @@ show = show.replace("        var status: TextView? = null\n", "        var statu
 show = show.replace("        fun refreshRows() {\n            rows.forEachIndexed", "        fun refreshRows() {\n            songbookActiveLine = activeLine\n            rows.forEachIndexed", 1)
 
 # Replace the current time callback logic with shared lyric renderer + active chord indicator.
-a = show.find("fun applyVideoTime(seconds: Double) {")
-b = show.find("val back = button(", a) if a >= 0 else -1
-if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime/Back-Button-Grenze fehlt.")
+a, b = function_span(show, "fun applyVideoTime(")
 show = show[:a] + '''        fun applyVideoTime(seconds: Double) {
-            updateSongbookLine(seconds, times, org.json.JSONObject(), lines, rows, scroll, status, currentChord, SongbookChordDiagram(requireContext()))
+            updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
             activeLine = songbookActiveLine
             if (autoScroll && activeLine in rows.indices) {
                 scroll.post { scroll.smoothScrollTo(0, (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)) }
@@ -119,6 +117,7 @@ repl = '''        currentChord = label("AKKORD JETZT: —", 16f, Color.rgb(255, 
             }
         }
         root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        root.addView(chordDiagram, LinearLayout.LayoutParams(-1, dp(110)))
         val controls = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
         }
@@ -140,7 +139,7 @@ show = show.replace('''        controls.addView(play, LinearLayout.LayoutParams(
 a = show.find("        lines.forEachIndexed { index, line ->")
 b = show.find("\n\n        if (times.length() == 0", a)
 if a < 0 or b < 0: raise SystemExit("FEHLER: Lyrics-Aufbau nicht gefunden.")
-show = show[:a] + '''        renderSongbookLines(lines, org.json.JSONObject(), rows, scroll) { index ->
+show = show[:a] + '''        renderSongbookLines(lines, chordMap, rows, scroll) { index ->
             activeLine = index
             refreshRows()
             if (index in rows.indices) scroll.smoothScrollTo(0, (rows[index].top - scroll.height / 3).coerceAtLeast(0))
@@ -160,7 +159,7 @@ if "function toggleVideo()" not in html or "onPlaybackState(e.data)" not in html
     raise SystemExit("FEHLER: YouTube-Toggle konnte nicht eingesetzt werden.")
 s = s[:hstart] + html + s[hend:]
 
-required = ["renderSongbookLines(lines, org.json.JSONObject(), rows, scroll)", "AKKORD JETZT: —", "window.toggleVideo", "onPlaybackState(e.data)", "function toggleVideo()"]
+required = ["renderSongbookLines(lines, chordMap, rows, scroll)", "AKKORD JETZT: —", "window.toggleVideo", "onPlaybackState(e.data)", "function toggleVideo()"]
 missing = [x for x in required if x not in s]
 if missing: raise SystemExit("FEHLER: Validierung: " + ", ".join(missing))
 if "val pause = button(" in show or "val play = button(" in show:
