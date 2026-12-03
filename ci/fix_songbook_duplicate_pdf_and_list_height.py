@@ -83,20 +83,21 @@ if open_brace < 0 or end < 0:
 home = s[start:end]
 
 # V4 already renders the single PDF removal control in the PDF collection card.
-# V5 appended a second management card. Keep that generated block intact but
-# disable its outer condition so we do not risk breaking Kotlin brace structure.
+# Remove the additional V5 management card completely. It is the second
+# "PDF-BUCH ENTFERNEN" control visible in the current screen.
 marker = "SAITENWERK_PDF_REMOVE_PANEL_V1"
-if marker not in home:
+marker_pos = home.find(marker)
+if marker_pos < 0:
     raise SystemExit("FEHLER: V5-PDF-Verwaltungsblock nicht gefunden.")
-home = home.replace(
-    "        // SAITENWERK_PDF_REMOVE_PANEL_V1\n",
-    "        // SAITENWERK_PDF_REMOVE_PANEL_V1\n        if (false) {\n",
-    1
-)
-needle = "            root.addView(pdfManagementCard)\n        }"
-if needle not in home:
+panel_start = home.rfind("        //", 0, marker_pos)
+panel_end = home.find("            root.addView(pdfManagementCard)", marker_pos)
+if panel_end < 0:
     raise SystemExit("FEHLER: Ende des V5-PDF-Verwaltungsblocks nicht gefunden.")
-home = home.replace(needle, "            root.addView(pdfManagementCard)\n        }\n        }", 1)
+panel_end = home.find("\n        }", panel_end)
+if panel_end < 0:
+    raise SystemExit("FEHLER: Abschluss des V5-PDF-Verwaltungsblocks nicht gefunden.")
+panel_end += len("\n        }")
+home = home[:panel_start] + home[panel_end:]
 
 # Give the imported-song browser enough vertical space for several cards.
 # We deliberately target the ScrollView whose surrounding code contains the
