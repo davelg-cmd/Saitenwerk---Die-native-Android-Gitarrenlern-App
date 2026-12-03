@@ -10,9 +10,76 @@ if not target.is_file():
 
 s = target.read_text(encoding="utf-8")
 start = s.find("    private fun buildHome()")
-end = s.find("\n    private fun autoLinkYoutubeSongs()", start)
-if start < 0 or end < 0:
+if start < 0:
     raise SystemExit("FEHLER: buildHome-Bereich nicht gefunden.")
+
+# Find the real end of buildHome() rather than the next named function. The
+# Songbook file contains helper/dialog functions between buildHome and the
+# YouTube helper, so a plain substring range would patch the wrong function.
+def matching_brace(source, open_pos):
+    depth = 0
+    i = open_pos
+    state = "normal"
+    while i < len(source):
+        c = source[i]
+        n = source[i + 1] if i + 1 < len(source) else ""
+        if state == "normal":
+            if c == "/" and n == "/":
+                state = "line_comment"; i += 2; continue
+            if c == "/" and n == "*":
+                state = "block_comment"; i += 2; continue
+            if c == '"' and source[i:i+3] == '"""':
+                state = "triple"; i += 3; continue
+            if c == '"':
+                state = "string"; i += 1; continue
+            if c == "'":
+                state = "char"; i += 1; continue
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    return i + 1
+            i += 1
+            continue
+        if state == "line_comment":
+            if c == "\n":
+                state = "normal"
+            i += 1
+            continue
+        if state == "block_comment":
+            if c == "*" and n == "/":
+                state = "normal"; i += 2
+            else:
+                i += 1
+            continue
+        if state == "triple":
+            if source[i:i+3] == '"""':
+                state = "normal"; i += 3
+            else:
+                i += 1
+            continue
+        if state == "string":
+            if c == "\\":
+                i += 2
+            elif c == '"':
+                state = "normal"; i += 1
+            else:
+                i += 1
+            continue
+        if state == "char":
+            if c == "\\":
+                i += 2
+            elif c == "'":
+                state = "normal"; i += 1
+            else:
+                i += 1
+    return -1
+
+open_brace = s.find("{", start)
+end = matching_brace(s, open_brace)
+if open_brace < 0 or end < 0:
+    raise SystemExit("FEHLER: Ende von buildHome() konnte nicht bestimmt werden.")
 home = s[start:end]
 
 # V4 already renders the single PDF removal control in the PDF collection card.
