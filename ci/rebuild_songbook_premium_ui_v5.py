@@ -28,6 +28,12 @@ new_home=new_home.replace(
     'LinearLayout.LayoutParams(dp(48).toInt(),dp(48).toInt())'
 )
 
+# Exakte Absicherung der im Kotlin-Compiler gemeldeten 48dp-Abmessungen,
+# einschließlich beider Formatierungen mit/ohne Leerzeichen.
+new_home=new_home.replace("LinearLayout.LayoutParams(dp(48),dp(48))","LinearLayout.LayoutParams(dp(48).toInt(),dp(48).toInt())")
+new_home=new_home.replace("LinearLayout.LayoutParams(dp(48), dp(48))","LinearLayout.LayoutParams(dp(48).toInt(), dp(48).toInt())")
+new_home=new_home.replace("LinearLayout.LayoutParams(dp(48) , dp(48))","LinearLayout.LayoutParams(dp(48).toInt(), dp(48).toInt())")
+
 s=s[:start]+new_home+s[end:]
 path.write_text(s,encoding="utf-8")
 required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
