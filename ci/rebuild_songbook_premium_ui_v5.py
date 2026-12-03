@@ -41,6 +41,34 @@ new_home="\n".join(
     if "LayoutParams(" in line else line
     for line in new_home.splitlines()
 )
+# Korrektur mit Klammer-Zählung: LayoutParams-Aufrufe können über mehrere Zeilen gehen.
+def convert_layout_params_dims(source):
+    out=[]
+    cursor=0
+    pattern=re.compile(r'(?:LinearLayout|FrameLayout)\.LayoutParams\s*\(')
+    while True:
+        match=pattern.search(source,cursor)
+        if not match:
+            out.append(source[cursor:])
+            break
+        out.append(source[cursor:match.start()])
+        open_pos=match.end()-1
+        depth=0
+        end_pos=open_pos
+        for end_pos in range(open_pos,len(source)):
+            if source[end_pos]=='(':
+                depth+=1
+            elif source[end_pos]==')':
+                depth-=1
+                if depth==0:
+                    end_pos+=1
+                    break
+        segment=source[match.start():end_pos]
+        segment=re.sub(r'dp\(([^()]*)\)',r'dp(\1).toInt()',segment)
+        out.append(segment)
+        cursor=end_pos
+    return ''.join(out)
+new_home=convert_layout_params_dims(new_home)
 s=s[:start]+new_home+s[end:]
 path.write_text(s,encoding="utf-8")
 required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
