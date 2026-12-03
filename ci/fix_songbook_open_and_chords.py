@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_DIR"])
 target = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
