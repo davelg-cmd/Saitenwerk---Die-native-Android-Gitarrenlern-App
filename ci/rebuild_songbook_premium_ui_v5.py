@@ -72,11 +72,51 @@ def convert_layout_params_dims(source):
         cursor=end_pos
     return ''.join(out)
 new_home=convert_layout_params_dims(new_home)
+
+# Die neue Bibliotheksoberfläche bekommt eine eigene, sichtbare PDF-Verwaltung.
+# Der alte PDF-Verwaltungsblock wurde beim vollständigen UI-Neuaufbau ersetzt.
+if "SAITENWERK_PDF_REMOVE_PANEL_V1" not in new_home:
+    close_pos=new_home.rfind("}")
+    if close_pos < 0:
+        raise SystemExit("FEHLER: Ende von buildHome() für PDF-Verwaltung nicht gefunden.")
+    pdf_panel=r"""
+        // SAITENWERK_PDF_REMOVE_PANEL_V1
+        val pdfsForManagement = db.importedPdfs()
+        if (pdfsForManagement.isNotEmpty()) {
+            val pdfManagementCard = card()
+            pdfManagementCard.addView(label("PDF-BÜCHER VERWALTEN", 14f, Color.rgb(205,145,91)))
+            pdfsForManagement.forEach { pdf ->
+                pdfManagementCard.addView(label(pdf.displayName, 15f, Color.WHITE))
+                pdfManagementCard.addView(label(pdf.songCount.toString() + " erkannte Songs", 12f, Color.LTGRAY))
+                val removePdfButton = button("PDF-BUCH ENTFERNEN")
+                removePdfButton.setOnClickListener {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("PDF-Buch wirklich entfernen?")
+                        .setMessage("\"" + pdf.displayName + "\" wird aus deiner Saitenwerk-Bibliothek und die ausschließlich daraus importierten Songs werden entfernt. Die Original-PDF-Datei auf deinem Gerät bleibt erhalten.")
+                        .setNegativeButton("Abbrechen", null)
+                        .setPositiveButton("PDF entfernen") { _, _ ->
+                            db.removePdf(pdf.uri)
+                            runCatching {
+                                requireContext().contentResolver.releasePersistableUriPermission(
+                                    Uri.parse(pdf.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            }
+                            buildHome()
+                            Toast.makeText(requireContext(), "PDF-Buch wurde aus Saitenwerk entfernt.", Toast.LENGTH_LONG).show()
+                        }
+                        .show()
+                }
+                pdfManagementCard.addView(removePdfButton)
+            }
+            root.addView(pdfManagementCard)
+        }
+"""
+    new_home=new_home[:close_pos]+pdf_panel+new_home[close_pos:]
 s=s[:start]+new_home+s[end:]
 # Sicherheitskorrektur über die gesamte Datei: auch LayoutParams-Aufrufe außerhalb des Home-Blocks erfassen.
 s=convert_layout_params_dims(s)
 path.write_text(s,encoding="utf-8")
-required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","Song öffnen  ›","fun removePdf(uri: String): Int"]
+required=["SAITENWERK_SONGBOOK_PREMIUM_UI_V5","MEIN SONGBOOK","PDF-SAMMLUNGEN","PDF vollständig entfernen?","PDF-BÜCHER VERWALTEN","PDF-BUCH ENTFERNEN","SAITENWERK_PDF_REMOVE_PANEL_V1","Song öffnen  ›","fun removePdf(uri: String): Int"]
 missing=[x for x in required if x not in s]
 if missing: raise SystemExit("SONGBOOK V5 FEHLER: "+", ".join(missing))
 if s.count("private fun buildHome()")!=1: raise SystemExit("SONGBOOK V5 FEHLER: buildHome ist nicht eindeutig.")
