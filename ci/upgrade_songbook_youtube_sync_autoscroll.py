@@ -275,6 +275,19 @@ new_show = new_show.replace("KTT", '"""')
 s = s[:start] + new_show + s[end:]
 s = s.replace('currentChord.text=activeChord.ifBlank { "—" }',
               'currentChord.text="AKKORD JETZT: " + activeChord.ifBlank { "—" }')
+
+# Robust chord-position layout: never pass an inverted range to coerceIn().
+old_position = 'val x=parts.getOrNull(1)?.toFloatOrNull()?.coerceIn(previous,0.98f) ?: previous'
+new_position = '''val rawX = parts.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() }
+                    val x = rawX?.coerceIn(0f, 0.98f)?.coerceAtLeast(previous) ?: previous'''
+if old_position in s:
+    if s.count(old_position) != 1:
+        raise SystemExit("FEHLER: Akkordpositions-Ausdruck ist nicht eindeutig.")
+    s = s.replace(old_position, new_position, 1)
+elif new_position not in s:
+    raise SystemExit("FEHLER: Akkordpositions-Anker nicht gefunden.")
+if "coerceIn(previous,0.98f)" in s:
+    raise SystemExit("FEHLER: Unsicherer Akkordpositions-Bereich ist noch vorhanden.")
 marker = "// SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1"
 if marker not in s:
     s += "\n" + marker + "\n"
@@ -284,4 +297,4 @@ p.write_text(s, encoding="utf-8")
     "Playback time is matched to stored lyric timestamps; timestamps can be auto-derived from available YouTube captions or set manually.\n",
     encoding="utf-8"
 )
-print("YOUTUBE-SYNC-AUTOSCROLL-V3: PASS – Callback-Initialisierung vor WebView, kein lateinit-Absturz beim Songöffnen. – Lyrics mit Akkorden, Auto-Scroll, Akkordanzeige und Start/Pause-Schalter.")
+print("YOUTUBE-SYNC-AUTOSCROLL-V4: PASS – Callback-Initialisierung und sichere Akkordpositions-Grenzen ohne leeren coerceIn-Bereich. – Lyrics mit Akkorden, Auto-Scroll, Akkordanzeige und Start/Pause-Schalter.")
