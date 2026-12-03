@@ -69,8 +69,8 @@ show = show.replace("        fun refreshRows() {\n            rows.forEachIndexe
 
 # Replace the current time callback logic with shared lyric renderer + active chord indicator.
 a = show.find("fun applyVideoTime(seconds: Double) {")
-b = show.find("\n\n        val controls = LinearLayout", a) if a >= 0 else -1
-if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime/Controls-Grenze fehlt.")
+b = show.find("val back = button(", a) if a >= 0 else -1
+if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime/Back-Button-Grenze fehlt.")
 show = show[:a] + '''fun applyVideoTime(seconds: Double) {
             updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
             activeLine = songbookActiveLine
