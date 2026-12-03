@@ -93,5 +93,65 @@ if old_render not in s:
     raise SystemExit("FEHLER: Akkord-/Lyrics-Renderer nicht gefunden.")
 s = s.replace(old_render, new_render, 1)
 
+
+# Final renderer pass: never force lyric rows to a fixed 30dp height.
+# Use a FrameLayout so chord labels keep their normalized x-position while
+# the lyric TextView can grow to its full multi-line height.
+rstart = s.find("    private var songbookActiveLine: Int = 0")
+rend = s.find("    private fun updateSongbookLine(", rstart)
+if rstart < 0 or rend < 0:
+    raise SystemExit("FEHLER: Finaler Songbook-Renderer nicht gefunden.")
+renderer = r'''    private var songbookActiveLine: Int = 0
+    private fun renderSongbookLines(lines:List<String>,chords:org.json.JSONObject,views:MutableList<View>,scroll:ScrollView,select:(Int)->Unit){
+        val box=scroll.getChildAt(0) as? LinearLayout ?: return
+        box.removeAllViews();views.clear()
+        lines.forEachIndexed{index,line->
+            val item=FrameLayout(requireContext()).apply{
+                setPadding(dp(10),dp(4),dp(10),dp(8))
+                setBackgroundColor(if(index==songbookActiveLine)Color.rgb(67,49,35)else Color.rgb(22,24,29))
+                minimumHeight=dp(64).toInt()
+            }
+            val positioned=Regex("""^\[\[CHORDS:([^]]+)]](.*)$""").matchEntire(line)
+            val lyricText=if(positioned!=null) positioned.groupValues[2] else line
+            val lyric=label(lyricText,17f,Color.WHITE).apply{
+                gravity=android.view.Gravity.TOP or android.view.Gravity.START
+                includeFontPadding=true
+                setPadding(0,0,0,0)
+                setLineSpacing(dp(2).toFloat(),1.0f)
+                maxLines=Int.MAX_VALUE
+                isSingleLine=false
+                setHorizontallyScrolling(false)
+            }
+            item.addView(lyric,FrameLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{
+                topMargin=dp(34).toInt()
+            })
+            val payload=positioned?.groupValues?.getOrNull(1).orEmpty()
+            val fallback=chords.optString(index.toString(),"")
+            val entries=if(payload.isNotBlank()) payload.split(",") else if(fallback.isNotBlank()) listOf(fallback+"@0") else emptyList()
+            entries.forEach{entry->
+                val parts=entry.split("@",limit=2)
+                val value=parts.firstOrNull().orEmpty().trim()
+                val rawX=parts.getOrNull(1)?.toFloatOrNull()?.takeIf{it.isFinite()}
+                if(value.isBlank()) return@forEach
+                val chordLabel=label(value,15f,Color.rgb(218,169,112)).apply{
+                    gravity=android.view.Gravity.CENTER_VERTICAL
+                    includeFontPadding=true
+                    setPadding(0,0,0,0)
+                }
+                val lp=FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,dp(30).toInt())
+                item.addView(chordLabel,lp)
+                item.post{
+                    val available=(item.width-dp(20).toInt()-chordLabel.measuredWidth).coerceAtLeast(0)
+                    val x=(rawX ?: 0f).coerceIn(0f,1f)
+                    lp.leftMargin=(x*available).toInt()
+                    chordLabel.layoutParams=lp
+                }
+            }
+            item.setOnClickListener{select(index);Toast.makeText(requireContext(),"Zeile \${index+1} ausgewählt",Toast.LENGTH_SHORT).show()}
+            box.addView(item,LinearLayout.LayoutParams(-1,ViewGroup.LayoutParams.WRAP_CONTENT).apply{bottomMargin=dp(6)})
+            views.add(item)
+        }
+    }
+
 p.write_text(s, encoding="utf-8")
 print("SONGBOOK-CHORD-LAYOUT-START: PASS – Akkordzeile erhält festen Abstand, Lyrics werden nicht überdeckt; Start setzt erste Zeile und startet Video mit Auto-Scroll.")
