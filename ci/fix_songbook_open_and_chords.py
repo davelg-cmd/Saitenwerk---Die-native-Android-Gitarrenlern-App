@@ -27,16 +27,17 @@ if old not in s:
 if "card.setOnClickListener { showSong(song) }" not in s:
     s = s.replace(old, new, 1)
 
-# Locate showSong() and its YouTube block without assuming a specific parameter type.
+# Locate the actual YouTube section inside showSong(). Use a literal anchor
+# so regular-expression escaping cannot make the patch miss.
 show_match = re.search(r"(?m)^[ \t]*(?:private[ \t]+)?fun[ \t]+showSong[ \t]*\(", s)
 if not show_match:
     raise SystemExit("FEHLER: showSong() nicht gefunden.")
 show_start = show_match.start()
-pattern = re.compile(r'(?m)^[ \t]*if[ \t]*\(!song\.youtubeId\.isNullOrBlank\(\)\)[ \t]*\{')
-match = pattern.search(s, show_start)
-if not match:
+needle = "if (!song.youtubeId.isNullOrBlank()) {"
+pos = s.find(needle, show_start)
+if pos < 0:
     raise SystemExit("FEHLER: YouTube-Bereich innerhalb showSong() nicht gefunden.")
-pos = match.start()
+pos = s.rfind("\n", 0, pos) + 1
 replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songdetail anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
