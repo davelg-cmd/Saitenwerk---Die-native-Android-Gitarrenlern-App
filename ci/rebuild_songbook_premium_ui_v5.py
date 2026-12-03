@@ -96,6 +96,7 @@ if not scroll_decl:
     raise SystemExit("FEHLER: Song-ScrollView-Deklaration konnte nicht wiedergefunden werden.")
 song_scroll_layout = (
     f'\n        // SAITENWERK_SONG_LIST_VIEW_V2\n'
+    f'        {song_scroll_var}.addView(form)\n'
     f'        {song_scroll_var}.layoutParams = LinearLayout.LayoutParams(-1, dp(360).toInt())'
 )
 new_home = new_home[:scroll_decl.end()] + song_scroll_layout + new_home[scroll_decl.end():]
