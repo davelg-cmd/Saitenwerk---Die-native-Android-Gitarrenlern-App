@@ -127,5 +127,7 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
         return result
     }
 
+    s = s.replace(helper_anchor, helper + helper_anchor, 1)
+
 p.write_text(s, encoding="utf-8")
 print("SONGBOOK-AUTO-CAPTION-ALIGNMENT: PASS")
