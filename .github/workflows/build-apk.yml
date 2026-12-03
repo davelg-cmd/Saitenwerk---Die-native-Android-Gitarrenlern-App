@@ -10,6 +10,7 @@ permissions:
 
 # Serialize builds so backup commits and release uploads cannot race each other.
 # Songbook manual-entry scope hardening validation trigger.
+# Rebuild after final Songbook V5 post-generation fix.
 # Songbook UI fix is intentionally executed after the final YouTube transformation.
 concurrency:
   group: saitenwerk-beta-build
