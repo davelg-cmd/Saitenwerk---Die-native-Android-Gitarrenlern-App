@@ -21,8 +21,6 @@ if "card.setOnClickListener { showSong(song) }" not in s:
                 card.isClickable = true
                 card.isFocusable = true
                 card.setOnClickListener { showSong(song) }
-                top.setOnClickListener { showSong(song) }
-                meta.setOnClickListener { showSong(song) }
                 content.addView(card, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9).toInt() })'''
     s = s.replace(old, new, 1)
 
@@ -46,31 +44,28 @@ pos = show_start + artist_offset
 chord_block = '''        // Akkorde aus dem importierten Song direkt in der Songansicht anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
-            val chordScroll = android.widget.HorizontalScrollView(requireContext()).apply {
-                isHorizontalScrollBarEnabled = false
-            }
             val chordRow = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, dp(4), dp(8), dp(8))
             }
-            song.chords.distinct().take(20).forEach { chord ->
-                val chordCard = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(dp(8), dp(6), dp(8), dp(4))
-                    background = bg(Color.rgb(20, 38, 51), Color.rgb(61, 77, 91), 14f)
+            song.chords.distinct().take(24).forEach { chord ->
+                val chordLabel = label(chord, 14f, Color.rgb(255, 190, 112)).apply {
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(20, 38, 51))
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(1), Color.rgb(139, 94, 58))
+                    }
                 }
-                chordCard.addView(label(chord, 14f, Color.rgb(255, 190, 112)).apply {
-                    gravity = android.view.Gravity.CENTER
-                })
-                val diagram = SongbookChordDiagram(requireContext()).apply { setChord(chord) }
-                chordCard.addView(diagram, LinearLayout.LayoutParams(dp(78), dp(102)))
-                chordRow.addView(chordCard, LinearLayout.LayoutParams(dp(96), dp(128)).apply {
-                    rightMargin = dp(8)
-                })
+                chordRow.addView(chordLabel, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { rightMargin = dp(8) })
             }
-            chordScroll.addView(chordRow)
-            root.addView(chordScroll, LinearLayout.LayoutParams(-1, dp(136)))
+            val chordScroll = android.widget.HorizontalScrollView(requireContext()).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(chordRow)
+            }
+            root.addView(chordScroll, LinearLayout.LayoutParams(-1, dp(52)))
         }
 
 '''
@@ -92,36 +87,10 @@ if 'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)' not in s[show_start:ly
 '''
     s = s[:lyrics_pos] + lyrics_block + s[lyrics_pos:]
 
-# Strip inline chord tokens from lyrics and show them as copper chord labels.
-row_anchor = "            val row = TextView(requireContext()).apply {\n                text = line\n                textSize = 17f"
-if "val inlineChords = chordPattern.findAll(line)" not in s:
-    if row_anchor not in s:
-        raise SystemExit("FEHLER: Lyrics-Zeilenrenderer nicht gefunden.")
-    row_replacement = r'''            val chordPattern = Regex("""\[([A-H](?:#|b)?(?:maj7|maj9|m7b5|m7|m9|sus2|sus4|add9|dim7|dim|aug|7|6|5|9|11|13|m)?)\]""", RegexOption.IGNORE_CASE)
-            val inlineChords = chordPattern.findAll(line).map { it.groupValues[1] }.distinct().toList()
-            if (inlineChords.isNotEmpty()) {
-                val chordLabels = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    setPadding(dp(12), dp(5), dp(12), 0)
-                }
-                inlineChords.forEach { chord ->
-                    chordLabels.addView(label(chord, 12f, Color.rgb(255, 190, 112)).apply {
-                        setPadding(dp(5), dp(2), dp(9), dp(2))
-                    })
-                }
-                lyrics.addView(chordLabels)
-            }
-            val row = TextView(requireContext()).apply {
-                text = chordPattern.replace(line, "").trim()
-                textSize = 17f'''
-    s = s.replace(row_anchor, row_replacement, 1)
-
 checks = [
     "card.setOnClickListener { showSong(song) }",
     'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)',
     'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)',
-    "val inlineChords = chordPattern.findAll(line)",
-    "SongbookChordDiagram(requireContext()).apply { setChord(chord) }",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
