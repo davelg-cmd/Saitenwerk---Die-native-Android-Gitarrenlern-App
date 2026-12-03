@@ -893,6 +893,7 @@ jobs:
           echo '--- SONGBOOK V5 KOTLIN DIAGNOSTIK: ZEILEN 800-818 ---'
           nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n '800,818p'
           echo '--- ENDE DIAGNOSTIK ---'
+          echo 'Songbook V5 radius type fix included.'
 
       - name: Songbook V5 – UI-Neuaufbau validieren
         env:
