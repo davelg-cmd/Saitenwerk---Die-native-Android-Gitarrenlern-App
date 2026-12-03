@@ -58,9 +58,11 @@ show = show.replace("        var status: TextView? = null\n", "        var statu
 show = show.replace("        fun refreshRows() {\n            rows.forEachIndexed", "        fun refreshRows() {\n            songbookActiveLine = activeLine\n            rows.forEachIndexed", 1)
 
 # Replace the current time callback logic with shared lyric renderer + active chord indicator.
-a = show.find("        fun applyVideoTime(seconds: Double) {")
-b = show.find("\n\n        val back", a)
-if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime Bereich fehlt.")
+m = re.search(r"(?m)^\\s*fun applyVideoTime\\(seconds: Double\\) \\{", show)
+a = m.start() if m else -1
+bmatch = re.search(r"(?m)^\\s*val back = button\\(", show[m.end():] if m else "")
+b = (m.end() + bmatch.start()) if m and bmatch else -1
+if a < 0 or b < 0: raise SystemExit("FEHLER: applyVideoTime/Back-Button-Grenze fehlt.")
 show = show[:a] + '''        fun applyVideoTime(seconds: Double) {
             updateSongbookLine(seconds, times, org.json.JSONObject(), lines, rows, scroll, status, currentChord, SongbookChordDiagram(requireContext()))
             activeLine = songbookActiveLine
