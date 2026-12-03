@@ -946,6 +946,13 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_chord_layout_and_start.py
 
+      - name: Songbook-Akkorde exakt positionieren und aktiven Akkord pulsieren lassen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_chord_pulse_sync.py
+
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
