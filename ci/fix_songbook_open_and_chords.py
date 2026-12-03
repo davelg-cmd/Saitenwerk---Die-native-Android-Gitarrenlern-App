@@ -26,14 +26,15 @@ if old not in s:
 if "card.setOnClickListener { showSong(song) }" not in s:
     s = s.replace(old, new, 1)
 
-# Insert immediately before the YouTube player inside showSong().
-show_start = s.find("private fun showSong(")
+# Locate the YouTube block within the showSong() function using whitespace-tolerant matching.
+show_start = s.find("showSong(song: SongbookSong)")
 if show_start < 0:
     raise SystemExit("FEHLER: showSong() nicht gefunden.")
-marker = "        if (!song.youtubeId.isNullOrBlank()) {"
-pos = s.find(marker, show_start)
-if pos < 0:
-    raise SystemExit("FEHLER: YouTube-Bereich in showSong() nicht gefunden.")
+pattern = re.compile(r'(?m)^[ \t]*if[ \t]*\(!song\.youtubeId\.isNullOrBlank\(\)\)[ \t]*\{')
+match = pattern.search(s, show_start)
+if not match:
+    raise SystemExit("FEHLER: YouTube-Bereich innerhalb showSong() nicht gefunden.")
+pos = match.start()
 replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songdetail anzeigen.
         if (song.chords.isNotEmpty()) {
             addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)
@@ -68,6 +69,8 @@ replacement = r'''        // Erkannte Akkorde samt Griffbildern direkt im Songde
         }
 
 '''
+if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
+    s = s[:pos] + replacement + s[pos:]
 if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
     s = s[:pos] + replacement + s[pos:]
 if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
