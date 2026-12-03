@@ -13,6 +13,7 @@ if start < 0 or end < 0:
     raise SystemExit("FEHLER: showSong/transposeChord-Anker nicht gefunden.")
 
 new_show = r'''    private fun showSong(song: SongbookSong) {
+        songDetailOpen = true
         root.removeAllViews()
         val prefs = requireContext().getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
         val timeKey = "times_" + song.id
@@ -29,7 +30,14 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             }
         }
         val chordDiagram = SongbookChordDiagram(requireContext())
-        lateinit var currentChord: TextView
+        val currentChord: TextView = label("AKKORD JETZT: —", 16f, Color.rgb(255, 205, 135)).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(22, 31, 40)); cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(139, 94, 58))
+            }
+        }
         var playPauseButton: TextView? = null
         var activeLine = -1
         var autoScroll = true
@@ -44,7 +52,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             }
         }
 
-        lateinit var scroll: ScrollView
+        val scroll = ScrollView(requireContext())
 
         fun applyVideoTime(seconds: Double) {
             updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
@@ -123,14 +131,6 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             root.addView(missing)
         }
 
-        currentChord = label("AKKORD JETZT: —", 16f, Color.rgb(255, 205, 135)).apply {
-            gravity = android.view.Gravity.CENTER
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(22, 31, 40)); cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(139, 94, 58))
-            }
-        }
         root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(48).toInt()).apply { topMargin = dp(8); bottomMargin = dp(8) })
         root.addView(chordDiagram, LinearLayout.LayoutParams(-1, dp(110).toInt()))
         val controls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
@@ -176,7 +176,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         }
         root.addView(manual)
 
-        scroll = ScrollView(requireContext())
+        scroll
         val lyrics = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(10), dp(8), dp(36))
@@ -284,4 +284,4 @@ p.write_text(s, encoding="utf-8")
     "Playback time is matched to stored lyric timestamps; timestamps can be auto-derived from available YouTube captions or set manually.\n",
     encoding="utf-8"
 )
-print("YOUTUBE-SYNC-AUTOSCROLL-V2: PASS – Lyrics mit Akkorden, Auto-Scroll, Akkordanzeige und Start/Pause-Schalter.")
+print("YOUTUBE-SYNC-AUTOSCROLL-V3: PASS – Callback-Initialisierung vor WebView, kein lateinit-Absturz beim Songöffnen. – Lyrics mit Akkorden, Auto-Scroll, Akkordanzeige und Start/Pause-Schalter.")
