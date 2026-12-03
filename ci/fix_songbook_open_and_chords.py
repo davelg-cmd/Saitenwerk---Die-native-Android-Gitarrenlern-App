@@ -78,10 +78,12 @@ if 'addText("AKKORDE", 13f, Color.rgb(225, 160, 96), 4)' not in s:
     s = s[:pos] + chord_block + s[pos:]
 
 # Give the lyrics list a heading and explain empty extraction results.
-lyrics_anchor = "        scroll = ScrollView(requireContext())"
-lyrics_pos = s.find(lyrics_anchor, show_start)
-if lyrics_pos < 0:
+lyrics_match = re.search(r"(?m)^\\s*scroll\\s*=\\s*ScrollView\\(requireContext\\(\\)\\)", s[show_start:])
+if not lyrics_match:
+    lyrics_match = re.search(r"ScrollView\\(requireContext\\(\\)\\)", s[show_start:])
+if not lyrics_match:
     raise SystemExit("FEHLER: ScrollView im Songdetail nicht gefunden.")
+lyrics_pos = show_start + lyrics_match.start()
 if 'addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)' not in s[show_start:lyrics_pos]:
     lyrics_block = '''        addText("LIEDTEXT", 13f, Color.rgb(225, 160, 96), 4)
         if (lines.isEmpty()) {
