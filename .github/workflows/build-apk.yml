@@ -922,6 +922,14 @@ jobs:
           print("SONGBOOK PREMIUM UI V5: PASS – echter UI-Neuaufbau und PDF-Entfernung geprüft.")
           PY
 
+      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
+
+
       - name: Songbook UI – doppelte PDF-Entfernung beseitigen und Songliste vergrößern
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -939,12 +947,6 @@ jobs:
           print("SONGBOOK UI FIX: PASS – genau eine PDF-Entfernung und erweitertes Song-Scroll-Fenster.")
           PY
 
-      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
