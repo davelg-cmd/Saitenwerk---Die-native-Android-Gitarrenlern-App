@@ -153,5 +153,8 @@ renderer = r'''    private var songbookActiveLine: Int = 0
         }
     }
 
+'''
+s = s[:rstart] + renderer + s[rend:]
+
 p.write_text(s, encoding="utf-8")
 print("SONGBOOK-CHORD-LAYOUT-START: PASS – Akkordzeile erhält festen Abstand, Lyrics werden nicht überdeckt; Start setzt erste Zeile und startet Video mit Auto-Scroll.")
