@@ -79,6 +79,6 @@ if s.count("SAITENWERK_SONG_LIST_VIEW_V1") != 1:
 if "dp(360).toInt()" not in s:
     raise SystemExit("FEHLER: Die neue Höhe des Song-Scroll-Fensters fehlt.")
 print("SONGBOOK UI FIX: PASS – doppelte PDF-Entfernung deaktiviert; Song-Liste auf 360dp erweitert.")
-for no, line in enumerate(s.splitlines(), 1):
+for no, line in enumerate(target.read_text(encoding="utf-8").splitlines(), 1):
     if 875 <= no <= 892:
         print(f"DIAGNOSTIK {no}: {line}")
