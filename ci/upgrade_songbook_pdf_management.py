@@ -231,7 +231,7 @@ parser='''object SongbookParser {
             lines.forEachIndexed { i, raw ->
                 val line = raw.trim()
                 if (!isTitle(line)) return@forEachIndexed
-                val numbered = line.matches(Regex("""(?i)^(?:(?:lied|song)\s*)?\d{1,3}\s*[.)\-:]?\s+\S.*$"""))
+                val numbered = line.matches(Regex("""(?i)^(?:(?:lied|song)\\s*)?\\d{1,3}\\s*[.)\\-:]?\\s+\\S.*$"""))
                 val marked = raw.trimStart().startsWith("#") || line.startsWith("♪") || line.startsWith("♫")
                 val upper = line.count { it.isLetter() } >= 3 && line.filter { it.isLetter() }.all { !it.isLowerCase() }
                 val before = i == 0 || lines.getOrNull(i - 1).isNullOrBlank() || lines.getOrNull(i - 1)?.trim()?.matches(Regex("""[-_=*~•·]{3,}""")) == true
@@ -271,9 +271,9 @@ parser='''object SongbookParser {
     private fun isTitle(value: String): Boolean {
         val line = value.trim().trim('#','*','♪','♫',' ').trim()
         if (line.length !in 2..100 || line.count { it.isLetter() } < 2) return false
-        if (line.matches(Regex("""(?i)(seite|page)\s+\d+""")) || line.matches(Regex("""\d{1,4}"""))) return false
+        if (line.matches(Regex("""(?i)(seite|page)\\s+\\d+""")) || line.matches(Regex("""\\d{1,4}"""))) return false
         if (line.contains("www.") || line.contains("http://") || line.contains("https://")) return false
-        val words = line.split(Regex("""\s+"""))
+        val words = line.split(Regex("""\\s+"""))
         val chordWords = words.count { it.matches(Regex("""[A-G](?:#|b)?(?:m|maj7|7|sus4|sus2|dim|aug)?""")) }
         return !(chordWords >= maxOf(1, (words.size + 1) / 2) && words.size <= 12)
     }
