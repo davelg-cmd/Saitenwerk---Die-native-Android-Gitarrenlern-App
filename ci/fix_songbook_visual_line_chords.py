@@ -230,6 +230,75 @@ if old not in s:
 s = s.replace(old,new,1)
 s = s.replace('((v.tag as? Float)?:0f)', '((v.tag as? Number)?.toFloat()?:0f)', 1)
 
+# Keep chord-beat timing aligned when new PDF imports store character offsets.
+old_target = '''                val target=clean.split(Regex("\\\\s+")).map{normalize(it)}.filter{it.length>1}
+                if(target.size<2) continue'''
+new_target = '''                val target=clean.split(Regex("\\\\s+")).map{normalize(it)}.filter{it.length>1}
+                if(target.size<2) continue
+                var targetWordIndex=0
+                val wordAnchors=Regex("\\\\S+").findAll(clean).mapNotNull { match ->
+                    val normalized=normalize(match.value)
+                    if(normalized.length>1) (match.range.first to targetWordIndex++ ) else null
+                }.toList()'''
+if old_target in s:
+    s=s.replace(old_target,new_target,1)
+elif "val wordAnchors=Regex" not in s:
+    raise SystemExit("FEHLER: YouTube-Wortanker-Einfügepunkt nicht gefunden.")
+
+old_fraction = '''                        val fraction=entry.substringAfter("@","0").toFloatOrNull()?.coerceIn(0f,1f) ?: 0f
+                        val targetIndex=(fraction*(target.size-1).coerceAtLeast(0)).toInt().coerceIn(0,target.lastIndex)'''
+new_fraction = '''                        val rawPosition=entry.substringAfter("@","0")
+                        val targetIndex=if(rawPosition.startsWith("#")){
+                            val offset=rawPosition.drop(1).toIntOrNull() ?: 0
+                            wordAnchors.minByOrNull { kotlin.math.abs(it.first-offset) }?.second ?: 0
+                        } else {
+                            val fraction=rawPosition.toFloatOrNull()?.coerceIn(0f,1f) ?: 0f
+                            (fraction*(target.size-1).coerceAtLeast(0)).toInt().coerceIn(0,target.lastIndex)
+                        }'''
+if old_fraction in s:
+    s=s.replace(old_fraction,new_fraction,1)
+elif "val rawPosition=entry.substringAfter" not in s:
+    raise SystemExit("FEHLER: YouTube-Akkordzeit verwendet keine Zeichenpositionen.")
+
+old_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
+        val hasWordChordTimes = times.keys().asSequence().any { it.startsWith("c_") }
+        if ((times.length() == 0 || (hasPositionedChords && !hasWordChordTimes)) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {'''
+new_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
+        val hasOffsetChordAnchors = lines.any { line ->
+            Regex("""^\\\\[\\\\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)?.contains("@#") == true
+        }
+        val chordAnchorVersionKey = "chord_anchor_version_" + song.id
+        val needsChordResync = hasOffsetChordAnchors && prefs.getInt(chordAnchorVersionKey,0)<3
+        val hasWordChordTimes = times.keys().asSequence().any { it.startsWith("c_") }
+        if ((times.length() == 0 || (hasPositionedChords && (!hasWordChordTimes || needsChordResync))) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {'''
+if old_flags in s:
+    s=s.replace(old_flags,new_flags,1)
+elif "val needsChordResync = hasOffsetChordAnchors" not in s:
+    raise SystemExit("FEHLER: Chord-Sync-Versionierung nicht gefunden.")
+
+old_clear = '''                        if (hasPositionedChords && !hasWordChordTimes) {
+                            times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
+                        }'''
+new_clear = '''                        if (hasPositionedChords && (!hasWordChordTimes || needsChordResync)) {
+                            if(!hasWordChordTimes) times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
+                            times.keys().asSequence().filter { it.startsWith("c_") }.toList().forEach { times.remove(it) }
+                        }'''
+if old_clear in s:
+    s=s.replace(old_clear,new_clear,1)
+elif "if (hasPositionedChords && (!hasWordChordTimes || needsChordResync))" not in s:
+    raise SystemExit("FEHLER: Alte Akkord-Zeitmarken werden nicht ersetzt.")
+
+old_save = '''                        prefs.edit().putString(timeKey, times.toString()).apply()
+                        status?.text = "Automatisch synchronisiert: "'''
+new_save = '''                        prefs.edit().putString(timeKey, times.toString())
+                            .putInt(chordAnchorVersionKey, if(hasOffsetChordAnchors) 3 else prefs.getInt(chordAnchorVersionKey,0))
+                            .apply()
+                        status?.text = "Automatisch synchronisiert: "'''
+if old_save in s:
+    s=s.replace(old_save,new_save,1)
+elif "putInt(chordAnchorVersionKey" not in s:
+    raise SystemExit("FEHLER: Chord-Anker-Version wird nach Sync nicht gespeichert.")
+
 # Validate both new offset format and backwards compatibility for already imported fraction rows.
 checks = [
     "private fun renderSongbookLines(",
