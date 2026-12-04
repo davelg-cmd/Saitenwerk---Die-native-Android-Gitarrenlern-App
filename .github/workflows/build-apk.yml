@@ -994,10 +994,13 @@ jobs:
               "val anchorsByLine=mapped.groupBy{it.second}",
               "val chordLabels=buildList",
               "((v.tag as? Number)?.toFloat()?:0f)",
+              "db.replacePdfSongs(uri.toString(),songs)",
           ]
           missing = [item for item in required if item not in source]
           if missing:
-              raise SystemExit("FEHLER: Sichtzeilen-Akkordlayout unvollständig: " + ", ".join(missing))
+              raise SystemExit("FEHLER: Sichtzeilen-Akkordlayout oder PDF-Austausch unvollständig: " + ", ".join(missing))
+          if "val savedCount=songs.count { db.upsert(it)>0L }" in source:
+              raise SystemExit("FEHLER: Veralteter Einzel-Upsert beim PDF-Reimport vorhanden.")
           if 'value+"@#"+bestOffset' not in importer:
               raise SystemExit("FEHLER: PDF-Importer speichert keine Wort-/Zeichenanker.")
           if "views[next] as? FrameLayout" in source:
