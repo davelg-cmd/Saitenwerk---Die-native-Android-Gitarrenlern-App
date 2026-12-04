@@ -308,6 +308,11 @@ checks = [
     "maxLines=1",
     "val chordLabels=buildList",
     "((v.tag as? Number)?.toFloat()?:0f)",
+    "val hasOffsetChordAnchors = lines.any { line ->",
+    "val needsChordResync = hasOffsetChordAnchors",
+    "val wordAnchors=Regex",
+    'rawPosition.startsWith("#")',
+    "putInt(chordAnchorVersionKey",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
