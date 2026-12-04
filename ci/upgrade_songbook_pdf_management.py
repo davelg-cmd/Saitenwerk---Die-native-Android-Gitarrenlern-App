@@ -223,7 +223,7 @@ parser='''object SongbookParser {
     fun parse(text: String, source: String): List<SongbookSong> {
         val normalized = text.replace("\\r\\n", "\\n").replace('\\r', '\\n').filter { it.code != 0 }.trim()
         if (normalized.isBlank()) return emptyList()
-        val pages = normalized.split(Regex("""\\[\\[SAITENWERK_SEITE_\d+]]""")).filter { it.isNotBlank() }
+        val pages = normalized.split(Regex("""\\[\\[SAITENWERK_SEITE_\\d+]]""")).filter { it.isNotBlank() }
         val blocks = mutableListOf<String>()
         pages.forEach { page ->
             val lines = page.lines()
