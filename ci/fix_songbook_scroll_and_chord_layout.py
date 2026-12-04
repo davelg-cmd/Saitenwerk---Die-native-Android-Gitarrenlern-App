@@ -140,7 +140,7 @@ new_render=r'''    private fun renderSongbookLines(lines:List<String>,chords:org
                 var maxLanes=1
                 placements.forEach{placement->
                     val lanes=laneEnds.getOrPut(placement.line){mutableListOf()}
-                    val desiredLeft=(placement.x-placement.width/2f).coerceIn(0f,(item.width-placement.width-dp(20)).coerceAtLeast(0).toFloat())
+                    val desiredLeft=(placement.x-placement.width/2f).coerceIn(0f,(item.width-placement.width-dp(20)).coerceAtLeast(0f))
                     var lane=lanes.indexOfFirst{desiredLeft>=it+dp(5)}
                     if(lane<0){lane=lanes.size;lanes.add(Float.NEGATIVE_INFINITY)}
                     lanes[lane]=desiredLeft+placement.width
