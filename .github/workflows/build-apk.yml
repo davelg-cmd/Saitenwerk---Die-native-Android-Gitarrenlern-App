@@ -960,6 +960,13 @@ jobs:
           set -euo pipefail
           python3 ci/fix_songbook_scroll_and_chord_layout.py
 
+      - name: Adaptiven PDF-Import und deutsche Akkorderkennung härten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/harden_songbook_adaptive_pdf_import.py
+
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
