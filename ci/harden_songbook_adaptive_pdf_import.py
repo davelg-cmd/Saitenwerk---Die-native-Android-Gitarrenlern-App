@@ -64,7 +64,7 @@ blocks = [
 ]
 for block in blocks:
     if block in s:
-        s = s.replace(block, "                // Unzugeordnete Akkordzeilen werden nicht als Phantom-Zeile angezeigt.\\n", 1)
+        s = s.replace(block, "                // Unzugeordnete Akkordzeilen werden nicht als Phantom-Zeile angezeigt.\n", 1)
 
 imp.write_text(s, encoding="utf-8")
 
