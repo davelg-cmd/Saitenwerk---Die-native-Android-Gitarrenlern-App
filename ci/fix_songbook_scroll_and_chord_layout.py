@@ -152,7 +152,7 @@ new_render=r'''    private fun renderSongbookLines(lines:List<String>,chords:org
                 assigned.forEach{(placement,lane,desiredLeft)->
                     val lineTop=textLayout.getLineTop(placement.line)
                     val chordLp=placement.view.layoutParams as FrameLayout.LayoutParams
-                    chordLp.leftMargin=dp(10)+desiredLeft.toInt()
+                    chordLp.leftMargin=desiredLeft.toInt()
                     chordLp.topMargin=(lyricLp.topMargin+lineTop-dp(30)-lane*dp(29)).coerceAtLeast(dp(2))
                     placement.view.layoutParams=chordLp
                 }
