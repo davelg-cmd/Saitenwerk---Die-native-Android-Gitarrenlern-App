@@ -239,14 +239,28 @@ checks = [
     "maxLines=1",
     "val chordLabels=buildList",
     "((v.tag as? Number)?.toFloat()?:0f)",
+    "db.replacePdfSongs(uri.toString(),songs)",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
     raise SystemExit("FEHLER: Visual-Line-Renderer unvollständig: " + ", ".join(missing))
 if "views[next] as? FrameLayout" in s:
     raise SystemExit("FEHLER: Veralteter Renderer-Zugriff auf Lyrics-Zeile vorhanden.")
+if "val savedCount=songs.count { db.upsert(it)>0L }" in s:
+    raise SystemExit("FEHLER: PDF-Import verwendet weiterhin Einzel-Upserts statt Austausch.")
 if "value+\"@#\"+bestOffset" not in p:
     raise SystemExit("FEHLER: PDF-Importer speichert keine Zeichenpositionen.")
+old_import = 'val savedCount=songs.count { db.upsert(it)>0L }'
+new_import = 'val savedCount=db.replacePdfSongs(uri.toString(),songs)'
+if old_import in s:
+    if s.count(old_import) != 1:
+        raise SystemExit("FEHLER: PDF-Speicherstelle ist nicht eindeutig.")
+    s = s.replace(old_import, new_import, 1)
+elif new_import not in s:
+    raise SystemExit("FEHLER: PDF-Import verwendet weder alten noch transaktionalen Song-Austausch.")
+if old_import in s:
+    raise SystemExit("FEHLER: Veraltetes Einzel-Upsert beim PDF-Import ist noch vorhanden.")
+
 ui.write_text(s, encoding="utf-8")
 (root / "SONGBOOK_VISUAL_LINE_CHORDS_V3.txt").write_text(
     "Songbook visual-line renderer V3: PDF chord positions are mapped to lyric word character offsets; "
