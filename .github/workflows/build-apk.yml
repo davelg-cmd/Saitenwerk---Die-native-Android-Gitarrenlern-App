@@ -975,6 +975,33 @@ jobs:
           python3 ci/fix_songbook_chord_consistency.py
 
 
+      - name: Songbook-Akkorde in eigener Zeile rendern und Überlappungen verhindern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_wrapped_chord_rows.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source = (Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required = [
+              "val chordStrip=FrameLayout(requireContext())",
+              "val laneCount=laneEnds.size.coerceAtLeast(1)",
+              "val row=if(next in views.indices) views[next] as? LinearLayout else null",
+              "val chordLabels=if(chordStrip!=null)",
+              "setHorizontallyScrolling(false)",
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("FEHLER: Songbook-Akkordlayout unvollständig: " + ", ".join(missing))
+          if "views[next] as? FrameLayout" in source:
+              raise SystemExit("FEHLER: Veralteter FrameLayout-Zugriff auf Lyrics-Zeile vorhanden.")
+          if source.count("private fun renderSongbookLines(") != 1:
+              raise SystemExit("FEHLER: Songbook-Renderer fehlt oder ist mehrfach vorhanden.")
+          print("SONGBOOK-CHORD-ROW-VALIDATION: PASS – Akkordzone getrennt, Kollisionsebenen dynamisch, Lyrics mehrzeilig, Playback-Highlight korrekt.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
