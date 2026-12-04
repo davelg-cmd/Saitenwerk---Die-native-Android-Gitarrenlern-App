@@ -265,7 +265,7 @@ old_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CH
         if ((times.length() == 0 || (hasPositionedChords && !hasWordChordTimes)) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {'''
 new_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
         val hasOffsetChordAnchors = lines.any { line ->
-            Regex("""^\\\\[\\\\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)?.contains("@#") == true
+            line.startsWith("[[CHORDS:") && line.substringAfter("[[CHORDS:").substringBefore("]]").contains("@#")
         }
         val chordAnchorVersionKey = "chord_anchor_version_" + song.id
         val needsChordResync = hasOffsetChordAnchors && prefs.getInt(chordAnchorVersionKey,0)<3
