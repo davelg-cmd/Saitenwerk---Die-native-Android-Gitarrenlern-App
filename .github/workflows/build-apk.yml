@@ -967,6 +967,13 @@ jobs:
           set -euo pipefail
           python3 ci/harden_songbook_adaptive_pdf_import.py
 
+      - name: Akkorderkennung zwischen PDF-Import und Songbook-Anzeige vereinheitlichen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_chord_consistency.py
+
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
