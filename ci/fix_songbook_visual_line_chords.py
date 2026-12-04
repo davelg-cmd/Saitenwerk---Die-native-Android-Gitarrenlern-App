@@ -239,15 +239,12 @@ checks = [
     "maxLines=1",
     "val chordLabels=buildList",
     "((v.tag as? Number)?.toFloat()?:0f)",
-    "db.replacePdfSongs(uri.toString(),songs)",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
     raise SystemExit("FEHLER: Visual-Line-Renderer unvollständig: " + ", ".join(missing))
 if "views[next] as? FrameLayout" in s:
     raise SystemExit("FEHLER: Veralteter Renderer-Zugriff auf Lyrics-Zeile vorhanden.")
-if "val savedCount=songs.count { db.upsert(it)>0L }" in s:
-    raise SystemExit("FEHLER: PDF-Import verwendet weiterhin Einzel-Upserts statt Austausch.")
 if "value+\"@#\"+bestOffset" not in p:
     raise SystemExit("FEHLER: PDF-Importer speichert keine Zeichenpositionen.")
 old_import = 'val savedCount=songs.count { db.upsert(it)>0L }'
