@@ -11,9 +11,7 @@ s = p.read_text(encoding="utf-8")
 # may put both statements on one line, or split them across multiple lines.
 if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
     import re
-    status_match = re.search(r"(?m)^\\s*status\\s*=\\s*label\\(", s)
-    if status_match is None:
-        status_match = re.search(r"(?m)^\\s*status\\s*=\\s*label\\(", s.replace("status=label(", "status = label("))
+    status_match = re.search(r"(?m)^\s*status\s*=\s*label\(", s)
     if status_match is None:
         raise SystemExit("FEHLER: Songbook-Status-TextView nicht gefunden.")
     add_view = s.find("root.addView(status", status_match.end())
@@ -44,7 +42,7 @@ if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
             }.start()
         }
 """
-    s = s[:insertion] + "\\n" + injection + s[insertion:]
+    s = s[:insertion] + "\n" + injection + s[insertion:]
 
 helper_anchor = '    private fun songbookPlayerHtml(id:String)= """\n'
 if helper_anchor not in s:
