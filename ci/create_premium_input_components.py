@@ -33,10 +33,8 @@ object SaitenwerkInputComponents {
                     text = getItem(position).orEmpty()
                     setTextColor(ContextCompat.getColor(context, R.color.sw_color_text_primary))
                     textSize = 14f
-                    typeface = Typeface.create(
-                        if (dropdown) "sans-serif" else "sans-serif-medium",
-                        Typeface.NORMAL
-                    )
+                    typeface = if (dropdown) SaitenwerkTypography.regular(context)
+                        else SaitenwerkTypography.medium(context)
                     gravity = Gravity.CENTER_VERTICAL
                     includeFontPadding = true
                     maxLines = 2
