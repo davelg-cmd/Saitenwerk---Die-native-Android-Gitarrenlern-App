@@ -84,9 +84,9 @@ home_block = '''        val youtube = button(if (youtubeConnected) {
                 AlertDialog.Builder(requireContext())
                     .setTitle("YouTube verbunden")
                     .setMessage(
-                        "Saitenwerk ist für dein YouTube-Konto autorisiert. " +
-                        "Die App nutzt die Berechtigung nur für YouTube-Funktionen im Songbook."
+                        "Das YouTube-Konto ist gespeichert. Das Zugriffstoken ist aus Sicherheitsgründen nur vorübergehend gültig und muss nach einem App-Neustart erneut angefordert werden."
                     )
+                    .setPositiveButton("Erneut autorisieren") { _, _ -> authorizeYoutube() }
                     .setNegativeButton("Verbindung lokal trennen") {
                         _, _ ->
                         youtubeAccessToken = null
