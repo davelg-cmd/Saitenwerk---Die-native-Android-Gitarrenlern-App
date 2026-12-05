@@ -7,9 +7,17 @@ root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
-anchor = '        status=label("Synchronisierung: ${times.length()} von ${lines.size} Zeilen markiert",13f,Color.LTGRAY);root.addView(status)\n'
-if anchor not in s:
-    raise SystemExit("FEHLER: Songbook-Synchronisierungsstatus nicht gefunden.")
+# Locate the final status view after all Songbook player rewrites. The wording
+# varies between player versions, so do not depend on one exact German label.
+if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
+    status_line = next((line for line in s.splitlines(keepends=True)
+                        if ("status = label(" in line or "status=label(" in line)
+                        and "Synchron" in line), None)
+    if status_line is None:
+        raise SystemExit("FEHLER: Songbook-Synchronisierungsstatus nicht gefunden.")
+    anchor = status_line + "        root.addView(status)\\n"
+    if anchor not in s:
+        raise SystemExit("FEHLER: Statusansicht kann nicht sicher erweitert werden.")
 if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
     injection = r"""
         if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {
