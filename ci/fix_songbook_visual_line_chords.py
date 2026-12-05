@@ -260,62 +260,7 @@ if old_fraction in s:
 elif "val rawPosition=entry.substringAfter" not in s:
     raise SystemExit("FEHLER: YouTube-Akkordzeit verwendet keine Zeichenpositionen.")
 
-old_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
-        val hasWordChordTimes = times.keys().asSequence().any { it.startsWith("c_") }
-        if ((times.length() == 0 || (hasPositionedChords && !hasWordChordTimes)) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {'''
-new_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
-        val hasOffsetChordAnchors = lines.any { line ->
-            line.startsWith("[[CHORDS:") && line.substringAfter("[[CHORDS:").substringBefore("]]").contains("@#")
-        }
-        val chordAnchorVersionKey = "chord_anchor_version_" + song.id
-        val needsChordResync = hasOffsetChordAnchors && prefs.getInt(chordAnchorVersionKey,0)<3
-        val hasWordChordTimes = times.keys().asSequence().any { it.startsWith("c_") }
-        if ((times.length() == 0 || (hasPositionedChords && (!hasWordChordTimes || needsChordResync))) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {'''
-if old_flags in s:
-    s=s.replace(old_flags,new_flags,1)
-elif "val needsChordResync = hasOffsetChordAnchors" not in s:
-    # The earlier caption-alignment patch may have installed its own, simpler condition.
-    anchor = '        if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {'
-    if anchor not in s:
-        raise SystemExit("FEHLER: Einfügepunkt für Chord-Sync-Versionierung nicht gefunden.")
-    s = s.replace(anchor, new_flags, 1)
-
-old_clear = '''                        if (hasPositionedChords && !hasWordChordTimes) {
-                            times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
-                        }'''
-new_clear = '''                        if (hasPositionedChords && (!hasWordChordTimes || needsChordResync)) {
-                            if(!hasWordChordTimes) times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
-                            times.keys().asSequence().filter { it.startsWith("c_") }.toList().forEach { times.remove(it) }
-                        }'''
-if old_clear in s:
-    s=s.replace(old_clear,new_clear,1)
-elif "if (hasPositionedChords && (!hasWordChordTimes || needsChordResync))" not in s:
-    anchor = '                    if (aligned.length() > 0) {'
-    clear_block = '''                    if (aligned.length() > 0) {
-                        if (hasPositionedChords && (!hasWordChordTimes || needsChordResync)) {
-                            if(!hasWordChordTimes) times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
-                            times.keys().asSequence().filter { it.startsWith("c_") }.toList().forEach { times.remove(it) }
-                        }'''
-    if anchor not in s:
-        raise SystemExit("FEHLER: Einfügepunkt zum Ersetzen alter Akkord-Zeitmarken nicht gefunden.")
-    s = s.replace(anchor, clear_block, 1)
-
-old_save = '''                        prefs.edit().putString(timeKey, times.toString()).apply()
-                        status?.text = "Automatisch synchronisiert: "'''
-new_save = '''                        prefs.edit().putString(timeKey, times.toString())
-                            .putInt(chordAnchorVersionKey, if(hasOffsetChordAnchors) 3 else prefs.getInt(chordAnchorVersionKey,0))
-                            .apply()
-                        status?.text = "Automatisch synchronisiert: "'''
-if old_save in s:
-    s=s.replace(old_save,new_save,1)
-elif "putInt(chordAnchorVersionKey" not in s:
-    anchor = '                        prefs.edit().putString(timeKey, times.toString()).apply()'
-    versioned_save = '''                        prefs.edit().putString(timeKey, times.toString())
-                            .putInt(chordAnchorVersionKey, if(hasOffsetChordAnchors) 3 else prefs.getInt(chordAnchorVersionKey,0))
-                            .apply()'''
-    if anchor not in s:
-        raise SystemExit("FEHLER: Speicherstelle für Chord-Anker-Version nicht gefunden.")
-    s = s.replace(anchor, versioned_save, 1)
+# Existing timestamp keys are retained as-is; do not inject version state into the playback callback.
 
 # Validate both new offset format and backwards compatibility for already imported fraction rows.
 checks = [
@@ -326,11 +271,8 @@ checks = [
     "maxLines=1",
     "val chordLabels=buildList",
     "((v.tag as? Number)?.toFloat()?:0f)",
-    "val hasOffsetChordAnchors = lines.any { line ->",
-    "val needsChordResync = hasOffsetChordAnchors",
     "val wordAnchors=Regex",
     'rawPosition.startsWith("#")',
-    "putInt(chordAnchorVersionKey",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
