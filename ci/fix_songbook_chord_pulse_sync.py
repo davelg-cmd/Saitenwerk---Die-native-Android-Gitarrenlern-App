@@ -159,12 +159,12 @@ newpos="""                item.post{
                 }"""
 s=s.replace(oldpos,newpos)
 oldprog="""        val progress=if(next>=0 && nextTime.isFinite() && nextTime>lineStart) ((seconds-lineStart)/(nextTime-lineStart)).coerceIn(0.0,0.999) else 0.0
-        var activeIndex=0
+        var activeIndex=-1
         if(chordLabels.isNotEmpty()){
             val sorted=chordLabels.mapIndexed{idx,v->idx to ((v.tag as? Float)?:0f)}.sortedBy{it.second}
             for((idx,x) in sorted){if(x<=progress.toFloat()+0.001f) activeIndex=idx}
         }"""
-newprog="""        var activeIndex=0
+newprog="""        var activeIndex=-1
         if(chordLabels.isNotEmpty() && next>=0){
             val ordered=chordLabels.mapIndexed{idx,v->idx to ((v.tag as? Float)?:0f)}.sortedBy{it.second}
             var latestChordTime=Double.NEGATIVE_INFINITY
