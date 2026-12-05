@@ -615,6 +615,7 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_auto_youtube_import.py
           python3 ci/upgrade_songbook_youtube_cache_quota.py
+          python3 ci/upgrade_songbook_compact_home_ui.py
 
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
