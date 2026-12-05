@@ -77,7 +77,6 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     ?.takeIf { it > lineStart } ?: (lineStart + 4.0)
                 val fraction = ((seconds-lineStart)/(nextStart-lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f,1f)
                 val chord = karaokeChords.lastOrNull { it.line==activeLine && it.position<=fraction }
-                    ?: karaokeChords.firstOrNull { it.line==activeLine }
                 currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name
             } else currentChord.text = "AKKORD JETZT: —"
             if (autoScroll && activeLine in rows.indices && activeLine != previousLine) {
