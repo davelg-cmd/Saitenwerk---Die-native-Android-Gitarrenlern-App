@@ -27,7 +27,7 @@ new = r'''    private fun buildHome() {
                 if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
             }
 
-        fun premiumText(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+        fun premiumText(value: String, size: Float, color: Int, bold: Boolean = false) =
             label(value, size, color).apply {
                 if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
                 includeFontPadding = true
@@ -290,7 +290,7 @@ new = r'''    private fun buildHome() {
 s = s[:start] + new + s[end:]
 path.write_text(s, encoding="utf-8")
 (root / "SONGBOOK_COMPACT_HOME_UI_V1.txt").write_text(
-    "SaitenWerk Songbook compact home UI V1\nCompact header/statistics and toolbar; maximized searchable song list; imported PDFs shown as compact removable rows inside Meine Songs.\n",
+    "SaitenWerk Songbook premium home UI V2\nPremium dark copper hero, statistic tiles, primary PDF import, YouTube status, searchable song library and removable PDF source rows.\n",
     encoding="utf-8"
 )
 print("SONGBOOK-COMPACT-HOME-UI: PASS")
