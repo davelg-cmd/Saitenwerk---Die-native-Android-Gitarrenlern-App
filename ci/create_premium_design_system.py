@@ -92,42 +92,42 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     <!-- Typografieskala für native Android-Views. -->
     <style name="TextAppearance.Saitenwerk.Display" parent="TextAppearance.Material3.DisplaySmall">
         <item name="android:textSize">36sp</item><item name="android:lineHeight">44sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Headline" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textSize">24sp</item><item name="android:lineHeight">32sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">20sp</item><item name="android:lineHeight">28sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Subtitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textSize">16sp</item><item name="android:lineHeight">24sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">0.01</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">0.01</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Body" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textSize">16sp</item><item name="android:lineHeight">24sp</item>
-        <item name="android:fontFamily">sans-serif</item><item name="android:letterSpacing">0.005</item>
+        <item name="android:fontFamily">@font/inter_regular</item><item name="android:letterSpacing">0.005</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.BodySmall" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">14sp</item><item name="android:lineHeight">20sp</item>
-        <item name="android:fontFamily">sans-serif</item><item name="android:letterSpacing">0.005</item>
+        <item name="android:fontFamily">@font/inter_regular</item><item name="android:letterSpacing">0.005</item>
         <item name="android:textColor">@color/sw_color_text_secondary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Label" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">14sp</item><item name="android:lineHeight">20sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">0.04</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">0.04</item>
         <item name="android:textColor">@color/sw_color_text_secondary</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Overline" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textSize">11sp</item><item name="android:lineHeight">16sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:letterSpacing">0.10</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:letterSpacing">0.10</item>
         <item name="android:textColor">@color/sw_color_text_muted</item>
     </style>
     <style name="TextAppearance.Saitenwerk.Instrument" parent="TextAppearance.Material3.DisplayMedium">
@@ -142,27 +142,27 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="SaitenwerkBottomNavLabel" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">12sp</item><item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0.01</item><item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item><item name="android:fontFamily">@font/inter_medium</item>
     </style>
     <style name="SaitenwerkBottomNavLabelActive" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">12sp</item><item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.01</item><item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item><item name="android:fontFamily">@font/inter_medium</item>
     </style>
     <style name="Widget.Saitenwerk.Dialog.ActionButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/sw_color_accent_bright</item><item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item><item name="android:minHeight">48dp</item>
+        <item name="android:fontFamily">@font/inter_medium</item><item name="android:minHeight">48dp</item>
         <item name="android:insetTop">0dp</item><item name="android:insetBottom">0dp</item>
     </style>
     <style name="ThemeOverlay.Saitenwerk.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/sw_color_surface</item><item name="colorOnSurface">@color/sw_color_text_primary</item>
-        <item name="colorPrimary">@color/sw_color_accent</item><item name="android:fontFamily">sans-serif</item>
-        <item name="fontFamily">sans-serif</item><item name="android:textColorPrimary">@color/sw_color_text_primary</item>
+        <item name="colorPrimary">@color/sw_color_accent</item><item name="android:fontFamily">@font/inter_regular</item>
+        <item name="fontFamily">@font/inter_regular</item><item name="android:textColorPrimary">@color/sw_color_text_primary</item>
         <item name="android:textColorSecondary">@color/sw_color_text_secondary</item>
     </style>
     <style name="Widget.Saitenwerk.PopupMenu" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/sw_popup_background</item>
         <item name="android:textColor">@color/sw_color_text_primary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
     </style>
 </resources>
 """
@@ -170,7 +170,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
 themes = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Saitenwerk" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:fontFamily">sans-serif</item><item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/inter_regular</item><item name="fontFamily">@font/inter_regular</item>
         <item name="android:textColorPrimary">@color/sw_color_text_primary</item>
         <item name="android:textColorSecondary">@color/sw_color_text_secondary</item>
         <item name="android:textColorHint">@color/sw_color_text_muted</item>
