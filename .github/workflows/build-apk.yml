@@ -99,6 +99,13 @@ jobs:
           echo "Verwendeter Projektstand: $LATEST_ARCHIVE"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Premium-Schriftfamilie Inter einbinden und Lizenz prüfen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/create_premium_fonts.py
+
       - name: Zentrales Premium-Designsystem erzeugen und validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
