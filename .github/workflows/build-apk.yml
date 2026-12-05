@@ -1026,7 +1026,7 @@ jobs:
           import os
           from pathlib import Path
           s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
-          required=["MEIN SONGBOOK","Deine Songs. Deine Musik.","MEINE SONGS","MEINE PDFs","PDF entfernen?","Song oder Künstler suchen","db.removePdf(pdf.uri)","setStroke(dp(1))","String.format(\"%02d\", index + 1)"]
+          required=["MEIN SONGBOOK","Deine Songs. Deine Musik.","MEINE SONGS","MEINE PDFs","PDF entfernen?","Song oder Künstler suchen","db.removePdf(pdf.uri)","setStroke(dp(1), stroke)","String.format(\"%02d\", index + 1)"]
           missing=[x for x in required if x not in s]
           if missing: raise SystemExit("Premium-Songbook-Oberfläche unvollständig: "+", ".join(missing))
           print("SONGBOOK PREMIUM HOME VALIDATION: PASS")
