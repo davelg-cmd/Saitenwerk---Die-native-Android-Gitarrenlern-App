@@ -219,10 +219,11 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 val resultTitle = normalizeYoutubeText(snippet.optString("title"))
                 val channel = normalizeYoutubeText(snippet.optString("channelTitle"))
                 val broadcastState=snippet.optString("liveBroadcastContent","none").lowercase(Locale.ROOT)
-                // Never auto-link live broadcasts, concerts or channels explicitly marked as live.
+                // Strictly reject live broadcasts and recordings of concerts/live performances.
+                // YouTube marks active broadcasts, but archived concert recordings need title/channel filtering too.
                 if(broadcastState=="live" || broadcastState=="upcoming") continue
-                if(Regex("""\b(live|konzert|concert|festival|livestream|stream)\b""").containsMatchIn(resultTitle)) continue
-                if(Regex("""\b(live|livestream)\b""").containsMatchIn(channel)) continue
+                val liveTerms = Regex("""\b(live|konzert|concert|festival|livestream|live[- ]?stream|stream|unplugged|on[- ]?stage|stage[- ]?performance|live[- ]?(version|performance|recording|session)|full[- ]?show|setlist|tour[- ]?film)\b""")
+                if(liveTerms.containsMatchIn(resultTitle) || liveTerms.containsMatchIn(channel)) continue
 
                 val titleScore = similarityScore(targetTitle, resultTitle)
                 val artistScore = if (targetArtist == "unbekannter kuenstler" || targetArtist == "unbekannter kunstler") {
