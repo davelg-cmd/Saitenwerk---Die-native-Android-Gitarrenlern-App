@@ -14,9 +14,12 @@ pattern = re.compile(
     re.DOTALL,
 )
 replacement = "    fun spinnerAdapter(values: List<String>): ArrayAdapter<String> =\n        SaitenwerkInputComponents.spinnerAdapter(this, values)"
-source, spinner_count = pattern.subn(replacement, source, count=1)
-if spinner_count != 1:
-    raise SystemExit("FEHLER: Spinner-Factory nicht eindeutig gefunden.")
+if replacement in source:
+    spinner_count = 0  # Bereits im Quellarchiv integriert.
+else:
+    source, spinner_count = pattern.subn(replacement, source, count=1)
+    if spinner_count != 1:
+        raise SystemExit("FEHLER: Spinner-Factory nicht eindeutig gefunden.")
 
 # 2) Das persönliche Lernziel nutzt die zentrale, mehrzeilige Eingabekomponente.
 goal_pattern = re.compile(r'        val goal = EditText\(a\)\.apply \{[^\n]*\}')
@@ -25,17 +28,23 @@ goal_replacement = (
     'a, "z. B. In vier Wochen drei Songs begleiten", singleLine = false'
     ').apply { setText(prefs.getString("learning_path_goal", "")); minLines = 2 }'
 )
-source, goal_count = goal_pattern.subn(goal_replacement, source, count=1)
-if goal_count != 1:
-    raise SystemExit("FEHLER: Lernziel-Eingabefeld nicht eindeutig gefunden.")
+if goal_replacement in source:
+    goal_count = 0  # Bereits im Quellarchiv integriert.
+else:
+    source, goal_count = goal_pattern.subn(goal_replacement, source, count=1)
+    if goal_count != 1:
+        raise SystemExit("FEHLER: Lernziel-Eingabefeld nicht eindeutig gefunden.")
 
 # 3) Bereits thematisierte Dialoge werden über einen gemeinsamen Builder erzeugt.
 dialog_old = "androidx.appcompat.app.AlertDialog.Builder(a, R.style.ThemeOverlay_Saitenwerk_Dialog)"
 dialog_new = "SaitenwerkInputComponents.dialogBuilder(a)"
 dialog_count = source.count(dialog_old)
-if dialog_count < 10:
-    raise SystemExit(f"FEHLER: Unerwartet wenige Dialog-Aufrufstellen gefunden: {dialog_count}")
-source = source.replace(dialog_old, dialog_new)
+if dialog_count >= 10:
+    source = source.replace(dialog_old, dialog_new)
+elif dialog_count == 0 and dialog_new in source:
+    pass  # Dialoge sind im Quellarchiv bereits zentral angebunden.
+else:
+    raise SystemExit(f"FEHLER: Unerwartete Dialog-Aufrufstellen: {dialog_count}")
 
 checks = [
     "SaitenwerkInputComponents.spinnerAdapter(this, values)",
