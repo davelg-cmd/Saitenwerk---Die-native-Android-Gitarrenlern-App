@@ -155,6 +155,13 @@ jobs:
           set -euo pipefail
           python3 ci/create_premium_control_components.py
 
+      - name: Tempo-Regler und Lern-Kontrollkästchen zentral anbinden
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/integrate_premium_control_components.py
+
       - name: APK-Download und Versionsprüfung korrigieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
