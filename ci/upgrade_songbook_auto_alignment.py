@@ -10,15 +10,14 @@ s = p.read_text(encoding="utf-8")
 # Locate the final status view after all Songbook player rewrites. The wording
 # varies between player versions, so do not depend on one exact German label.
 if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
-    status_line = next((line for line in s.splitlines(keepends=True)
-                        if ("status = label(" in line or "status=label(" in line)
-                        and "Synchron" in line), None)
-    if status_line is None:
+    status_start = s.find("        status = label(")
+    if status_start < 0:
+        status_start = s.find("        status=label(")
+    status_end = s.find("        root.addView(status)", status_start)
+    if status_start < 0 or status_end < 0:
         raise SystemExit("FEHLER: Songbook-Synchronisierungsstatus nicht gefunden.")
-    anchor = status_line + "        root.addView(status)\\n"
-    if anchor not in s:
-        raise SystemExit("FEHLER: Statusansicht kann nicht sicher erweitert werden.")
-if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
+    status_end += len("        root.addView(status)")
+    anchor = s[status_start:status_end] + "\\n"
     injection = r"""
         if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {
             status?.text = "Suche automatisch nach passenden YouTube-Untertiteln …"
