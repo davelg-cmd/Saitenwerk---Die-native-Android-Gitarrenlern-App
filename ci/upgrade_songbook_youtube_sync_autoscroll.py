@@ -40,6 +40,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         }
         var playPauseButton: TextView? = null
         var activeLine = -1
+        var videoDuration = 0.0
         var autoScroll = true
         var web: android.webkit.WebView? = null
         var status: TextView? = null
@@ -58,7 +59,10 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
             activeLine = songbookActiveLine
             if (autoScroll && activeLine in rows.indices) {
-                scroll.post { scroll.smoothScrollTo(0, (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)) }
+                scroll.post {
+                    val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)
+                    scroll.smoothScrollTo(0,target)
+                }
             }
         }
 
@@ -97,11 +101,21 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     @android.webkit.JavascriptInterface
                     fun onReady(duration: Double) {
                         activity?.runOnUiThread {
+                            if(duration.isFinite() && duration > 0.0) {
+                                val denominator=(lines.size-1).coerceAtLeast(1).toDouble()
+                                lines.indices.forEach { index ->
+                                    if(!times.has(index.toString())) {
+                                        times.put(index.toString(), duration * index.toDouble() / denominator)
+                                    }
+                                }
+                                prefs.edit().putString(timeKey,times.toString()).apply()
+                                videoDuration=duration
+                            }
                             status?.text =
                                 if (times.length() > 0)
-                                    "Video bereit · " + times.length() + " von " + lines.size + " Zeilen synchronisiert"
+                                    "Video bereit · Textlauf aktiv · " + times.length() + " Zeitmarken"
                                 else
-                                    "Video bereit · automatische Synchronisierung wird versucht"
+                                    "Video bereit · warte auf Wiedergabe"
                         }
                     }
 
