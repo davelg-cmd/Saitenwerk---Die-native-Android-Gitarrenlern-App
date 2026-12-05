@@ -28,7 +28,7 @@ new_ocr = '''                        val extractedChars=tokens.sumOf{it.text.len
                         val extractedMeaningfulChars=tokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
                         val badGlyphChars=tokens.sumOf { token -> token.text.count { ch ->
                             ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) ||
-                                (Character.getType(ch)==Character.PRIVATE_USE || Character.getType(ch)==Character.UNASSIGNED || Character.getType(ch)==Character.SURROGATE)
+                                (Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt())
                         } }
                         val meaningfulRatio=extractedMeaningfulChars.toFloat()/extractedChars.coerceAtLeast(1)
                         // A single hidden/control glyph in a PDF header must not force OCR of every page.
@@ -48,7 +48,7 @@ old_ocr_accept = 'if(ocrTokens.sumOf{it.text.length}>extractedChars) tokens=ocrT
 new_ocr_accept = '''val ocrMeaningfulChars=ocrTokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
                             val ocrBadGlyphChars=ocrTokens.sumOf { token -> token.text.count { ch ->
                                 ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) ||
-                                    (Character.getType(ch)==Character.PRIVATE_USE || Character.getType(ch)==Character.UNASSIGNED || Character.getType(ch)==Character.SURROGATE)
+                                    (Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt())
                             } }
                             // Accept OCR only when it produces more readable characters and does not
                             // replace a usable text layer with a shorter/less reliable recognition.
