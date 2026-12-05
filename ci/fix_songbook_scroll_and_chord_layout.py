@@ -204,10 +204,32 @@ elif "val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)" in s:
     if actual_apply not in s:
         raise SystemExit("Current YouTube callback anchor was detected but could not be replaced")
     s = s.replace(actual_apply, new_apply, 1)
+elif """        fun applyVideoTime(seconds: Double) {
+            updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
+            activeLine = songbookActiveLine
+            if (autoScroll && activeLine in rows.indices) {
+                scroll.post {
+                    val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)
+                    scroll.smoothScrollTo(0,target)
+                }
+            }
+        }
+""" in s:
+    s = s.replace("""        fun applyVideoTime(seconds: Double) {
+            updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
+            activeLine = songbookActiveLine
+            if (autoScroll && activeLine in rows.indices) {
+                scroll.post {
+                    val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)
+                    scroll.smoothScrollTo(0,target)
+                }
+            }
+        }
+""", new_apply, 1)
 elif "activeLine != previousLine" in s and "val targetLine = activeLine" in s:
     pass
 else:
-    raise SystemExit("Video-time callback block not found and guarded variant is absent")
+    raise SystemExit("Video-time callback block not found and no supported variant is present")
 s=s.replace("            if(next<views.size)scroll.smoothScrollTo(0,views[next].top)\n","",1)
 if "maxLanes*dp(29)" not in s or "activeLine != previousLine" not in s:
     raise SystemExit("Songbook renderer/autoscroll validation failed")
