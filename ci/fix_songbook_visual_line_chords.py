@@ -144,7 +144,7 @@ renderer = r'''    private fun renderSongbookLines(lines:List<String>,chords:org
                             includeFontPadding=true
                             setPadding(dp(5),dp(2),dp(5),dp(2))
                             minWidth=dp(30)
-                            tag=anchor.third
+                            tag=((lineNumber.toFloat() + (anchor.third / availableWidth.toFloat()).coerceIn(0f,1f)) / layout.lineCount.coerceAtLeast(1))
                             background=android.graphics.drawable.GradientDrawable().apply{
                                 setColor(Color.rgb(38,31,26))
                                 cornerRadius=dp(6).toFloat()
