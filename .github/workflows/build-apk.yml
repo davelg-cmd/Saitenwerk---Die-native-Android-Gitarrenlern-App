@@ -768,16 +768,6 @@ jobs:
               raise SystemExit("Der Songplayer enthält eine nicht freigegebene WebView. Für den synchronisierten YouTube-Player ist die WebView über den geprüften SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1-Marker erlaubt.")
           print("SONGBOOK V2 VALIDATION: PASS")
           PY
-          python3 ci/upgrade_songbook_compact_home_ui.py
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
-          required=["MEIN SONGBOOK","MEINE SONGS","MEINE PDFs","PDF entfernen?","Song oder Künstler suchen","db.removePdf(pdf.uri)"]
-          missing=[x for x in required if x not in s]
-          if missing: raise SystemExit("Kompakte Songbook-Oberfläche unvollständig: "+", ".join(missing))
-          print("SONGBOOK COMPACT HOME VALIDATION: PASS")
-          PY
 
       - name: Stimmgerät-Design und Bedienung optimieren
         env:
@@ -1024,6 +1014,22 @@ jobs:
           if source.count("private fun renderSongbookLines(") != 1:
               raise SystemExit("FEHLER: Songbook-Renderer fehlt oder ist mehrfach vorhanden.")
           print("SONGBOOK-VISUAL-LINE-VALIDATION: PASS – Akkorde folgen echten Android-Zeilenumbrüchen, jede sichtbare Textzeile besitzt eine eigene Akkordzone, Überlappungsschutz und Playback-Highlight geprüft.")
+          PY
+
+      - name: Kompakte Songbook-Startseite nach allen Songbook-Umbauten anwenden
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_songbook_compact_home_ui.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=["MEIN SONGBOOK","MEINE SONGS","MEINE PDFs","PDF entfernen?","Song oder Künstler suchen","db.removePdf(pdf.uri)"]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("Kompakte Songbook-Oberfläche unvollständig: "+", ".join(missing))
+          print("SONGBOOK COMPACT HOME VALIDATION: PASS")
           PY
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
