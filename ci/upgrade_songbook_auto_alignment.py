@@ -10,7 +10,7 @@ s = p.read_text(encoding="utf-8")
 anchor = '        status=label("Synchronisierung: ${times.length()} von ${lines.size} Zeilen markiert",13f,Color.LTGRAY);root.addView(status)\n'
 if anchor not in s:
     raise SystemExit("FEHLER: Songbook-Synchronisierungsstatus nicht gefunden.")
-if "autoAlignLyricsFromYoutube" not in s:
+if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
     injection = r"""
         if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {
             status?.text = "Suche automatisch nach passenden YouTube-Untertiteln …"
@@ -47,27 +47,38 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
 
         data class Track(val url:String,val language:String,val auto:Boolean)
         fun fetchTracks():List<Track>{
-            val body = "{\"context\":{\"client\":{\"clientName\":\"ANDROID\",\"clientVersion\":\"20.10.38\",\"hl\":\"de\",\"gl\":\"DE\"}},\"videoId\":\""+videoId.replace("\\","\\\\").replace("\"","\\\"")+"\"}"
-            val connection=(java.net.URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection() as java.net.HttpURLConnection).apply{
-                requestMethod="POST";doOutput=true;connectTimeout=8000;readTimeout=10000
-                setRequestProperty("Content-Type","application/json")
-                setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 17) SaitenWerk/3.1")
-                setRequestProperty("Accept","application/json")
-                outputStream.use{it.write(body.toByteArray(Charsets.UTF_8))}
-            }
-            return try{
-                if(connection.responseCode !in 200..299) return emptyList()
-                val json=org.json.JSONObject(connection.inputStream.bufferedReader().use{it.readText()})
-                val tracks=json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks") ?: return emptyList()
-                buildList{
-                    for(i in 0 until tracks.length()){
-                        val t=tracks.optJSONObject(i)?:continue
-                        val url=t.optString("baseUrl","")
-                        val lang=t.optString("languageCode","")
-                        if(url.isNotBlank()) add(Track(url,lang,t.optString("kind","")=="asr"))
+            val clients=listOf(
+                "ANDROID" to "20.10.38",
+                "WEB" to "2.20261204.01.00",
+                "WEB_EMBEDDED" to "1.20261204.00.00"
+            )
+            for((clientName,clientVersion) in clients){
+                var connection:java.net.HttpURLConnection?=null
+                val body = "{\"context\":{\"client\":{\"clientName\":\"$clientName\",\"clientVersion\":\"$clientVersion\",\"hl\":\"de\",\"gl\":\"DE\"}},\"videoId\":\""+videoId.replace("\\","\\\\").replace("\"","\\\"")+"\"}"
+                val tracks=try{
+                    connection=(java.net.URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection() as java.net.HttpURLConnection).apply{
+                        requestMethod="POST";doOutput=true;connectTimeout=9000;readTimeout=11000
+                        setRequestProperty("Content-Type","application/json")
+                        setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")
+                        setRequestProperty("Accept","application/json")
+                        outputStream.use{it.write(body.toByteArray(Charsets.UTF_8))}
                     }
-                }
-            }catch(_:Throwable){emptyList()}finally{connection.disconnect()}
+                    if(connection.responseCode !in 200..299) emptyList() else {
+                        val json=org.json.JSONObject(connection.inputStream.bufferedReader().use{it.readText()})
+                        val array=json.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")?.optJSONArray("captionTracks")
+                        if(array==null) emptyList() else buildList {
+                            for(i in 0 until array.length()){
+                                val track=array.optJSONObject(i)?:continue
+                                val url=track.optString("baseUrl","")
+                                val language=track.optString("languageCode","")
+                                if(url.isNotBlank()) add(Track(url,language,track.optString("kind","")=="asr"))
+                            }
+                        }
+                    }
+                }catch(_:Throwable){emptyList()}finally{connection?.disconnect()}
+                if(tracks.isNotEmpty()) return tracks
+            }
+            return emptyList()
         }
 
         fun fetchEvents(track:Track):List<Pair<Double,String>>{
@@ -102,7 +113,8 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
             if(events.isEmpty()) continue
             var cursor=0
             for(lineIndex in lines.indices){
-                val target=words(lines[lineIndex])
+                val cleanLine=lines[lineIndex].replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""),"")
+                val target=words(cleanLine)
                 if(target.size<2) continue
                 var bestScore=0.0;var bestStart=-1.0;var bestEnd=cursor
                 for(start in cursor until events.size){
