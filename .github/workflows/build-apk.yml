@@ -615,7 +615,6 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_auto_youtube_import.py
           python3 ci/upgrade_songbook_youtube_cache_quota.py
-          python3 ci/upgrade_songbook_compact_home_ui.py
 
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
@@ -769,6 +768,16 @@ jobs:
           if "WebView(requireContext())" in s[s.find("private fun showSong"):s.find("private fun transposeChord")] and "SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1" not in s:
               raise SystemExit("Der Songplayer enthält eine nicht freigegebene WebView. Für den synchronisierten YouTube-Player ist die WebView über den geprüften SAITENWERK_YOUTUBE_SYNC_AUTOSCROLL_V1-Marker erlaubt.")
           print("SONGBOOK V2 VALIDATION: PASS")
+          PY
+          python3 ci/upgrade_songbook_compact_home_ui.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=["MEIN SONGBOOK","MEINE SONGS","MEINE PDFs","PDF entfernen?","Song oder Künstler suchen","db.removePdf(pdf.uri)"]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("Kompakte Songbook-Oberfläche unvollständig: "+", ".join(missing))
+          print("SONGBOOK COMPACT HOME VALIDATION: PASS")
           PY
 
       - name: Stimmgerät-Design und Bedienung optimieren
