@@ -62,6 +62,7 @@ object SaitenwerkUiComponents {
             else R.drawable.sw_button_secondary_background
         )
         contentDescription = label
+        tag = if (primary) "saitenwerk-component-primary" else "saitenwerk-component"
         if (onClick != null) setOnClickListener { onClick() }
     }
 
