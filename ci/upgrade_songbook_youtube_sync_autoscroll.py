@@ -25,10 +25,21 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         val chordMap = org.json.JSONObject().apply {
             lines.forEachIndexed { index, line ->
                 val match = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)
-                val chord = match?.groupValues?.getOrNull(1)?.split(",")?.firstOrNull()?.substringBefore("@").orEmpty()
-                if (chord.isNotBlank()) put(index.toString(), chord)
+                val chordNames = match?.groupValues?.getOrNull(1)?.split(",")
+                    ?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
+                if (chordNames.isNotEmpty()) put(index.toString(), chordNames.joinToString(" · "))
             }
         }
+        data class KaraokeChord(val line:Int,val position:Float,val name:String)
+        val karaokeChords = lines.mapIndexedNotNull { index, line ->
+            val payload = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1) ?: return@mapIndexedNotNull null
+            payload.split(",").mapNotNull { entry ->
+                val parts=entry.split("@",limit=2)
+                val name=parts.firstOrNull()?.trim().orEmpty()
+                val position=parts.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f,1f) ?: 0f
+                if(name.isBlank()) null else KaraokeChord(index,position,name)
+            }
+        }.flatten().sortedWith(compareBy<KaraokeChord>{it.line}.thenBy{it.position})
         val chordDiagram = SongbookChordDiagram(requireContext())
         val currentChord: TextView = label("AKKORD JETZT: —", 16f, Color.rgb(255, 205, 135)).apply {
             gravity = android.view.Gravity.CENTER
@@ -56,12 +67,26 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
         val scroll = ScrollView(requireContext())
 
         fun applyVideoTime(seconds: Double) {
+            val previousLine = activeLine
             updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
             activeLine = songbookActiveLine
-            if (autoScroll && activeLine in rows.indices) {
+            if (activeLine in lines.indices) {
+                val lineStart = times.optDouble(activeLine.toString(), seconds)
+                val nextStart = (activeLine + 1 until lines.size)
+                    .firstNotNullOfOrNull { idx -> if(times.has(idx.toString())) times.optDouble(idx.toString()) else null }
+                    ?.takeIf { it > lineStart } ?: (lineStart + 4.0)
+                val fraction = ((seconds-lineStart)/(nextStart-lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f,1f)
+                val chord = karaokeChords.lastOrNull { it.line==activeLine && it.position<=fraction }
+                    ?: karaokeChords.firstOrNull { it.line==activeLine }
+                currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name
+            } else currentChord.text = "AKKORD JETZT: —"
+            if (autoScroll && activeLine in rows.indices && activeLine != previousLine) {
+                val targetLine = activeLine
                 scroll.post {
-                    val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)
-                    scroll.smoothScrollTo(0,target)
+                    if (autoScroll && targetLine == songbookActiveLine && targetLine in rows.indices) {
+                        val target=(rows[targetLine].top-scroll.height/3).coerceAtLeast(0)
+                        scroll.smoothScrollTo(0,target)
+                    }
                 }
             }
         }
@@ -101,16 +126,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     @android.webkit.JavascriptInterface
                     fun onReady(duration: Double) {
                         activity?.runOnUiThread {
-                            if(duration.isFinite() && duration > 0.0) {
-                                val denominator=(lines.size-1).coerceAtLeast(1).toDouble()
-                                lines.indices.forEach { index ->
-                                    if(!times.has(index.toString())) {
-                                        times.put(index.toString(), duration * index.toDouble() / denominator)
-                                    }
-                                }
-                                prefs.edit().putString(timeKey,times.toString()).apply()
-                                videoDuration=duration
-                            }
+                            if(duration.isFinite() && duration > 0.0) videoDuration=duration
                             status?.text =
                                 if (times.length() > 0)
                                     "Video bereit · Textlauf aktiv · " + times.length() + " Zeitmarken"
@@ -209,7 +225,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             )
         }
 
-        if (times.length() == 0 && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {
+        if (times.length() < lines.size && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {
             Thread {
                 val aligned = runCatching {
                     autoAlignLyricsFromYoutube(song.youtubeId!!, lines)
@@ -220,7 +236,7 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                         val keys = aligned.keys()
                         while (keys.hasNext()) {
                             val key = keys.next()
-                            times.put(key, aligned.optDouble(key))
+                            if (!times.has(key)) times.put(key, aligned.optDouble(key))
                         }
                         prefs.edit().putString(timeKey, times.toString()).apply()
                         status?.text = "Automatisch synchronisiert: " + times.length() + " von " + lines.size + " Zeilen"
