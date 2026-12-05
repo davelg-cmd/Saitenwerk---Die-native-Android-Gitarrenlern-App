@@ -71,7 +71,13 @@ new_release = """    private fun releaseRecorder() {
     }"""
 if old_release in source:
     source = source.replace(old_release, new_release, 1)
-elif new_release not in source:
+elif not all(item in source for item in (
+    "private fun releaseRecorder()",
+    "audioWorker.join(350L)",
+    "audioWorker?.isAlive == true",
+    "audio?.release()",
+    "private fun stopTuner()",
+)):
     raise SystemExit("FEHLER: Recorder-Freigabe nicht eindeutig gefunden.")
 
 required = [
