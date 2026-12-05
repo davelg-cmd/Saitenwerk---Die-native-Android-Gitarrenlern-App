@@ -192,20 +192,24 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                         youtubeConnected = false
                         Toast.makeText(requireContext(), "YouTube-Berechtigung ist abgelaufen. Bitte YouTube erneut verbinden.", Toast.LENGTH_LONG).show()
                     }
+                    apiStopped && apiMessage.contains("HTTP 429", true) -> {
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("YouTube-Suche vorübergehend begrenzt")
+                            .setMessage("$linked Songs wurden bereits verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nYouTube meldet: $apiMessage\n\nBitte warte einige Minuten und setze die Verknüpfung danach fort. Bereits verknüpfte Songs werden nicht erneut gesucht.")
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
                     apiStopped -> {
-                        Toast.makeText(requireContext(), "$linked Songs verknüpft. YouTube hat die Suche gestoppt: $apiMessage. $remaining Songs bleiben offen.", Toast.LENGTH_LONG).show()
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("YouTube-Suche gestoppt")
+                            .setMessage("$linked Songs wurden verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nFehler: $apiMessage")
+                            .setPositiveButton("OK", null)
+                            .show()
                     }
                     quotaStopped -> {
                         AlertDialog.Builder(requireContext())
                             .setTitle("YouTube-Suchkontingent erreicht")
                             .setMessage("$linked Songs wurden verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nYouTube meldet: $apiMessage\n\nBei einem Tageskontingent kann die Suche erst nach der Kontingenterneuerung fortgesetzt werden. Öffne dann das Songbook und tippe auf „YouTube-Verknüpfung fortsetzen“.")
-                            .setPositiveButton("OK", null)
-                            .show()
-                    }
-                    apiStopped && apiMessage.contains("HTTP 429", true) -> {
-                        AlertDialog.Builder(requireContext())
-                            .setTitle("YouTube bremst die Suche (HTTP 429)")
-                            .setMessage("$linked Songs wurden bereits verknüpft. $remaining Songs bleiben gespeichert und werden nicht erneut importiert.\n\nYouTube hat weitere Suchanfragen vorübergehend begrenzt. Warte bitte einige Minuten und starte die Verknüpfung anschließend über „YouTube-Verknüpfung fortsetzen“ erneut.\n\nDetails: $apiMessage")
                             .setPositiveButton("OK", null)
                             .show()
                     }
@@ -287,21 +291,32 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 if(liveTerms.containsMatchIn(resultTitle) || liveTerms.containsMatchIn(channel)) continue
 
                 val titleScore = similarityScore(targetTitle, resultTitle)
-                val artistScore = if (targetArtist == "unbekannter kuenstler" || targetArtist == "unbekannter kunstler") {
-                    0
-                } else {
+                val unknownArtist = targetArtist == "unbekannter kuenstler" || targetArtist == "unbekannter kunstler"
+                val artistScore = if (unknownArtist) 0 else
                     maxOf(similarityScore(targetArtist, channel), similarityScore(targetArtist, resultTitle))
+                val officialTitle = resultTitle.contains("official music video") ||
+                    resultTitle.contains("official video") || resultTitle.contains("official audio")
+                val officialChannel = channel.contains("vevo") || channel.endsWith("topic") ||
+                    (!unknownArtist && artistScore >= 82)
+                // Never auto-link a merely plausible search hit. Prefer a verified-style
+                // official title/channel and require a strong title + artist match.
+                if (titleScore < 62) continue
+                if (unknownArtist) {
+                    if (!officialTitle || titleScore < 82) continue
+                } else {
+                    if (artistScore < 65 || (!officialTitle && !officialChannel)) continue
                 }
+
                 val bonus = when {
-                    resultTitle.contains("official music video") -> 22
-                    resultTitle.contains("official video") -> 20
-                    resultTitle.contains("official") && channel.contains("vevo") -> 18
-                    channel.contains("vevo") || channel.endsWith("topic") -> 14
-                    resultTitle.contains("official audio") -> 8
-                    resultTitle.contains("lyrics") -> 1
-                    resultTitle.contains("cover") -> -12
-                    resultTitle.contains("karaoke") -> -20
-                    resultTitle.contains("tutorial") -> -20
+                    resultTitle.contains("official music video") -> 30
+                    resultTitle.contains("official video") -> 26
+                    resultTitle.contains("official") && channel.contains("vevo") -> 24
+                    channel.contains("vevo") || channel.endsWith("topic") -> 20
+                    resultTitle.contains("official audio") -> 12
+                    resultTitle.contains("lyrics") -> 0
+                    resultTitle.contains("cover") -> -30
+                    resultTitle.contains("karaoke") -> -40
+                    resultTitle.contains("tutorial") -> -40
                     else -> 0
                 }
                 val score = titleScore * 2 + artistScore + bonus
