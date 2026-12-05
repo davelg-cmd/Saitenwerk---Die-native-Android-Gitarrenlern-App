@@ -221,8 +221,8 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 val broadcastState=snippet.optString("liveBroadcastContent","none").lowercase(Locale.ROOT)
                 // Never auto-link live broadcasts, concerts or channels explicitly marked as live.
                 if(broadcastState=="live" || broadcastState=="upcoming") continue
-                if(Regex("""\\b(live|konzert|concert|festival|livestream|stream)\\b""").containsMatchIn(resultTitle)) continue
-                if(Regex("""\\b(live|livestream)\\b""").containsMatchIn(channel)) continue
+                if(Regex("""\b(live|konzert|concert|festival|livestream|stream)\b""").containsMatchIn(resultTitle)) continue
+                if(Regex("""\b(live|livestream)\b""").containsMatchIn(channel)) continue
 
                 val titleScore = similarityScore(targetTitle, resultTitle)
                 val artistScore = if (targetArtist == "unbekannter kuenstler" || targetArtist == "unbekannter kunstler") {
