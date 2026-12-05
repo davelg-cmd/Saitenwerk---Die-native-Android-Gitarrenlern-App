@@ -1482,6 +1482,13 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_minimum_touch_targets.py
 
+      - name: Stimmgerät-Fehlerbehandlung und Display-Wachfunktion absichern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/harden_tuner_ui_recovery.py
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
