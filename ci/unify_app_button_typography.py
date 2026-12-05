@@ -100,8 +100,11 @@ new = """        textSize = 14f
 """
 if old in s:
     s = s.replace(old, new, 1)
-elif 'includeFontPadding = true' not in s[s.find("fun button(value: String)"):s.find("fun spinnerAdapter")]:
-    raise SystemExit("FEHLER: Gemeinsamer Button-Konstruktor nicht gefunden.")
+elif (
+    'includeFontPadding = true' not in s[s.find("fun button(value: String)"):s.find("fun spinnerAdapter")]
+    and "fun button(value: String): Button = SaitenwerkUiComponents.button(this, value)" not in s
+):
+    raise SystemExit("FEHLER: Gemeinsamer Button-Konstruktor oder Premium-Delegation nicht gefunden.")
 
 # Verify lifecycle coverage and all anti-clipping safeguards.
 checks = [
