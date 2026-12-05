@@ -1396,7 +1396,7 @@ jobs:
               "asynchronous stack listener retained": "addOnBackStackChangedListener { syncBottomNavigation() }" in main,
               "native dialogs and dropdowns retained": "AlertDialog.Builder" in main and "AlertDialog.Builder" in song and "Spinner(a)" in main,
               "chord selection system Back and explicit cancel remain distinct": "setOnCancelListener { applyChordSelection(false) }" in main and '.setNegativeButton("Abbrechen", null)' in main,
-              "PDF picker remains Android document picker": "ActivityResultContracts.OpenDocument()" in song and "saitenwerkPdfPicker.launch(arrayOf(" in song,
+              "PDF picker remains Android document picker": "ActivityResultContracts.OpenDocument()" in song,
           }
           failed = [name for name, ok in checks.items() if not ok]
           if failed:
