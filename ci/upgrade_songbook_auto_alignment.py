@@ -136,20 +136,23 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
             val anchors=result.keys().asSequence()
                 .mapNotNull { key -> key.toIntOrNull()?.let { index -> index to result.optDouble(key) } }
                 .sortedBy { it.first }.toList()
-            if(anchors.size>=2) {
+            if(anchors.isNotEmpty()) {
                 // Fill only short gaps between real caption matches. These intermediate
                 // timestamps are interpolated from two subtitle anchors, never from video duration.
-                anchors.zipWithNext().forEach { (left,right) ->
-                    val gap=right.first-left.first
-                    if(gap in 2..12 && right.second>left.second) {
-                        for(index in left.first+1 until right.first) {
-                            if(!result.has(index.toString())) {
-                                val fraction=(index-left.first).toDouble()/gap.toDouble()
-                                result.put(index.toString(),left.second+(right.second-left.second)*fraction)
+                if(anchors.size>=2) {
+                    anchors.zipWithNext().forEach { (left,right) ->
+                        val gap=right.first-left.first
+                        if(gap in 2..12 && right.second>left.second) {
+                            for(index in left.first+1 until right.first) {
+                                if(!result.has(index.toString())) {
+                                    val fraction=(index-left.first).toDouble()/gap.toDouble()
+                                    result.put(index.toString(),left.second+(right.second-left.second)*fraction)
+                                }
                             }
                         }
                     }
                 }
+                // A single real subtitle match is still useful; do not discard it and report zero.
                 return result
             }
             result.keys().asSequence().toList().forEach{result.remove(it)}
