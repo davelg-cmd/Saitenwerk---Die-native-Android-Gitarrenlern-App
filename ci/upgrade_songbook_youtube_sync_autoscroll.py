@@ -36,7 +36,12 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             payload.split(",").mapNotNull { entry ->
                 val parts=entry.split("@",limit=2)
                 val name=parts.firstOrNull()?.trim().orEmpty()
-                val position=parts.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f,1f) ?: 0f
+                val rawPosition=parts.getOrNull(1).orEmpty()
+                val lyricText=line.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""),"")
+                val position=if(rawPosition.startsWith("#")) {
+                    val offset=rawPosition.drop(1).toFloatOrNull()?.takeIf{it.isFinite()} ?: 0f
+                    (offset/lyricText.length.coerceAtLeast(1)).coerceIn(0f,1f)
+                } else rawPosition.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f,1f) ?: 0f
                 if(name.isBlank()) null else KaraokeChord(index,position,name)
             }
         }.flatten().sortedWith(compareBy<KaraokeChord>{it.line}.thenBy{it.position})
@@ -76,20 +81,37 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     .firstNotNullOfOrNull { idx -> if(times.has(idx.toString())) times.optDouble(idx.toString()) else null }
                     ?.takeIf { it > lineStart } ?: (lineStart + 4.0)
                 val fraction = ((seconds-lineStart)/(nextStart-lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f,1f)
-                val lyricView = (rows.getOrNull(activeLine) as? FrameLayout)?.getChildAt(0) as? TextView
-                if (lyricView != null) {
+                fun lyricViewsFor(row: View?): List<TextView> {
+                    val result = mutableListOf<TextView>()
+                    when (row) {
+                        is LinearLayout -> {
+                            for (i in 0 until row.childCount) {
+                                val visualLine = row.getChildAt(i) as? LinearLayout ?: continue
+                                (visualLine.getChildAt(1) as? TextView)?.let { result += it }
+                            }
+                        }
+                        is FrameLayout -> (row.getChildAt(0) as? TextView)?.let { result += it }
+                    }
+                    return result
+                }
+                val lyricViews = lyricViewsFor(rows.getOrNull(activeLine))
+                var remainingPlayedChars = (lyricViews.sumOf { it.text.length } * fraction).toInt()
+                lyricViews.forEach { lyricView ->
                     val plainText = lyricView.text.toString()
-                    val playedChars = (plainText.length * fraction).toInt().coerceIn(0, plainText.length)
+                    val playedChars = remainingPlayedChars.coerceIn(0, plainText.length)
                     val karaokeText = android.text.SpannableString(plainText)
                     if (playedChars > 0) karaokeText.setSpan(
                         android.text.style.ForegroundColorSpan(Color.rgb(255, 190, 112)),
                         0, playedChars, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                     )
                     lyricView.text = karaokeText
+                    remainingPlayedChars = (remainingPlayedChars - plainText.length).coerceAtLeast(0)
                 }
                 if (previousLine != activeLine && previousLine in rows.indices) {
-                    val previousLyric = (rows[previousLine] as? FrameLayout)?.getChildAt(0) as? TextView
-                    previousLyric?.let { it.text = it.text.toString(); it.setTextColor(Color.WHITE) }
+                    lyricViewsFor(rows[previousLine]).forEach {
+                        it.text = it.text.toString()
+                        it.setTextColor(Color.WHITE)
+                    }
                 }
                 val chord = karaokeChords.lastOrNull { it.line==activeLine && it.position<=fraction }
                 currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name
