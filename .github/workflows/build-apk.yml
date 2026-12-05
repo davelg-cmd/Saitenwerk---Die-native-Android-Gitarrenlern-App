@@ -1475,6 +1475,13 @@ jobs:
           print("PDF-PICKER / DIALOGE / DROPDOWNS: PASS – native Android-Auswahl und bestehende Overlay-Behandlung bleiben erhalten.")
           PY
 
+      - name: Interaktive Touch-Ziele auf mindestens 48 dp vereinheitlichen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/upgrade_minimum_touch_targets.py
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
