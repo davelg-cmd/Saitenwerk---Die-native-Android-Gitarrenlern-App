@@ -106,6 +106,13 @@ jobs:
           set -euo pipefail
           python3 ci/create_premium_design_system.py
 
+      - name: Premium-Oberflächen und Bedienelemente erzeugen und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/create_premium_material_drawables.py
+
       - name: APK-Download und Versionsprüfung korrigieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
