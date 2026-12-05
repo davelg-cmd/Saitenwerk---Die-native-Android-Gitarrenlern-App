@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
-"""Bindet die zentralen Premium-Stile an Tempo-Regler und Lern-Checkboxen an."""
+"""Bindet zentrale Premium-Stile idempotent an die vorhandenen Lern-Steuerungen an."""
 from pathlib import Path
 import os
+import re
 
 main = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 source = main.read_text(encoding="utf-8")
 
-seek_old = "val slider = SeekBar(a).apply { max = 110; progress = rhythmBpm - 50 }"
-seek_new = seek_old + ".also { SaitenwerkControlComponents.styleSeekBar(a, it) }"
-seek_old_bpm = "val slider = SeekBar(a).apply { max = 110; progress = bpm - 50 }"
-seek_new_bpm = seek_old_bpm + ".also { SaitenwerkControlComponents.styleSeekBar(a, it) }"
+def bind_seekbar(progress_expr: str) -> None:
+    global source
+    # Akzeptiert kompakte und mehrzeilige Kotlin-Initialisierungen.
+    pattern = re.compile(
+        r'(val\s+slider\s*=\s*SeekBar\(a\)\.apply\s*\{\s*max\s*=\s*110\s*;\s*progress\s*=\s*'
+        + re.escape(progress_expr) +
+        r'\s*\})(?!\.also\s*\{\s*SaitenwerkControlComponents\.styleSeekBar)'
+    )
+    source, count = pattern.subn(
+        r'\1.also { SaitenwerkControlComponents.styleSeekBar(a, it) }',
+        source,
+        count=1,
+    )
+    if count > 1:
+        raise SystemExit("FEHLER: Tempo-Regler-Muster ist nicht eindeutig.")
 
-if seek_old in source:
-    source = source.replace(seek_old, seek_new, 1)
-if seek_old_bpm in source:
-    source = source.replace(seek_old_bpm, seek_new_bpm, 1)
+bind_seekbar("rhythmBpm - 50")
+bind_seekbar("bpm - 50")
 
 checkbox_patterns = [
     (
@@ -30,10 +40,20 @@ for old, new in checkbox_patterns:
     if old in source:
         source = source.replace(old, new, 1)
 
-if source.count("SaitenwerkControlComponents.styleSeekBar(a, it)") != 2:
-    raise SystemExit("FEHLER: Nicht beide Tempo-Regler wurden zentral angebunden.")
-if source.count("SaitenwerkControlComponents.styleCheckBox(a, it)") != 2:
-    raise SystemExit("FEHLER: Nicht beide Lern-Checkboxen wurden zentral angebunden.")
+seek_count = source.count("SaitenwerkControlComponents.styleSeekBar(a, it)")
+checkbox_count = source.count("SaitenwerkControlComponents.styleCheckBox(a, it)")
+if seek_count != 2:
+    lines = [line.strip() for line in source.splitlines() if "SeekBar(a)" in line or "styleSeekBar" in line]
+    raise SystemExit(
+        "FEHLER: Erwartet wurden zwei zentral angebundene Tempo-Regler, gefunden: "
+        + str(seek_count) + ". Fundstellen: " + " | ".join(lines[:8])
+    )
+if checkbox_count != 2:
+    lines = [line.strip() for line in source.splitlines() if "CheckBox(a)" in line or "styleCheckBox" in line]
+    raise SystemExit(
+        "FEHLER: Erwartet wurden zwei zentral angebundene Lern-Checkboxen, gefunden: "
+        + str(checkbox_count) + ". Fundstellen: " + " | ".join(lines[:8])
+    )
 
 main.write_text(source, encoding="utf-8")
 print("SAITENWERK STEUERUNGEN: PASS – beide Tempo-Regler und beide Lern-Checkboxen nutzen die zentralen Premium-Stile.")
