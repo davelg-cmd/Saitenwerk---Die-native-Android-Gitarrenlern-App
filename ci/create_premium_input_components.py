@@ -71,6 +71,28 @@ object SaitenwerkInputComponents {
 }
 '''
 target.write_text(source, encoding="utf-8")
+
+drawable = project / "app/src/main/res/drawable/sw_dropdown_item_background.xml"
+drawable.parent.mkdir(parents=True, exist_ok=True)
+drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sw_color_surface_pressed" />
+            <corners android:radius="@dimen/sw_radius_sm" />
+            <stroke android:width="1dp" android:color="@color/sw_color_accent_bright" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sw_color_surface_elevated" />
+            <corners android:radius="@dimen/sw_radius_sm" />
+            <stroke android:width="1dp" android:color="@color/sw_color_outline_subtle" />
+        </shape>
+    </item>
+</selector>
+""", encoding="utf-8")
+
 required = [
     "object SaitenwerkInputComponents",
     "fun spinnerAdapter(",
