@@ -239,6 +239,8 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
             )
         }
 
+        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }
+        val hasWordChordTimes = times.keys().asSequence().any { it.startsWith("c_") }
         if (times.length() < lines.size && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {
             Thread {
                 val aligned = runCatching {
