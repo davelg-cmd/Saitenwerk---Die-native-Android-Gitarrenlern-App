@@ -158,6 +158,12 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                     }
                     "quota" -> {
                         quotaStopped = true
+                        apiMessage = match.message
+                        break
+                    }
+                    "rate" -> {
+                        apiStopped = true
+                        apiMessage = match.message
                         break
                     }
                     "auth" -> {
@@ -190,7 +196,18 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                         Toast.makeText(requireContext(), "$linked Songs verknüpft. YouTube hat die Suche gestoppt: $apiMessage. $remaining Songs bleiben offen.", Toast.LENGTH_LONG).show()
                     }
                     quotaStopped -> {
-                        Toast.makeText(requireContext(), "$linked Songs verknüpft. Weitere $remaining Songs werden nach dem nächsten YouTube-Suchkontingent weitergeführt.", Toast.LENGTH_LONG).show()
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("YouTube-Suchkontingent erreicht")
+                            .setMessage("$linked Songs wurden verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nYouTube meldet: $apiMessage\n\nBei einem Tageskontingent kann die Suche erst nach der Kontingenterneuerung fortgesetzt werden. Öffne dann das Songbook und tippe auf „YouTube-Verknüpfung fortsetzen“.")
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                    apiStopped && apiMessage.contains("HTTP 429", true) -> {
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("YouTube bremst die Suche (HTTP 429)")
+                            .setMessage("$linked Songs wurden bereits verknüpft. $remaining Songs bleiben gespeichert und werden nicht erneut importiert.\n\nYouTube hat weitere Suchanfragen vorübergehend begrenzt. Warte bitte einige Minuten und starte die Verknüpfung anschließend über „YouTube-Verknüpfung fortsetzen“ erneut.\n\nDetails: $apiMessage")
+                            .setPositiveButton("OK", null)
+                            .show()
                     }
                     remaining > 0 -> {
                         Toast.makeText(requireContext(), "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.", Toast.LENGTH_LONG).show()
@@ -224,6 +241,21 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code == 401) return YoutubeMatch("auth")
+            if (code == 429) {
+                val error = runCatching { org.json.JSONObject(body).optJSONObject("error") }.getOrNull()
+                val reason = error?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason").orEmpty()
+                val message = error?.optString("message").orEmpty()
+                val retryAfter = connection.getHeaderField("Retry-After").orEmpty()
+                val details = buildString {
+                    append("HTTP 429")
+                    if (reason.isNotBlank()) append(" – ").append(reason)
+                    if (message.isNotBlank()) append(": ").append(message)
+                    if (retryAfter.isNotBlank()) append(" (Retry-After: ").append(retryAfter).append(" s)")
+                }
+                return if (reason.contains("quota",true) || message.contains("quota",true))
+                    YoutubeMatch("quota",message=details)
+                else YoutubeMatch("rate",message=details)
+            }
             if (code == 403) {
                 val error = runCatching { org.json.JSONObject(body).optJSONObject("error") }.getOrNull()
                 val reason = error?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason").orEmpty()
