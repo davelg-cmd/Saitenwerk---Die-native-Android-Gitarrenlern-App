@@ -120,6 +120,13 @@ jobs:
           set -euo pipefail
           python3 ci/create_premium_ui_components.py
 
+      - name: Bestehende Buttons und Karten an Premium-Komponenten anbinden
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/integrate_premium_ui_components.py
+
       - name: APK-Download und Versionsprüfung korrigieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
