@@ -7,17 +7,22 @@ root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
-# Locate the final status view after all Songbook player rewrites. The wording
-# varies between player versions, so do not depend on one exact German label.
+# Find the status TextView assignment and its addView call. The player builder
+# may put both statements on one line, or split them across multiple lines.
 if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
-    status_start = s.find("        status = label(")
-    if status_start < 0:
-        status_start = s.find("        status=label(")
-    status_end = s.find("        root.addView(status)", status_start)
-    if status_start < 0 or status_end < 0:
-        raise SystemExit("FEHLER: Songbook-Synchronisierungsstatus nicht gefunden.")
-    status_end += len("        root.addView(status)")
-    anchor = s[status_start:status_end] + "\\n"
+    import re
+    status_match = re.search(r"(?m)^\\s*status\\s*=\\s*label\\(", s)
+    if status_match is None:
+        status_match = re.search(r"(?m)^\\s*status\\s*=\\s*label\\(", s.replace("status=label(", "status = label("))
+    if status_match is None:
+        raise SystemExit("FEHLER: Songbook-Status-TextView nicht gefunden.")
+    add_view = s.find("root.addView(status", status_match.end())
+    if add_view < 0:
+        raise SystemExit("FEHLER: root.addView(status) nach Status-TextView nicht gefunden.")
+    call_end = s.find(")", add_view)
+    if call_end < 0:
+        raise SystemExit("FEHLER: Ende von root.addView(status) nicht gefunden.")
+    insertion = call_end + 1
     injection = r"""
         if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {
             status?.text = "Suche automatisch nach passenden YouTube-Untertiteln …"
@@ -39,7 +44,7 @@ if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
             }.start()
         }
 """
-    s = s.replace(anchor, anchor + injection, 1)
+    s = s[:insertion] + "\\n" + injection + s[insertion:]
 
 helper_anchor = '    private fun songbookPlayerHtml(id:String)= """\n'
 if helper_anchor not in s:
