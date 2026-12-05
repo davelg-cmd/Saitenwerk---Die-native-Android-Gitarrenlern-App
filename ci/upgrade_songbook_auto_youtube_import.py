@@ -115,7 +115,19 @@ if "private var youtubeAutoLinkRunning" not in s:
 
 methods_anchor="    private fun openYoutube(song: SongbookSong) {"
 methods=r'''    private fun startYoutubeAutoLinking(source: String) {
-        val token = youtubeAccessToken ?: return
+        val token = youtubeAccessToken
+        if (token.isNullOrBlank()) {
+            youtubePrefs.edit().putString("pending_pdf_uri", source).apply()
+            if (isAdded) {
+                AlertDialog.Builder(requireContext())
+                    .setTitle("YouTube erneut verbinden")
+                    .setMessage("Das kurzlebige Google-Zugriffstoken ist nicht mehr verfügbar. Verbinde YouTube erneut, damit SaitenWerk die noch offenen Songs weiter verknüpfen kann.")
+                    .setNegativeButton("Später", null)
+                    .setPositiveButton("Jetzt verbinden") { _, _ -> authorizeYoutube() }
+                    .show()
+            }
+            return
+        }
         if (youtubeAutoLinkRunning) return
         val pending = db.unlinkedForSource(source)
         if (pending.isEmpty()) {
