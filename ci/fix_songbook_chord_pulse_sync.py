@@ -286,9 +286,19 @@ new_align = r'''    private fun autoAlignLyricsFromYoutube(videoId:String, lines
                     matchedLines++
                     val marker=Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)
                     val placements=marker?.groupValues?.getOrNull(1)?.split(",").orEmpty()
+                    val wordOffsets=Regex("\\S+").findAll(clean).mapNotNull { match ->
+                        val normalized=normalize(match.value)
+                        if(normalized.length>1) match.range.first else null
+                    }.toList()
                     placements.forEachIndexed{chordIndex,entry->
-                        val fraction=entry.substringAfter("@","0").toFloatOrNull()?.coerceIn(0f,1f) ?: 0f
-                        val targetIndex=(fraction*(target.size-1).coerceAtLeast(0)).toInt().coerceIn(0,target.lastIndex)
+                        val rawPosition=entry.substringAfter("@","0")
+                        val targetIndex=if(rawPosition.startsWith("#")) {
+                            val charOffset=rawPosition.drop(1).toIntOrNull() ?: 0
+                            wordOffsets.indices.minByOrNull { kotlin.math.abs(wordOffsets[it]-charOffset) } ?: 0
+                        } else {
+                            val fraction=rawPosition.toFloatOrNull()?.coerceIn(0f,1f) ?: 0f
+                            (fraction*(target.size-1).coerceAtLeast(0)).toInt().coerceIn(0,target.lastIndex)
+                        }
                         val wordIndex=bestWordMatches.minByOrNull { kotlin.math.abs(it.first-targetIndex) }?.second ?: bestStart
                         val chordTime=if(wordIndex in spoken.indices) spoken[wordIndex].time else spoken[bestStart].time
                         result.put("c_"+lineIndex+"_"+chordIndex,chordTime)
@@ -296,7 +306,23 @@ new_align = r'''    private fun autoAlignLyricsFromYoutube(videoId:String, lines
                     cursor=maxOf(cursor,bestEnd)
                 }
             }
-            if(matchedLines>=maxOf(2,lines.size/5)) return result
+            if(matchedLines>=2) {
+                val lineAnchors=result.keys().asSequence()
+                    .mapNotNull { key -> key.toIntOrNull()?.let { index -> index to result.optDouble(key) } }
+                    .sortedBy { it.first }.toList()
+                lineAnchors.zipWithNext().forEach { (left,right) ->
+                    val gap=right.first-left.first
+                    if(gap in 2..12 && right.second>left.second) {
+                        for(index in left.first+1 until right.first) {
+                            if(!result.has(index.toString())) {
+                                val fraction=(index-left.first).toDouble()/gap.toDouble()
+                                result.put(index.toString(),left.second+(right.second-left.second)*fraction)
+                            }
+                        }
+                    }
+                }
+                return result
+            }
             val keys=result.keys().asSequence().toList();keys.forEach{result.remove(it)}
         }
         return result
