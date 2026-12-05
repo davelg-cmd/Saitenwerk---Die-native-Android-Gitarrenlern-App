@@ -26,11 +26,17 @@ old_ocr = '''                        val extractedChars=tokens.sumOf{it.text.len
                             val ocrTokens=mutableListOf<LayoutToken>()'''
 new_ocr = '''                        val extractedChars=tokens.sumOf{it.text.length}
                         val extractedMeaningfulChars=tokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
-                        val hasBadGlyphs=tokens.any { token -> token.text.any { it.isISOControl() || it=='\\uFFFD' } }
+                        val badGlyphChars=tokens.sumOf { token -> token.text.count { ch ->
+                            ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) ||
+                                Character.getType(ch) in setOf(Character.PRIVATE_USE,Character.UNASSIGNED,Character.SURROGATE)
+                        } }
                         val meaningfulRatio=extractedMeaningfulChars.toFloat()/extractedChars.coerceAtLeast(1)
-                        // Font-subset PDFs can return thousands of control/private glyphs even though
-                        // the page is visually readable. Trigger OCR on quality, not only text length.
-                        val needsOcr=extractedChars<80 || hasBadGlyphs || (extractedChars>120 && meaningfulRatio<0.42f)
+                        // A single hidden/control glyph in a PDF header must not force OCR of every page.
+                        // OCR is triggered by substantial encoding damage, sparse text, or a very low
+                        // meaningful-character ratio. This keeps large, mostly readable PDFs efficient.
+                        val needsOcr=extractedChars<80 ||
+                            badGlyphChars>=max(20,(extractedChars*0.04f).toInt()) ||
+                            (extractedChars>120 && meaningfulRatio<0.42f)
                         if(needsOcr) {
                             val ocrTokens=mutableListOf<LayoutToken>()'''
 if old_ocr in s:
@@ -40,8 +46,14 @@ elif "val needsOcr=extractedChars<80 || hasBadGlyphs" not in s:
 
 old_ocr_accept = 'if(ocrTokens.sumOf{it.text.length}>extractedChars) tokens=ocrTokens'
 new_ocr_accept = '''val ocrMeaningfulChars=ocrTokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
-                            if(ocrMeaningfulChars>max(20,extractedMeaningfulChars) ||
-                                (extractedChars<80 && ocrTokens.sumOf{it.text.length}>extractedChars)) tokens=ocrTokens'''
+                            val ocrBadGlyphChars=ocrTokens.sumOf { token -> token.text.count { ch ->
+                                ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) ||
+                                    Character.getType(ch) in setOf(Character.PRIVATE_USE,Character.UNASSIGNED,Character.SURROGATE)
+                            } }
+                            // Accept OCR only when it produces more readable characters and does not
+                            // replace a usable text layer with a shorter/less reliable recognition.
+                            if(ocrMeaningfulChars>max(20,extractedMeaningfulChars) &&
+                                ocrBadGlyphChars<ocrMeaningfulChars/10) tokens=ocrTokens'''
 if old_ocr_accept in s:
     s = s.replace(old_ocr_accept, new_ocr_accept, 1)
 elif "val ocrMeaningfulChars=" not in s:
@@ -93,6 +105,20 @@ elif "takePersistableUriPermission(" not in u:
 if 'openOrCreateDatabase("saitenwerk_songbook_user.db", Context.MODE_PRIVATE, null)' not in u:
     raise SystemExit("Private Songbook-Datenbank nicht gefunden; Import-Isolation nicht bestätigt.")
 ui.write_text(u, encoding="utf-8")
+
+# Regression checks for the quality gate: harmless page noise is ignored,
+# while the broken-font patterns found in the 477-page corpus require OCR.
+def should_ocr(chars, meaningful, bad):
+    ratio = meaningful / max(1, chars)
+    return chars < 80 or bad >= max(20, int(chars * 0.04)) or (chars > 120 and ratio < 0.42)
+
+if should_ocr(1900, 1150, 35):
+    raise SystemExit("OCR-Qualitätsprüfung löst bei geringfügigem PDF-Rauschen unnötig aus.")
+for sample in [(1400, 110, 1100), (1280, 550, 800), (900, 300, 30), (40, 20, 0)]:
+    if not should_ocr(*sample):
+        raise SystemExit("OCR-Qualitätsprüfung übersieht einen beschädigten/zu textarmen PDF-Fall.")
+if "badGlyphChars>=max(20,(extractedChars*0.04f).toInt())" not in s:
+    raise SystemExit("OCR-Qualitätsprüfung verwendet nicht den robusten Störungsschwellenwert.")
 
 # Static corpus regression checks based on chord spellings found in the user's 477-page PDF.
 checks = [
