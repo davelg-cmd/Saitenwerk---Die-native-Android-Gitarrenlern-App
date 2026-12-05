@@ -723,7 +723,6 @@ jobs:
               "CREATE TABLE IF NOT EXISTS imported_pdfs",
               "CREATE TABLE IF NOT EXISTS song_pdf_sources",
               "fun removePdf(uri: String)",
-              "MEINE PDFs",
               "PDF entfernen?",
               "MEINE SONGS",
               "Song oder Künstler suchen",
