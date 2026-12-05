@@ -78,7 +78,7 @@ replacement=r'''    private fun renderSongbookLines(lines:List<String>,chords:or
         val row=if(next in views.indices) views[next] as? FrameLayout else null
         val chordLabels=if(row!=null && row.childCount>1) (1 until row.childCount).mapNotNull{row.getChildAt(it) as? TextView} else emptyList()
         val progress=if(next>=0 && nextTime.isFinite() && nextTime>lineStart) ((seconds-lineStart)/(nextTime-lineStart)).coerceIn(0.0,0.999) else 0.0
-        var activeIndex=0
+        var activeIndex=-1
         if(chordLabels.isNotEmpty()){
             val sorted=chordLabels.mapIndexed{idx,v->idx to ((v.tag as? Float)?:0f)}.sortedBy{it.second}
             for((idx,x) in sorted){if(x<=progress.toFloat()+0.001f) activeIndex=idx}
