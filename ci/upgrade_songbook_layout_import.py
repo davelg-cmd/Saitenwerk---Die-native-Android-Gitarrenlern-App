@@ -315,6 +315,9 @@ private object SongbookLayoutParser {
         return songs
     }
 
+    private fun medianFont(page:LayoutPage):Float =
+        (page.lines.map{it.fontSize}.filter{it>0f}.sorted().let{it.getOrNull(it.size/2)} ?: 8f).coerceAtLeast(1f)
+
     fun parse(pages:List<LayoutPage>,source:String):List<SongbookSong> {
         if(pages.isEmpty()) return emptyList()
         parseFromContents(pages,source)?.let { return it }
@@ -324,6 +327,40 @@ private object SongbookLayoutParser {
             page.lines.indices.forEach { li ->
                 val line=page.lines[li]
                 if(line.y<page.height*0.10f && titleCandidate(page,li,median)) rawStarts += pi to li
+            }
+        }
+        // Many real-world songbooks repeat a page header ("Songbook vom …")
+        // and put the song title immediately below it. The old top-10%-only rule
+        // missed titles on pages with a header, causing hundreds of pages to collapse
+        // into one detected song. Use the header as a page-local structural anchor.
+        pages.forEachIndexed { pi,page ->
+            val headerIndices=page.lines.indices.filter { index ->
+                page.lines[index].text.contains("Songbook vom",true)
+            }
+            headerIndices.forEach { headerIndex ->
+                val titleIndex=(headerIndex+1 until min(page.lines.size,headerIndex+6)).firstOrNull { index ->
+                    val text=page.lines[index].text.trim()
+                    text.isNotBlank() &&
+                        !text.contains("Lyricsarchiv",true) &&
+                        !text.contains("www.",true) &&
+                        !Regex("""(?i)^seite\\s+\\d+\\s+von\\s+\\d+""").containsMatchIn(text) &&
+                        !isChordLine(page.lines[index])
+                } ?: return@forEach
+                val titleLine=page.lines[titleIndex]
+                val titleText=cleanTitle(titleLine.text)
+                val (_,artist)=metadata(titleText)
+                val following=page.lines.drop(titleIndex+1).take(7)
+                val hasChordRow=following.any { isChordLine(it) }
+                val hasLyricRow=following.any { !isChordLine(it) && letters(it.text)>=8 }
+                val styleSignal=titleLine.fontSize>=medianFont(page)*1.12f ||
+                    Regex("""(?i)(bold|black|demi|heavy|semibold)""").containsMatchIn(titleLine.fontName)
+                val titleShape=titleText.length in 3..90 &&
+                    titleText.split(Regex("""\\s+""")).size<=14 &&
+                    !titleText.endsWith(".") && !titleText.endsWith(",") &&
+                    titleText.count { it in "!?;" }<2
+                if(titleShape && (artist!="Unbekannter Künstler" || (hasChordRow && hasLyricRow) || styleSignal)) {
+                    if((pi to titleIndex) !in rawStarts) rawStarts += pi to titleIndex
+                }
             }
         }
         val repeated=rawStarts.groupBy { cleanTitle(pages[it.first].lines[it.second].text).lowercase(Locale.ROOT) }
