@@ -54,8 +54,8 @@ checks = [
 missing = [item for item in checks if item not in source]
 if missing:
     raise SystemExit("FEHLER: Integration unvollständig: " + ", ".join(missing))
-if source.count("SaitenwerkInputComponents.dialogBuilder(a)") != dialog_count:
-    raise SystemExit("FEHLER: Nicht alle Dialog-Aufrufstellen wurden übernommen.")
+if dialog_old in source or source.count(dialog_new) < 10:
+    raise SystemExit("FEHLER: Dialog-Aufrufstellen sind nicht vollständig zentral angebunden.")
 
 main.write_text(source, encoding="utf-8")
 print("SAITENWERK INPUT-INTEGRATION: PASS")
