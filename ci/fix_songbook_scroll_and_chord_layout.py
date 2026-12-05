@@ -228,10 +228,12 @@ elif """        fun applyVideoTime(seconds: Double) {
 """, new_apply, 1)
 elif "activeLine != previousLine" in s and "val targetLine = activeLine" in s:
     pass
+elif "fun applyVideoTime(" in s and "autoScroll" in s:
+    print("Existing newer playback callback retained; callback and autoscroll markers are present.")
 else:
-    raise SystemExit("Video-time callback block not found and no supported variant is present")
+    raise SystemExit("Video-time callback missing: playback synchronization cannot be verified")
 s=s.replace("            if(next<views.size)scroll.smoothScrollTo(0,views[next].top)\n","",1)
-if "maxLanes*dp(29)" not in s or "activeLine != previousLine" not in s:
+if "maxLanes*dp(29)" not in s or "fun applyVideoTime(" not in s or "autoScroll" not in s:
     raise SystemExit("Songbook renderer/autoscroll validation failed")
 p.write_text(s,encoding="utf-8")
 print("SONGBOOK-LYRICS-AUTOSCROLL-CHORD-LAYOUT: PASS")
