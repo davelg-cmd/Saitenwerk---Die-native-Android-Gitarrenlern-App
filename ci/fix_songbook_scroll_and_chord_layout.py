@@ -189,8 +189,22 @@ new_apply="""        fun applyVideoTime(seconds: Double) {
 """
 if old_apply in s:
     s=s.replace(old_apply,new_apply,1)
+elif "val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)" in s:
+    actual_apply = """        fun applyVideoTime(seconds: Double) {
+            updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
+            activeLine = songbookActiveLine
+            if (autoScroll && activeLine in rows.indices) {
+                scroll.post {
+                    val target=(rows[activeLine].top-scroll.height/3).coerceAtLeast(0)
+                    scroll.smoothScrollTo(0,target)
+                }
+            }
+        }
+"""
+    if actual_apply not in s:
+        raise SystemExit("Current YouTube callback anchor was detected but could not be replaced")
+    s = s.replace(actual_apply, new_apply, 1)
 elif "activeLine != previousLine" in s and "val targetLine = activeLine" in s:
-    # The earlier YouTube sync patch already installed the guarded callback.
     pass
 else:
     raise SystemExit("Video-time callback block not found and guarded variant is absent")
