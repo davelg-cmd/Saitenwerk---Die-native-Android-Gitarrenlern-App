@@ -37,7 +37,8 @@ checkbox_patterns = [
     )
 ]
 for old, new in checkbox_patterns:
-    if old in source:
+    # Die alte Initialisierung ist Textpräfix der neuen; nur einmal anbinden.
+    if new not in source and old in source:
         source = source.replace(old, new, 1)
 
 seek_count = source.count("SaitenwerkControlComponents.styleSeekBar(a, it)")
