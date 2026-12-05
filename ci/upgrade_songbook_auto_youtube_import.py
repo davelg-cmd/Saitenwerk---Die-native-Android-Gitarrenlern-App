@@ -133,6 +133,8 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
             var linked = 0
             var quotaStopped = false
             var authStopped = false
+            var apiStopped = false
+            var apiMessage = ""
             for (song in batch) {
                 val match = findBestYoutubeMatch(token, song)
                 when (match.status) {
@@ -148,6 +150,11 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                     }
                     "auth" -> {
                         authStopped = true
+                        break
+                    }
+                    "error" -> {
+                        apiStopped = true
+                        apiMessage = match.message
                         break
                     }
                 }
@@ -167,6 +174,9 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                         youtubeConnected = false
                         Toast.makeText(requireContext(), "YouTube-Berechtigung ist abgelaufen. Bitte YouTube erneut verbinden.", Toast.LENGTH_LONG).show()
                     }
+                    apiStopped -> {
+                        Toast.makeText(requireContext(), "$linked Songs verknüpft. YouTube hat die Suche gestoppt: $apiMessage. $remaining Songs bleiben offen.", Toast.LENGTH_LONG).show()
+                    }
                     quotaStopped -> {
                         Toast.makeText(requireContext(), "$linked Songs verknüpft. Weitere $remaining Songs werden nach dem nächsten YouTube-Suchkontingent weitergeführt.", Toast.LENGTH_LONG).show()
                     }
@@ -182,7 +192,7 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
         }
     }
 
-    private data class YoutubeMatch(val status: String, val videoId: String? = null, val confidence: Int = 0)
+    private data class YoutubeMatch(val status: String, val videoId: String? = null, val confidence: Int = 0, val message: String = "")
 
     private fun findBestYoutubeMatch(token: String, song: SongbookSong): YoutubeMatch {
         var connection: java.net.HttpURLConnection? = null
@@ -199,11 +209,18 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 setRequestProperty("Accept", "application/json")
             }
             val code = connection.responseCode
-            if (code == 401) return YoutubeMatch("auth")
-            if (code == 403) return YoutubeMatch("quota")
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) return YoutubeMatch("quota")
+            if (code == 401) return YoutubeMatch("auth")
+            if (code == 403) {
+                val error = runCatching { org.json.JSONObject(body).optJSONObject("error") }.getOrNull()
+                val reason = error?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason").orEmpty()
+                val message = reason.ifBlank { error?.optString("message").orEmpty() }.ifBlank { "HTTP 403" }
+                return if (reason.contains("quota",true) || reason.contains("rateLimit",true) || reason.contains("dailyLimit",true))
+                    YoutubeMatch("quota",message=message)
+                else YoutubeMatch("error",message=message)
+            }
+            if (code !in 200..299) return YoutubeMatch("error",message="HTTP $code")
 
             val items = org.json.JSONObject(body).optJSONArray("items") ?: return YoutubeMatch("ok")
             val targetTitle = normalizeYoutubeText(song.title)
@@ -252,8 +269,8 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
 
             if (bestId == null) YoutubeMatch("ok")
             else YoutubeMatch("ok", bestId, bestScore.coerceIn(0,100))
-        } catch (_:Throwable) {
-            YoutubeMatch("ok")
+        } catch (t:Throwable) {
+            YoutubeMatch("error",message=(t.message ?: t.javaClass.simpleName).take(140))
         } finally {
             connection?.disconnect()
         }
