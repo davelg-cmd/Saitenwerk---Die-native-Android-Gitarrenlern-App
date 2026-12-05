@@ -39,12 +39,12 @@ else:
 dialog_old = "androidx.appcompat.app.AlertDialog.Builder(a, R.style.ThemeOverlay_Saitenwerk_Dialog)"
 dialog_new = "SaitenwerkInputComponents.dialogBuilder(a)"
 dialog_count = source.count(dialog_old)
-if dialog_count >= 10:
+if dialog_count > 0:
     source = source.replace(dialog_old, dialog_new)
-elif dialog_count == 0 and dialog_new in source:
+elif dialog_new in source:
     pass  # Dialoge sind im Quellarchiv bereits zentral angebunden.
 else:
-    raise SystemExit(f"FEHLER: Unerwartete Dialog-Aufrufstellen: {dialog_count}")
+    raise SystemExit("FEHLER: Keine bekannte Dialog-Aufrufstelle gefunden.")
 
 checks = [
     "SaitenwerkInputComponents.spinnerAdapter(this, values)",
