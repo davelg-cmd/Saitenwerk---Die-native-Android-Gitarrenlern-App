@@ -42,7 +42,7 @@ object SaitenwerkUiComponents {
         text = label
         isAllCaps = false
         textSize = 14f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = SaitenwerkTypography.medium(context)
         setTextColor(context.color(if (primary) R.color.sw_color_accent_on else R.color.sw_color_accent_bright))
         gravity = Gravity.CENTER
         textAlignment = View.TEXT_ALIGNMENT_CENTER
@@ -90,10 +90,8 @@ object SaitenwerkUiComponents {
         text = value
         textSize = sizeSp
         setTextColor(context.color(if (primary) R.color.sw_color_text_primary else R.color.sw_color_text_secondary))
-        typeface = Typeface.create(
-            "sans-serif" + if (medium) "-medium" else "",
-            Typeface.NORMAL
-        )
+        typeface = if (medium) SaitenwerkTypography.semiBold(context)
+            else SaitenwerkTypography.regular(context)
         includeFontPadding = true
         setLineSpacing(context.dp(2).toFloat(), 1f)
     }
@@ -108,7 +106,7 @@ object SaitenwerkUiComponents {
         textSize = 16f
         setTextColor(context.color(R.color.sw_color_text_primary))
         setHintTextColor(context.color(R.color.sw_color_text_muted))
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = SaitenwerkTypography.regular(context)
         includeFontPadding = true
         setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
         minHeight = context.dp(48)
