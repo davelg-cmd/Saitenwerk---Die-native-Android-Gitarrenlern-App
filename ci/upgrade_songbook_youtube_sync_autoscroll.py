@@ -76,6 +76,21 @@ new_show = r'''    private fun showSong(song: SongbookSong) {
                     .firstNotNullOfOrNull { idx -> if(times.has(idx.toString())) times.optDouble(idx.toString()) else null }
                     ?.takeIf { it > lineStart } ?: (lineStart + 4.0)
                 val fraction = ((seconds-lineStart)/(nextStart-lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f,1f)
+                val lyricView = (rows.getOrNull(activeLine) as? FrameLayout)?.getChildAt(0) as? TextView
+                if (lyricView != null) {
+                    val plainText = lyricView.text.toString()
+                    val playedChars = (plainText.length * fraction).toInt().coerceIn(0, plainText.length)
+                    val karaokeText = android.text.SpannableString(plainText)
+                    if (playedChars > 0) karaokeText.setSpan(
+                        android.text.style.ForegroundColorSpan(Color.rgb(255, 190, 112)),
+                        0, playedChars, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    lyricView.text = karaokeText
+                }
+                if (previousLine != activeLine && previousLine in rows.indices) {
+                    val previousLyric = (rows[previousLine] as? FrameLayout)?.getChildAt(0) as? TextView
+                    previousLyric?.let { it.text = it.text.toString(); it.setTextColor(Color.WHITE) }
+                }
                 val chord = karaokeChords.lastOrNull { it.line==activeLine && it.position<=fraction }
                 currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name
             } else currentChord.text = "AKKORD JETZT: —"
