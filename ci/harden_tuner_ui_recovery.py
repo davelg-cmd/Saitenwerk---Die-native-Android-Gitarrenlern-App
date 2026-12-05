@@ -27,6 +27,17 @@ if old_start in source:
 elif new_start not in source:
     raise SystemExit("FEHLER: Tuner-Start-Anker nicht gefunden.")
 
+old_thread = """            worker = Thread {
+                val samples = ShortArray(4096)"""
+new_thread = """            worker = Thread {
+                // Priorität für zeitkritische Audioaufnahme und stabile Messintervalle.
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
+                val samples = ShortArray(4096)"""
+if old_thread in source:
+    source = source.replace(old_thread, new_thread, 1)
+elif new_thread not in source:
+    raise SystemExit("FEHLER: Tuner-Audiothread-Anker nicht gefunden.")
+
 old_loop_end = """                    }
                 }
             }.apply { name = "Saitenwerk-Tuner"; start() }"""
@@ -65,6 +76,7 @@ elif new_stop not in source:
 checks = {
     "wake lock only while tuning": "if (active) requireActivity().window.addFlags" in source,
     "wake lock acquired on start": new_start in source,
+    "audio thread uses Android audio priority": "android.os.Process.THREAD_PRIORITY_AUDIO" in source,
     "unexpected worker exit recovered": "MIKROFONVERBINDUNG UNTERBROCHEN" in source,
     "wake lock released on manual stop": new_stop in source,
     "YIN pitch detector retained": "Cumulative Mean Normalized Difference (YIN)." in source,
@@ -74,5 +86,5 @@ failed = [name for name, ok in checks.items() if not ok]
 if failed:
     raise SystemExit("FEHLER: Tuner-Härtung unvollständig: " + ", ".join(failed))
 main.write_text(source, encoding="utf-8")
-print("TUNER-LEBENSZYKLUS: PASS – Fehlerzustand, Recorder-Freigabe und Display-Wachfunktion geprüft.")
+print("TUNER-LEBENSZYKLUS: PASS – Fehlerzustand, Recorder-Freigabe, Audio-Thread-Priorität und Display-Wachfunktion geprüft.")
 print("AUDIO-ENGINE: PASS – YIN-Erkennung, Instrumente, Stimmungen und Referenzton-Aufruf unverändert.")
