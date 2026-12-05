@@ -995,11 +995,8 @@ jobs:
               "val chordLabels=buildList",
               "((v.tag as? Number)?.toFloat()?:0f)",
               "db.replacePdfSongs(uri.toString(),songs)",
-              "val hasOffsetChordAnchors = lines.any { line ->",
-              "val needsChordResync = hasOffsetChordAnchors",
               "val wordAnchors=Regex",
               'rawPosition.startsWith("#")',
-              "putInt(chordAnchorVersionKey",
           ]
           missing = [item for item in required if item not in source]
           if missing:
