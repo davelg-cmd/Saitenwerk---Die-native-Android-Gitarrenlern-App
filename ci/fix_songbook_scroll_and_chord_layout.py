@@ -187,8 +187,13 @@ new_apply="""        fun applyVideoTime(seconds: Double) {
             }
         }
 """
-if old_apply not in s: raise SystemExit("Video-time callback block not found")
-s=s.replace(old_apply,new_apply,1)
+if old_apply in s:
+    s=s.replace(old_apply,new_apply,1)
+elif "activeLine != previousLine" in s and "val targetLine = activeLine" in s:
+    # The earlier YouTube sync patch already installed the guarded callback.
+    pass
+else:
+    raise SystemExit("Video-time callback block not found and guarded variant is absent")
 s=s.replace("            if(next<views.size)scroll.smoothScrollTo(0,views[next].top)\n","",1)
 if "maxLanes*dp(29)" not in s or "activeLine != previousLine" not in s:
     raise SystemExit("Songbook renderer/autoscroll validation failed")
