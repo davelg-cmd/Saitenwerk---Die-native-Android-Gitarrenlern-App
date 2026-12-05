@@ -274,7 +274,11 @@ new_flags = '''        val hasPositionedChords = lines.any { it.startsWith("[[CH
 if old_flags in s:
     s=s.replace(old_flags,new_flags,1)
 elif "val needsChordResync = hasOffsetChordAnchors" not in s:
-    raise SystemExit("FEHLER: Chord-Sync-Versionierung nicht gefunden.")
+    # The earlier caption-alignment patch may have installed its own, simpler condition.
+    anchor = '        if (!song.youtubeId.isNullOrBlank() && times.length() < lines.size) {'
+    if anchor not in s:
+        raise SystemExit("FEHLER: Einfügepunkt für Chord-Sync-Versionierung nicht gefunden.")
+    s = s.replace(anchor, new_flags, 1)
 
 old_clear = '''                        if (hasPositionedChords && !hasWordChordTimes) {
                             times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
@@ -286,7 +290,15 @@ new_clear = '''                        if (hasPositionedChords && (!hasWordChord
 if old_clear in s:
     s=s.replace(old_clear,new_clear,1)
 elif "if (hasPositionedChords && (!hasWordChordTimes || needsChordResync))" not in s:
-    raise SystemExit("FEHLER: Alte Akkord-Zeitmarken werden nicht ersetzt.")
+    anchor = '                    if (aligned.length() > 0) {'
+    clear_block = '''                    if (aligned.length() > 0) {
+                        if (hasPositionedChords && (!hasWordChordTimes || needsChordResync)) {
+                            if(!hasWordChordTimes) times.keys().asSequence().filter { it.matches(Regex("\\\\d+")) }.toList().forEach { times.remove(it) }
+                            times.keys().asSequence().filter { it.startsWith("c_") }.toList().forEach { times.remove(it) }
+                        }'''
+    if anchor not in s:
+        raise SystemExit("FEHLER: Einfügepunkt zum Ersetzen alter Akkord-Zeitmarken nicht gefunden.")
+    s = s.replace(anchor, clear_block, 1)
 
 old_save = '''                        prefs.edit().putString(timeKey, times.toString()).apply()
                         status?.text = "Automatisch synchronisiert: "'''
@@ -297,7 +309,13 @@ new_save = '''                        prefs.edit().putString(timeKey, times.toSt
 if old_save in s:
     s=s.replace(old_save,new_save,1)
 elif "putInt(chordAnchorVersionKey" not in s:
-    raise SystemExit("FEHLER: Chord-Anker-Version wird nach Sync nicht gespeichert.")
+    anchor = '                        prefs.edit().putString(timeKey, times.toString()).apply()'
+    versioned_save = '''                        prefs.edit().putString(timeKey, times.toString())
+                            .putInt(chordAnchorVersionKey, if(hasOffsetChordAnchors) 3 else prefs.getInt(chordAnchorVersionKey,0))
+                            .apply()'''
+    if anchor not in s:
+        raise SystemExit("FEHLER: Speicherstelle für Chord-Anker-Version nicht gefunden.")
+    s = s.replace(anchor, versioned_save, 1)
 
 # Validate both new offset format and backwards compatibility for already imported fraction rows.
 checks = [
