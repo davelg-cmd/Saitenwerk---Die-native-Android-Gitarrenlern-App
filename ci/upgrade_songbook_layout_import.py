@@ -365,7 +365,9 @@ private object SongbookLayoutParser {
         }
         val repeated=rawStarts.groupBy { cleanTitle(pages[it.first].lines[it.second].text).lowercase(Locale.ROOT) }
             .filter { (_,v)->v.map{it.first}.distinct().size>=3 }.keys
-        val starts=rawStarts.filter { (pi,li)->cleanTitle(pages[pi].lines[li].text).lowercase(Locale.ROOT) !in repeated}
+        val starts=rawStarts.distinct()
+            .sortedWith(compareBy<Pair<Int,Int>>{it.first}.thenBy{it.second})
+            .filter { (pi,li)->cleanTitle(pages[pi].lines[li].text).lowercase(Locale.ROOT) !in repeated }
         if(starts.isEmpty()) return emptyList()
         val songs=mutableListOf<SongbookSong>()
         starts.forEachIndexed { si,pair ->
