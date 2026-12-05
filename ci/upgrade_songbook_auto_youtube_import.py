@@ -189,7 +189,7 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
         return try {
             val query = java.net.URLEncoder.encode(song.artist + " " + song.title, "UTF-8")
             val url = java.net.URL(
-                "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&order=relevance&relevanceLanguage=de&q=$query"
+                "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=15&order=relevance&relevanceLanguage=de&q=$query"
             )
             connection = (url.openConnection() as java.net.HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -218,6 +218,11 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 val snippet = item.optJSONObject("snippet") ?: continue
                 val resultTitle = normalizeYoutubeText(snippet.optString("title"))
                 val channel = normalizeYoutubeText(snippet.optString("channelTitle"))
+                val broadcastState=snippet.optString("liveBroadcastContent","none").lowercase(Locale.ROOT)
+                // Never auto-link live broadcasts, concerts or channels explicitly marked as live.
+                if(broadcastState=="live" || broadcastState=="upcoming") continue
+                if(Regex("""\\b(live|konzert|concert|festival|livestream|stream)\\b""").containsMatchIn(resultTitle)) continue
+                if(Regex("""\\b(live|livestream)\\b""").containsMatchIn(channel)) continue
 
                 val titleScore = similarityScore(targetTitle, resultTitle)
                 val artistScore = if (targetArtist == "unbekannter kuenstler" || targetArtist == "unbekannter kunstler") {
@@ -226,13 +231,15 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                     maxOf(similarityScore(targetArtist, channel), similarityScore(targetArtist, resultTitle))
                 }
                 val bonus = when {
+                    resultTitle.contains("official music video") -> 22
+                    resultTitle.contains("official video") -> 20
+                    resultTitle.contains("official") && channel.contains("vevo") -> 18
+                    channel.contains("vevo") || channel.endsWith("topic") -> 14
                     resultTitle.contains("official audio") -> 8
-                    resultTitle.contains("official") -> 5
-                    resultTitle.contains("lyrics") -> 3
-                    resultTitle.contains("live") -> -2
-                    resultTitle.contains("cover") -> -4
-                    resultTitle.contains("karaoke") -> -6
-                    resultTitle.contains("tutorial") -> -6
+                    resultTitle.contains("lyrics") -> 1
+                    resultTitle.contains("cover") -> -12
+                    resultTitle.contains("karaoke") -> -20
+                    resultTitle.contains("tutorial") -> -20
                     else -> 0
                 }
                 val score = titleScore * 2 + artistScore + bonus
