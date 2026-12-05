@@ -1,0 +1,9 @@
+Product: Saitenwerk
+Track: Beta
+Build number: 990
+Version name: 3.1.0-beta.990
+Version code: 1990
+Source commit: 1f3ce6416ded88111f67e6168c16cefc652ed175
+Workflow run: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/actions/runs/47583014395
+Backup created (UTC): 2026-12-05T23:34:48Z
+Contents: Complete project source as built by this workflow.
