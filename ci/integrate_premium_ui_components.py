@@ -14,9 +14,12 @@ style_new = """            val componentButton = root.tag == "saitenwerk-compone
             val primary = root.tag == "saitenwerk-primary" ||
                 root.tag == "saitenwerk-component-primary"
             root.isAllCaps = false"""
-if source.count(style_old) != 1:
+if style_new in source:
+    pass  # Bereits im Quellarchiv integriert.
+elif source.count(style_old) == 1:
+    source = source.replace(style_old, style_new, 1)
+else:
     raise SystemExit("FEHLER: Button-Style-Anker fehlt oder ist nicht eindeutig.")
-source = source.replace(style_old, style_new, 1)
 
 background_old = """            root.background = premiumButtonBackground(primary)
             val params = root.layoutParams"""
@@ -24,9 +27,12 @@ background_new = """            // Vorhandene Sonder-Buttons behalten ihren bish
             // Zentrale Komponenten verwenden ihre XML-Selector-Drawables.
             if (!componentButton) root.background = premiumButtonBackground(primary)
             val params = root.layoutParams"""
-if source.count(background_old) != 1:
+if background_new in source:
+    pass  # Bereits im Quellarchiv integriert.
+elif source.count(background_old) == 1:
+    source = source.replace(background_old, background_new, 1)
+else:
     raise SystemExit("FEHLER: Button-Hintergrund-Anker fehlt oder ist nicht eindeutig.")
-source = source.replace(background_old, background_new, 1)
 
 factory_old = """    fun card(): MaterialCardView = MaterialCardView(this).apply {
         setCardBackgroundColor(getColor(R.color.sw_surface)); radius = dp(20).toFloat()
@@ -56,9 +62,12 @@ factory_old = """    fun card(): MaterialCardView = MaterialCardView(this).apply
 factory_new = """    fun card(): MaterialCardView = SaitenwerkUiComponents.card(this)
 
     fun button(value: String): Button = SaitenwerkUiComponents.button(this, value)"""
-if source.count(factory_old) != 1:
+if factory_new in source:
+    pass  # Bereits im Quellarchiv integriert.
+elif source.count(factory_old) == 1:
+    source = source.replace(factory_old, factory_new, 1)
+else:
     raise SystemExit("FEHLER: Factory-Anker für card()/button() fehlt oder ist nicht eindeutig.")
-source = source.replace(factory_old, factory_new, 1)
 
 if "fun card(): MaterialCardView = SaitenwerkUiComponents.card(this)" not in source:
     raise SystemExit("FEHLER: Karten-Factory wurde nicht angebunden.")
