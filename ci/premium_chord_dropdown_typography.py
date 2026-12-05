@@ -102,10 +102,10 @@ values = root / "app/src/main/res/values"
 colors = values / "colors.xml"
 cs = colors.read_text(encoding="utf-8")
 for name, color in {
-    "sw_text": "#F0C29F",
-    "sw_muted": "#C18A68",
-    "sw_nav_icon": "#D99A70",
-    "sw_nav_text": "#E8B18A",
+    "sw_color_text_primary": "#F4F1ED",
+    "sw_color_text_secondary": "#C6B9AE",
+    "sw_nav_icon": "#DDA27A",
+    "sw_nav_text": "#F0B98E",
 }.items():
     cs, count = re.subn(
         r'(<color name="' + name + r'">)[^<]+(</color>)',
@@ -128,7 +128,7 @@ new_theme = '''<item name="android:fontFamily">sans-serif</item>
     <item name="android:windowLightStatusBar">false</item>'''
 if old_theme in th:
     th = th.replace(old_theme, new_theme)
-elif '<item name="android:textColorPrimary">@color/sw_text</item>' not in th:
+elif '<item name="android:textColorPrimary">@color/sw_color_text_primary</item>' not in th and '<item name="android:textColorPrimary">@color/sw_text</item>' not in th:
     raise SystemExit("FEHLER: App-Theme konnte nicht auf Kupfer-Typografie umgestellt werden.")
 themes.write_text(th, encoding="utf-8")
 
@@ -150,6 +150,6 @@ check = main.read_text(encoding="utf-8")
 chords = check[check.find("class ChordsFragment") : check.find("class GuitarFretboardView")]
 if not premium_chords and ("android.widget.PopupWindow(" not in chords or "PopupMenu(a, anchor)" in chords):
     raise SystemExit("FEHLER: Akkord-Dropdown-Validierung fehlgeschlagen.")
-if "#F0C29F" not in cs or "#C18A68" not in cs or "android:textColorPrimary" not in th:
+if "#F4F1ED" not in cs or "#C6B9AE" not in cs or "android:textColorPrimary" not in th:
     raise SystemExit("FEHLER: Kupfer-Typografie-Validierung fehlgeschlagen.")
 print("AKKORD-DROPDOWNS UND KUPFER-TYPOGRAFIE: PASS")
