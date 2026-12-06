@@ -167,6 +167,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          python3 -m py_compile ci/polish_chords_premium.py
           python3 ci/polish_chords_premium.py
 
       - name: Premium-Regler, Kontrollkästchen und Abschnittstitel erzeugen
