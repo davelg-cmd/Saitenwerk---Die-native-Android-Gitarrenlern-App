@@ -1152,12 +1152,11 @@ jobs:
           from pathlib import Path
           s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
           required=[
-              "SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V1",
+              "SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V2",
               "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
-              "fun fillFallbackLineTimes(duration: Double)",
-              "lineTimeCount() < lines.size",
-              "Videozeit als Fallback",
-              "if(activeIndex<0)",
+              "fun lineTimeCount(): Int",
+              "updateSongbookLine(seconds, times, lines, lineViews, scroll, status)",
+              "SONGBOOK_SYNC_STOP_ON_HOME",
           ]
           missing=[x for x in required if x not in s]
           if missing: raise SystemExit("SONGBOOK LIVE SYNC FEHLER: "+", ".join(missing))
