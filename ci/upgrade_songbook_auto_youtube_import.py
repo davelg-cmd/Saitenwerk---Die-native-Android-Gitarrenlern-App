@@ -434,6 +434,101 @@ if "YouTube-Verknüpfung fortsetzen (" not in s:
         raise SystemExit("FEHLER: Songbook-Home-Einfügepunkt nicht gefunden.")
     s=s.replace(home_anchor,home_block+home_anchor,1)
 
+# Apply the per-song progress/alignment upgrade even when the source backup already
+# contains an older startYoutubeAutoLinking implementation.
+sync_start=s.find("    private fun startYoutubeAutoLinking(source: String)")
+sync_end=s.find("\\n    private data class YoutubeMatch",sync_start)
+if sync_start<0 or sync_end<0:
+    raise SystemExit("FEHLER: Sammelverknüpfungsfunktion für Fortschrittsanzeige nicht gefunden.")
+sync_chunk=s[sync_start:sync_end]
+if "val syncProgressCard = card()" not in sync_chunk:
+    sync_chunk=sync_chunk.replace(
+        "        val batch = pending.take(100)\\n        youtubeAutoLinkRunning = true\\n        youtubePrefs.edit().putString(\\"pending_pdf_uri\\", source).apply()",
+        """        val batch = pending.take(100)
+        val appContext = requireContext().applicationContext
+        val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
+        youtubeAutoLinkRunning = true
+        youtubePrefs.edit().putString("pending_pdf_uri", source).apply()
+        val syncProgressCard = card()
+        val syncProgressStatus = label("Song-Abgleich wird vorbereitet …", 13f, Color.WHITE)
+        val syncProgressBar = ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = batch.size.coerceAtLeast(1)
+            progress = 0
+        }
+        syncProgressCard.addView(syncProgressStatus)
+        syncProgressCard.addView(syncProgressBar, LinearLayout.LayoutParams(-1, dp(7)).apply { topMargin = dp(8) })
+        root.addView(syncProgressCard, 0)""",1)
+    sync_chunk=sync_chunk.replace(
+        "            var linked = 0",
+        "            var linked = 0\\n            var synced = 0\\n            var syncWithoutCaptions = 0\\n            var processed = 0",1)
+    sync_chunk=sync_chunk.replace(
+        """            for (song in batch) {
+                val match = findBestYoutubeMatch(token, song)
+                when (match.status) {""",
+        """            for (song in batch) {
+                val current = processed + 1
+                activity?.runOnUiThread {
+                    if (isAdded) syncProgressStatus.text = "Song $current von ${batch.size} · Video und Text werden abgeglichen: ${song.title}"
+                }
+                val match = findBestYoutubeMatch(token, song)
+                when (match.status) {
+                    "ok" -> {
+                        if (!match.videoId.isNullOrBlank()) {
+                            db.updateYoutube(song.id, match.videoId)
+                            linked++
+                            val songLines = song.lyrics.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            val aligned = runCatching { autoAlignLyricsFromYoutube(match.videoId, songLines) }
+                                .getOrElse { org.json.JSONObject() }
+                            if (aligned.length() > 0) {
+                                performancePrefs.edit().putString("times_${song.id}", aligned.toString()).apply()
+                                synced++
+                            } else syncWithoutCaptions++
+                        }
+                    }""",1)
+    # Remove the old duplicate ok branch if present immediately after our replacement.
+    sync_chunk=sync_chunk.replace(
+        """                    "ok" -> {
+                        if (!match.videoId.isNullOrBlank()) {
+                            db.updateYoutube(song.id, match.videoId)
+                            linked++
+                        }
+                    }
+""","",1)
+    sync_chunk=sync_chunk.replace(
+        """                }
+            }
+
+            val remaining = db.unlinkedForSource(source).size""",
+        """                }
+                processed++
+                val completed = processed
+                activity?.runOnUiThread {
+                    if (isAdded) {
+                        syncProgressBar.max = batch.size.coerceAtLeast(1)
+                        syncProgressBar.progress = completed.coerceIn(0, syncProgressBar.max)
+                        syncProgressStatus.text = "Synchronisierung: $completed von ${batch.size} Songs · $synced mit Textmarken · $syncWithoutCaptions ohne Untertitel"
+                    }
+                }
+            }
+
+            val remaining = db.unlinkedForSource(source).size""",1)
+    sync_chunk=sync_chunk.replace(
+        "            youtubeAutoLinkRunning = false",
+        """            activity?.runOnUiThread {
+                if (isAdded) {
+                    syncProgressBar.progress = processed.coerceIn(0, syncProgressBar.max)
+                    syncProgressStatus.text = "Synchronisierung beendet: $processed von ${batch.size} Songs geprüft · $linked Videos · $synced mit Textmarken · $remaining offen"
+                }
+            }
+            youtubeAutoLinkRunning = false""",1)
+    s=s[:sync_start]+sync_chunk+s[sync_end:]
+if "autoAlignLyricsFromYoutube(match.videoId, songLines)" not in s:
+    raise SystemExit("FEHLER: Songtexte werden nicht pro Video einzeln abgeglichen.")
+if "syncProgressBar.progress = completed.coerceIn(0, syncProgressBar.max)" not in s:
+    raise SystemExit("FEHLER: Song-Synchronisierungsfortschritt fehlt.")
+if "val syncProgressCard = card()" not in s:
+    raise SystemExit("FEHLER: Fortschrittsleiste für Song-Abgleich fehlt.")
+
 required=[
     "fun unlinkedForSource(source: String)",
     "private fun startYoutubeAutoLinking(source: String)",
