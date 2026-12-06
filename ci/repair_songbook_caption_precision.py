@@ -56,13 +56,6 @@ elif "captionIndex in spoken.indices && spoken[captionIndex].precise" not in s:
     raise SystemExit("Word timestamp persistence block not found")
 
 
-# Explicitly type both fetcher result builders and their exception fallbacks.
-catch_clause = '}catch(_:Throwable){emptyList()}finally{connection.disconnect()}'
-if catch_clause in s:
-    s = s.replace(catch_clause, '}catch(_:Throwable){emptyList<Track>()}finally{connection.disconnect()}', 1)
-    if catch_clause in s:
-        s = s.replace(catch_clause, '}catch(_:Throwable){emptyList<TimedWord>()}finally{connection.disconnect()}', 1)
-
 # Explicitly type only the two caption fetch builders; other buildList calls
 # in this file (e.g. chord-label layout) must retain their own inferred types.
 track_fn = s.find("fun fetchTracks():List<Track>")
