@@ -440,7 +440,7 @@ required=[
     "private fun findBestYoutubeMatch(token: String, song: SongbookSong)",
     "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video",
     'youtubePrefs.edit().putString("pending_pdf_uri", source).apply()',
-    "Alle importierten Songs wurden mit passenden YouTube-Videos verknüpft."
+    "Alle importierten Songs wurden einzeln geprüft. $linked Videos wurden verknüpft; $synced Songs besitzen gespeicherte Untertitel-Zeitmarken. $syncWithoutCaptions Songs hatten keine nutzbaren Untertitel."
 ]
 missing=[x for x in required if x not in s]
 if missing:
