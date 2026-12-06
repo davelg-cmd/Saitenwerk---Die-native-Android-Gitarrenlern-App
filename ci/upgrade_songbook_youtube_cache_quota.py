@@ -102,13 +102,23 @@ s = s.replace('''        // YouTube's current default search quota is 100 search
 ''',1)
 
 s = s.replace('''            var apiMessage = ""
+            var processed = 0
             for (song in batch) {
+                val current = processed + 1
+                activity?.runOnUiThread {
+                    if (isAdded) syncProgressStatus.text = "Song $current von ${batch.size} · Video und Text werden abgeglichen: ${song.title}"
+                }
                 val match = findBestYoutubeMatch(token, song)
                 when (match.status) {
 ''','''            var apiMessage = ""
             var apiRequests = 0
             var batchLimitReached = false
+            var processed = 0
             for (song in batch) {
+                val current = processed + 1
+                activity?.runOnUiThread {
+                    if (isAdded) syncProgressStatus.text = "Song $current von ${batch.size} · Video und Text werden abgeglichen: ${song.title}"
+                }
                 val cached = cachedYoutubeMatch(song)
                 if (cached == null && apiRequests >= 10) {
                     batchLimitReached = true
@@ -156,16 +166,16 @@ s = s.replace('''                    quotaStopped -> {
                         AlertDialog.Builder(requireContext())
 ''',1)
 needle = '''                    remaining > 0 -> {
-                        Toast.makeText(requireContext(), "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(requireContext(), "$processed Songs einzeln geprüft, $linked Videos verknüpft und $synced Songs mit Untertitel-Zeitmarken synchronisiert. $remaining Songs sind noch offen.", Toast.LENGTH_LONG).show()
                     }
 '''
 replacement = '''                    batchLimitReached && remaining > 0 -> {
                         Toast.makeText(requireContext(),
-                            "$linked Songs neu verknüpft. $remaining Songs bleiben offen. Der nächste kleine Suchlauf kann später gestartet werden.",
+                            "$processed Songs einzeln geprüft, $linked Videos verknüpft und $synced Songs synchronisiert. $remaining Songs bleiben für den nächsten Suchlauf offen.",
                             Toast.LENGTH_LONG).show()
                     }
                     remaining > 0 -> {
-                        Toast.makeText(requireContext(), "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(requireContext(), "$processed Songs einzeln geprüft, $linked Videos verknüpft und $synced Songs mit Untertitel-Zeitmarken synchronisiert. $remaining Songs sind noch offen.", Toast.LENGTH_LONG).show()
                     }
 '''
 if needle not in s:
