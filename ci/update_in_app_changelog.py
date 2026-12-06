@@ -49,16 +49,42 @@ changes = """        val changes = listOf(
             "18.11.2026 · Build 390" to "Persönliches Heute-üben-Dashboard im Lernstudio mit Schnellstart, Wochenübersicht und direktem Einstieg in die Trainingseinheiten.",
             "18.11.2026 · Build 387" to "Ausgangsbasis für die anschließenden Lernstudio-, Trainings- und Fortschrittsverbesserungen."
         )"""
+historical_entries = """            "06.12.2026 · Build 1014" to "Lernpfad im Premium-Design: einheitliche Karten, besser lesbare Lernstufen, hervorgehobene Fortschrittsanzeige und übersichtlicheres persönliches Lernziel. Gespeicherte Lernziele, Abschlussstände, Fortschrittswerte und der direkte Einstieg ins Lernstudio bleiben erhalten.",
+            "06.12.2026 · Build 1010" to "Lernstudio im Premium-Design: Schnellstart, Tagesfokus, Level, Lernserie, Wochenziel, Skills und Erfolge mit einheitlichen Karten, Inter-Typografie, großzügigeren Abständen und besser lesbaren Bedienelementen. Trainingsabläufe, Zeitmessung und gespeicherter Lernfortschritt bleiben erhalten.",
+            "06.12.2026 · Build 1006" to "Akkordbibliothek optisch auf Premium-Niveau überarbeitet und Veröffentlichung repariert: Akkordübersicht, Suche, Filter, Favoriten, Griffbilder und Detailansicht vereinheitlicht. Die Beta-Veröffentlichung aktualisiert jetzt auch ein bereits vorhandenes GitHub-Release zuverlässig.",
+            "06.12.2026 · Build 997" to "Stimmgerät-Oberfläche überarbeitet: Instrument- und Stimmungswahl, Noten-/Frequenzanzeige, Status und Bedienelemente an das zentrale Premium-Design angepasst. Audio-Start, Audio-Stopp und alternative Stimmungen bleiben erhalten.",
+            "06.12.2026 · Build 995" to "Startseite und Einstellungen auf das Premium-Design umgestellt: klarere Hierarchie, Inter-Schrift, einheitliche Karten, größere Abstände und besser erkennbare Schnellstart-Aktionen. Update-Suche, Lernfortschritt-Reset und App-Informationen bleiben erhalten.",
+            "06.12.2026 · Build 993" to "Stimmgerät technisch abgesichert: Audio-Lebenszyklus und UI-Wiederherstellung verbessert, damit ein unerwartet beendeter Analyse-Thread erkannt und die Anzeige wiederhergestellt werden kann. Display-Wachfunktion und manuelles Stoppen berücksichtigt.",
+            "06.12.2026 · Build 982" to "Wiederverwendbare Premium-Steuerelemente ergänzt: Tempo-Regler und Kontrollkästchen verwenden gemeinsame Stile und einheitliche Maße. Vorhandene Eingaben und Trainingsfunktionen bleiben unverändert.",
+            "06.12.2026 · Build 980" to "Zentrales Designsystem und Typografie vereinheitlicht: Inter für die App-Oberfläche, eigene Schriftstufen für Überschriften, Fließtext und Beschriftungen; die kompakte Instrumentenschrift bleibt für musikalische Messwerte erhalten.",
+            "06.12.2026 · Build 977" to "Inter-Schriftfamilie eingebunden: Regular, Medium und SemiBold einschließlich Lizenzdatei integriert und in den wiederverwendbaren UI-Komponenten verfügbar gemacht.",
+            "06.12.2026 · Build 975" to "Gemeinsame Premium-Komponenten erweitert: native Kotlin-Komponenten für Regler, Kontrollkästchen und Abschnittstitel erstellt und in vorhandene Trainingsoberflächen eingebunden.",
+            "06.12.2026 · Build 970" to "Eingaben und Auswahlmenüs vereinheitlicht: wiederverwendbare native Spinner-, Eingabefeld- und Dialog-Komponenten eingeführt und an bestehende Einstellungen angebunden.",
+            "06.12.2026 · Build 965" to "Wiederverwendbare native UI-Komponenten eingeführt: Buttons, Karten und Textdarstellung zentralisiert, damit die App einheitliche Abstände, Formen und Typografie verwendet.",
+            "06.12.2026 · Build 959" to "Premium-Oberflächenelemente ergänzt: wiederverwendbare Hintergründe und Drawables für Karten, Schaltflächen und Bedienelemente erstellt und XML-Ressourcen validiert."
+"""
+changes = changes.replace(
+    '            "30.11.2026 · Build 745" to',
+    historical_entries + '            "30.11.2026 · Build 745" to',
+    1,
+)
 current_build_for_entry = int(os.environ.get("VERSION_CODE", "0")) - 1000
 if current_build_for_entry > 503:
     from datetime import datetime
     build_date = datetime.now().strftime("%d.%m.%Y")
     custom_description = os.environ.get("SAITENWERK_CHANGELOG_DESCRIPTION", "").strip()
     description = custom_description or (
+        "In-App-Changelog rückwirkend repariert: die fehlenden Premium- und Trainings-Meilensteine seit Build 745 werden ergänzt, bestehende Einträge bleiben erhalten und die Liste wird nach tatsächlicher Buildnummer sortiert."
+        if current_build_for_entry == 1015 else
         "In-App-Changelog dauerhaft verbessert: Build 655 ist jetzt korrekt als Sortierkorrektur dokumentiert. Bereits vorhandene Build-Einträge werden aus der vorherigen App-Version übernommen, fehlende historische Einträge bleiben erhalten und die gesamte Liste wird numerisch absteigend sortiert."
         if current_build_for_entry == 656 else
-        "Technische Verbesserungen und Fehlerkorrekturen an SaitenWerk."
+        ""
     )
+    if not description:
+        raise SystemExit(
+            "FEHLER: Für Build " + str(current_build_for_entry) + " fehlt eine konkrete Changelog-Beschreibung. " +
+            "Bitte SAITENWERK_CHANGELOG_DESCRIPTION im Workflow setzen; kein Platzhalter wird veröffentlicht."
+        )
     entry = f'            "{build_date} · Build {current_build_for_entry}" to "{description}",\n'
     changes = changes.replace("val changes = listOf(\n", "val changes = listOf(\n" + entry, 1)
 # Die endgültige Einfügung erfolgt erst nach dem Carry-forward und der Sortierung.
