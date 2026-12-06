@@ -56,6 +56,14 @@ elif "captionIndex in spoken.indices && spoken[captionIndex].precise" not in s:
     raise SystemExit("Word timestamp persistence block not found")
 
 
+# Explicit builder types avoid Kotlin inference failures with nested early returns.
+if "buildList{" in s:
+    s = s.replace("buildList{", "buildList<Track>{", 1)
+    s = s.replace("buildList{", "buildList<TimedWord>{", 1)
+elif "buildList<TimedWord>{" not in s:
+    raise SystemExit("Caption list builders not found")
+s = s.replace("return emptyList()", "return emptyList<TimedWord>()", 1) if "return emptyList()" in s[s.find("fun fetchWords"): ] else s
+
 # Drop stale word/chord timestamps once for each song. Build 1041 and earlier
 # could persist fabricated phrase-split timestamps; keep numeric line anchors/manual edits.
 cache_anchor = '''        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }'''
@@ -108,6 +116,7 @@ checks = [
     "Untertitel-Wortmarken aktiv",
     "Zeilen-Synchronisierung (geschätzt)",
     "caption_precision_v1_",
+    "buildList<TimedWord>{",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
