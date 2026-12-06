@@ -437,13 +437,13 @@ if "YouTube-Verknüpfung fortsetzen (" not in s:
 # Apply the per-song progress/alignment upgrade even when the source backup already
 # contains an older startYoutubeAutoLinking implementation.
 sync_start=s.find("    private fun startYoutubeAutoLinking(source: String)")
-sync_end=s.find("\\n    private data class YoutubeMatch",sync_start)
+sync_end=s.find("\n    private data class YoutubeMatch",sync_start)
 if sync_start<0 or sync_end<0:
     raise SystemExit("FEHLER: Sammelverknüpfungsfunktion für Fortschrittsanzeige nicht gefunden.")
 sync_chunk=s[sync_start:sync_end]
 if "val syncProgressCard = card()" not in sync_chunk:
     sync_chunk=sync_chunk.replace(
-        "        val batch = pending.take(100)\\n        youtubeAutoLinkRunning = true\\n        youtubePrefs.edit().putString(\\"pending_pdf_uri\\", source).apply()",
+        "        val batch = pending.take(100)\n        youtubeAutoLinkRunning = true\n        youtubePrefs.edit().putString(\\"pending_pdf_uri\\", source).apply()",
         """        val batch = pending.take(100)
         val appContext = requireContext().applicationContext
         val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
@@ -460,7 +460,7 @@ if "val syncProgressCard = card()" not in sync_chunk:
         root.addView(syncProgressCard, 0)""",1)
     sync_chunk=sync_chunk.replace(
         "            var linked = 0",
-        "            var linked = 0\\n            var synced = 0\\n            var syncWithoutCaptions = 0\\n            var processed = 0",1)
+        "            var linked = 0\n            var synced = 0\n            var syncWithoutCaptions = 0\n            var processed = 0",1)
     sync_chunk=sync_chunk.replace(
         """            for (song in batch) {
                 val match = findBestYoutubeMatch(token, song)
