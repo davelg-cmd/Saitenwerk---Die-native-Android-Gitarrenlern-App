@@ -65,8 +65,8 @@ replace("""            box.addView(TextView(a).apply { text = value; textSize = 
             box.addView(TextView(a).apply { text = label; textSize = 11f; setTextColor(a.getColor(R.color.sw_muted)); setPadding(0, a.dp(2), 0, 0) })""",
 """            box.addView(TextView(a).apply { text = value; textSize = 19f; typeface = SaitenwerkTypography.semiBold(a); setTextColor(a.getColor(R.color.sw_color_accent_bright)) })
             box.addView(TextView(a).apply { text = label; textSize = 11f; typeface = SaitenwerkTypography.regular(a); setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, a.dp(3), 0, 0) })""", "Atlas-Statistiken")
-replace("""            cornerRadius = a.dp(16).toFloat(); setColor(a.getColor(R.color.sw_surface))
-            setStroke(a.dp(1), a.getColor(R.color.sw_outline))""",
+replace("""                cornerRadius = a.dp(16).toFloat(); setColor(a.getColor(R.color.sw_surface))
+                setStroke(a.dp(1), a.getColor(R.color.sw_outline))""",
 """            cornerRadius = a.dp(16).toFloat(); setColor(a.getColor(R.color.sw_color_surface))
             setStroke(a.dp(1), a.getColor(R.color.sw_color_outline))""", "Suchfeld-Hintergrund")
 replace("""            textSize = 14f; setSingleLine(true)
