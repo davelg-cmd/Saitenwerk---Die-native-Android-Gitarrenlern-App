@@ -125,16 +125,14 @@ if apply_start < 0 or apply_end < 0:
     raise SystemExit("Songbook applyVideoTime block missing")
 apply_chunk = show_chunk[apply_start:apply_end]
 apply_chunk = apply_chunk.replace("updateSongbookLine(seconds, times,", "updateSongbookLine(seconds, playbackTimes,")
-apply_chunk = apply_chunk.replace(
-    'val chord = karaokeChords.lastOrNull { it.line==activeLine && it.position<=fraction }\\n                currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name\\n                chordDiagram.setChord(chord?.name ?: chordMap.optString(activeLine.toString()).substringBefore(" · ").trim())',
-    ''
+apply_chunk = re.sub(
+    r'(?m)^\s*val chord = karaokeChords\.lastOrNull \{.*\}\n\s*currentChord\.text = if\(chord==null\).*\n\s*chordDiagram\.setChord\(.*\)\n?',
+    '',
+    apply_chunk
 )
 apply_chunk = apply_chunk.replace('times.optDouble(activeLine.toString(), seconds)', 'playbackTimes.optDouble(activeLine.toString(), seconds)')
 apply_chunk = apply_chunk.replace('if(times.has(idx.toString())) times.optDouble(idx.toString())', 'if(playbackTimes.has(idx.toString())) playbackTimes.optDouble(idx.toString())')
-apply_chunk = apply_chunk.replace(
-    'currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name',
-    'currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name\n                chordDiagram.setChord(chord?.name ?: chordMap.optString(activeLine.toString()).substringBefore(" · ").trim())'
-)
+
 show_chunk = show_chunk[:apply_start] + apply_chunk + show_chunk[apply_end:]
 
 # Re-run caption alignment when word-level timings are missing, even if line starts exist.
