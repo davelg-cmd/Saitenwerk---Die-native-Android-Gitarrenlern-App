@@ -80,9 +80,9 @@ replace("""        val detailCard = a.card().apply { visibility = View.GONE; rad
 """        val detailCard = a.card().apply { visibility = View.GONE; radius = a.dp(22).toFloat(); strokeColor = a.getColor(R.color.sw_color_outline); strokeWidth = a.dp(1) }
         val detail = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(20), a.dp(20), a.dp(20)) }""", "Detailkarte")
 replace("""            nameBlock.addView(TextView(a).apply { text = ch.name; textSize = 31f; setTypeface(typeface, 1); setTextColor(a.getColor(R.color.sw_copper)) })
-            nameBlock.addView(TextView(a).apply { text = ch.quality + if (ch.note.isNotBlank()) " · \${ch.note}" else ""; textSize = 12f; setTextColor(a.getColor(R.color.sw_muted)); setPadding(0, a.dp(2), 0, 0) })""",
+            nameBlock.addView(TextView(a).apply { text = ch.quality + if (ch.note.isNotBlank()) " · ${ch.note}" else ""; textSize = 12f; setTextColor(a.getColor(R.color.sw_muted)); setPadding(0, a.dp(2), 0, 0) })""",
 """            nameBlock.addView(TextView(a).apply { text = ch.name; textSize = 32f; typeface = SaitenwerkTypography.semiBold(a); setTextColor(a.getColor(R.color.sw_color_accent_bright)) })
-            nameBlock.addView(TextView(a).apply { text = ch.quality + if (ch.note.isNotBlank()) " · \${ch.note}" else ""; textSize = 13f; typeface = SaitenwerkTypography.regular(a); setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, a.dp(3), 0, 0) })""", "Detailkopf")
+            nameBlock.addView(TextView(a).apply { text = ch.quality + if (ch.note.isNotBlank()) " · ${ch.note}" else ""; textSize = 13f; typeface = SaitenwerkTypography.regular(a); setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, a.dp(3), 0, 0) })""", "Detailkopf")
 replace("""                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8))
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = a.dp(18).toFloat(); setColor(a.getColor(R.color.sw_surface2)) }""",
