@@ -7,14 +7,19 @@ root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
-class_anchor = "class SongbookFragment : Fragment(), SaitenWerkBackHandler {"
+import re
+
 if "private val songSyncHandler = android.os.Handler" not in s:
-    if class_anchor not in s:
-        raise SystemExit("SongbookFragment declaration missing")
-    s = s.replace(class_anchor, class_anchor + """
-    private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var songSyncPoll: Runnable? = null
-""", 1)
+    property_match = re.search(r"(?m)^(\\s*)private var songDetailOpen\\s*=\\s*false\\s*$", s)
+    if not property_match:
+        raise SystemExit("Songbook detail-state property missing")
+    indent = property_match.group(1)
+    fields = (
+        indent + "private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())\n" +
+        indent + "private var songSyncPoll: Runnable? = null\n"
+    )
+    s = s[:property_match.start()] + fields + s[property_match.start():]
+
 if "override fun onDestroyView()" not in s:
     back_anchor = "    override fun handleSaitenWerkBack(): Boolean {"
     cleanup = """    override fun onDestroyView() {
