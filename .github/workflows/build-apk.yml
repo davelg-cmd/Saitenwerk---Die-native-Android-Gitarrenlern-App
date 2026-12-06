@@ -1155,7 +1155,7 @@ jobs:
               "SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V2",
               "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
               "fun lineTimeCount(): Int",
-              "updateSongbookLine(seconds, times, lines, lineViews, scroll, status)",
+              "updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)",
               "SONGBOOK_SYNC_STOP_ON_HOME",
           ]
           missing=[x for x in required if x not in s]
