@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Reliable Songbook playback clock and lyric/chord fallback synchronization."""
+"""Repair Songbook playback clock polling and lyric/chord refresh."""
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
+class_anchor = "class SongbookFragment : Fragment() {"
 if "private val songSyncHandler = android.os.Handler" not in s:
-    class_anchor = "class SongbookFragment : Fragment() {"
     if class_anchor not in s:
         raise SystemExit("SongbookFragment class declaration missing")
     s = s.replace(class_anchor, class_anchor + """
@@ -18,7 +19,7 @@ if "private val songSyncHandler = android.os.Handler" not in s:
 """, 1)
 
 if "override fun onDestroyView()" not in s:
-    create_anchor = "    override fun onCreateView("
+    anchor = "    override fun onCreateView("
     cleanup = """    override fun onDestroyView() {
         songSyncActive = false
         songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
@@ -28,144 +29,82 @@ if "override fun onDestroyView()" not in s:
     }
 
 """
-    if create_anchor not in s:
-        raise SystemExit("Songbook onCreateView insertion point missing")
-    s = s.replace(create_anchor, cleanup + create_anchor, 1)
+    if anchor not in s:
+        raise SystemExit("Songbook onCreateView anchor missing")
+    s = s.replace(anchor, cleanup + anchor, 1)
 
-a = "        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }\n"
-b = a + r'''        fun lineTimeCount(): Int = times.keys().asSequence().count { key ->
-            val index = key.toIntOrNull()
-            index != null && index in lines.indices && times.optDouble(key, Double.NaN).isFinite()
-        }
-        fun fillFallbackLineTimes(duration: Double) {
-            if (!duration.isFinite() || duration <= 2.0 || lines.isEmpty()) return
-            val step = (duration * 0.88 / (lines.size + 1).coerceAtLeast(2)).coerceAtLeast(0.5)
-            lines.indices.forEach { index ->
-                val key = index.toString()
-                val current = times.optDouble(key, Double.NaN)
-                if (!current.isFinite() || current < 0.0 || current >= duration) {
-                    times.put(key, (0.06 * duration + (index + 1) * step).coerceIn(0.0, duration - 0.25))
-                }
-            }
-            var previous = -0.01
-            lines.indices.forEach { index ->
-                val key = index.toString()
-                val current = times.optDouble(key, Double.NaN)
-                if (current.isFinite()) {
-                    val adjusted = current.coerceAtLeast(previous + 0.05).coerceAtMost(duration - 0.1)
-                    times.put(key, adjusted)
-                    previous = adjusted
-                }
-            }
-            times.put("_fallback_v1", true)
-            prefs.edit().putString(timeKey, times.toString()).apply()
-        }
-'''
-if a in s:
-    s = s.replace(a, b, 1)
-elif "fun fillFallbackLineTimes(duration: Double)" not in s:
-    raise SystemExit("line timing helper anchor missing")
+show_anchor = "    private fun showSong(song: SongbookSong) {"
+if show_anchor not in s:
+    raise SystemExit("Songbook showSong anchor missing")
+if "songSyncActive = true" not in s:
+    s = s.replace(show_anchor, show_anchor + """
+        songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
+        songSyncPoll = null
+        songSyncActive = true
+""", 1)
 
-a = "        val back = button(\"‹  Songbook\")"
-b = r'''        val liveSyncPoll = object : Runnable {
+home_anchor = "    private fun buildHome() {"
+if home_anchor in s and "songSyncActive = false" not in s:
+    s = s.replace(home_anchor, home_anchor + """
+        songSyncActive = false
+        songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
+        songSyncPoll = null
+""", 1)
+
+if "fun lineTimeCount(): Int" not in s:
+    lines_match = re.search(r"(?m)^([ \t]*)val lines\s*=\s*song\.lyrics\.lines\(\).*?$", s)
+    if not lines_match:
+        raise SystemExit("Songbook lyric lines declaration missing")
+    indent = lines_match.group(1)
+    helper = "\n" + indent + """fun lineTimeCount(): Int = times.keys().asSequence().count { key ->
+""" + indent + """    val index = key.toIntOrNull()
+""" + indent + """    index != null && index in lines.indices && times.optDouble(key, Double.NaN).isFinite()
+""" + indent + """}
+"""
+    s = s[:lines_match.end()] + helper + s[lines_match.end():]
+
+render_anchor = "        renderSongbookLines(lines,chords,lineViews,scroll){selectedLine=it}"
+if render_anchor not in s:
+    render_anchor = "        renderSongbookLines(lines, chords, lineViews, scroll)"
+if "val liveSyncPoll = object : Runnable" not in s:
+    if render_anchor not in s:
+        raise SystemExit("Songbook renderSongbookLines anchor missing")
+    poller = """
+        val liveSyncPoll = object : Runnable {
             override fun run() {
                 val playerView = web
                 if (!songSyncActive || playerView == null || !isAdded) return
-                playerView.evaluateJavascript("(window.currentTime && window.player ? window.currentTime() : -1)") { raw ->
+                playerView.evaluateJavascript("(window.player && typeof player.getCurrentTime==='function' ? String(player.getCurrentTime()) : '-1')") { raw ->
                     val seconds = raw?.trim()?.trim('"')?.toDoubleOrNull()
-                    if (seconds != null && seconds.isFinite() && seconds >= 0.0) applyVideoTime(seconds)
+                    if (seconds != null && seconds.isFinite() && seconds >= 0.0) {
+                        updateSongbookLine(seconds, times, lines, lineViews, scroll, status)
+                    }
                 }
-                if (songSyncActive && web != null && isAdded) songSyncHandler.postDelayed(this, 200L)
+                if (songSyncActive && web != null && isAdded) songSyncHandler.postDelayed(this, 250L)
             }
         }
         songSyncPoll = liveSyncPoll
+        songSyncHandler.postDelayed(liveSyncPoll, 500L)
+"""
+    s = s.replace(render_anchor, render_anchor + poller, 1)
 
-''' + a
-if a in s and "val liveSyncPoll = object : Runnable" not in s:
-    s = s.replace(a, b, 1)
-elif "val liveSyncPoll = object : Runnable" not in s:
-    raise SystemExit("poller insertion anchor missing")
+s = s.replace('times.length() + " Zeitmarken"', 'lineTimeCount() + " Textmarken"')
+s = s.replace('times.length() + " von " + lines.size + " Zeilen"', 'lineTimeCount() + " von " + lines.size + " Zeilen"')
 
-a = "            playerCard.addView(web, LinearLayout.LayoutParams(-1, dp(220)))\n            root.addView(playerCard)"
-b = a + "\n            songSyncHandler.postDelayed(liveSyncPoll, 500L)"
-if a in s:
-    s = s.replace(a, b, 1)
-elif "songSyncHandler.postDelayed(liveSyncPoll, 500L)" not in s:
-    raise SystemExit("WebView attach anchor missing")
-
-s = s.replace('''                                if (times.length() > 0)
-                                    "Video bereit · Textlauf aktiv · " + times.length() + " Zeitmarken"''',
-              '''                                if (lineTimeCount() > 0)
-                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"''', 1)
-s = s.replace('''            if (times.length() > 0)
-                "Synchronisiert: " + times.length() + " von " + lines.size + " Zeilen"''',
-              '''            if (lineTimeCount() > 0)
-                "Synchronisiert: " + lineTimeCount() + " von " + lines.size + " Zeilen"''', 1)
-s = s.replace("if (times.length() < lines.size && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty())",
-              "if (lineTimeCount() < lines.size && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty())", 1)
-s = s.replace('''                        status?.text = "Keine passenden Untertitel gefunden. Zeitmarken können manuell gesetzt werden."''',
-              '''                        fillFallbackLineTimes(videoDuration)
-                        status?.text = if (lineTimeCount() > 0)
-                            "Automatischer Textlauf aktiv · Videozeit als Fallback · Zeitmarken können angepasst werden."
-                        else "Keine Untertitel oder Videolaufzeit verfügbar. Zeitmarken können manuell gesetzt werden."''', 1)
-s = s.replace('''                        prefs.edit().putString(timeKey, times.toString()).apply()
-                        status?.text = "Automatisch synchronisiert: " + times.length() + " von " + lines.size + " Zeilen"''',
-              '''                        fillFallbackLineTimes(videoDuration)
-                        prefs.edit().putString(timeKey, times.toString()).apply()
-                        status?.text = "Automatisch synchronisiert: " + lineTimeCount() + " von " + lines.size + " Zeilen"''', 1)
-
-old = '''        var activeIndex=-1
-        if(chordLabels.isNotEmpty() && next>=0){
-            val ordered=chordLabels.mapIndexed{idx,v->idx to ((v.tag as? Number)?.toFloat()?:0f)}.sortedBy{it.second}
-            var latestChordTime=Double.NEGATIVE_INFINITY
-            ordered.forEachIndexed{order,(idx,_) ->
-                val chordTime=times.optDouble("c_"+next+"_"+order,Double.NaN)
-                if(chordTime.isFinite() && chordTime<=seconds && chordTime>=latestChordTime){
-                    latestChordTime=chordTime
-                    activeIndex=idx
-                }
-            }
-        }'''
-new = '''        var activeIndex=-1
-        if(chordLabels.isNotEmpty() && next>=0){
-            val ordered=chordLabels.mapIndexed{idx,v->idx to ((v.tag as? Number)?.toFloat()?:0f)}.sortedBy{it.second}
-            var latestChordTime=Double.NEGATIVE_INFINITY
-            ordered.forEachIndexed{order,(idx,_) ->
-                val chordTime=times.optDouble("c_"+next+"_"+order,Double.NaN)
-                if(chordTime.isFinite() && chordTime<=seconds && chordTime>=latestChordTime){
-                    latestChordTime=chordTime
-                    activeIndex=idx
-                }
-            }
-            if(activeIndex<0){
-                val lineEnd=(next+1 until lines.size).firstNotNullOfOrNull { i ->
-                    val t=times.optDouble(i.toString(),Double.NaN)
-                    if(t.isFinite() && t>lineStart) t else null
-                } ?: (lineStart+4.0)
-                val progress=((seconds-lineStart)/(lineEnd-lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f,1f)
-                ordered.forEach { (idx,position) -> if(position<=progress) activeIndex=idx }
-            }
-        }'''
-if old in s:
-    s = s.replace(old, new, 1)
-elif new not in s:
-    raise SystemExit("chord playback activation anchor missing")
-
-marker = "// SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V1"
+marker = "// SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V2"
 if marker not in s:
     s += "\n" + marker + "\n"
 required = [
     "private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())",
     "val liveSyncPoll = object : Runnable",
     "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
-    "fun fillFallbackLineTimes(duration: Double)",
-    "Videozeit als Fallback",
+    "updateSongbookLine(seconds, times, lines, lineViews, scroll, status)",
+    "fun lineTimeCount(): Int",
 ]
-missing = [x for x in required if x not in s]
+missing = [item for item in required if item not in s]
 if missing:
-    raise SystemExit("Songbook live-sync repair incomplete: " + ", ".join(missing))
+    raise SystemExit("Songbook sync repair incomplete: " + ", ".join(missing))
 if s.count("val liveSyncPoll = object : Runnable") != 1:
-    raise SystemExit("Songbook live-sync poller duplicated")
+    raise SystemExit("Songbook sync poller is not unique")
 p.write_text(s, encoding="utf-8")
-print("SONGBOOK LIVE SYNC REPAIR: PASS")
-print("Native WebView clock polling, fallback lyric timing, chord progression fallback and lifecycle cleanup verified.")
+print("SONGBOOK LIVE SYNC REPAIR V2: PASS")
