@@ -163,6 +163,89 @@ if auto_pos >= 0:
 
 s = s[:show_start] + show_chunk + s[show_end:]
 
+
+# Preserve word-level subtitle timestamps and chord timestamps in the live playback clock.
+auto_align_anchor = '''                        result.put("c_"+lineIndex+"_"+chordIndex,chordTime)
+                    }
+                    cursor=maxOf(cursor,bestEnd)'''
+auto_align_replacement = '''                        result.put("c_"+lineIndex+"_"+chordIndex,chordTime)
+                    }
+                    bestWordMatches.forEach { (wordIndex, captionIndex) ->
+                        if (captionIndex in spoken.indices) result.put("w_"+lineIndex+"_"+wordIndex, spoken[captionIndex].time)
+                    }
+                    cursor=maxOf(cursor,bestEnd)'''
+if auto_align_anchor in s:
+    s = s.replace(auto_align_anchor, auto_align_replacement, 1)
+elif 'result.put("w_"+lineIndex+"_"+wordIndex' not in s:
+    raise SystemExit("Songbook word timestamp insertion anchor missing")
+
+# Copy all exact chord/word timing keys, not only numeric line-start keys.
+numeric_copy = 'times.keys().asSequence().filter { key -> key.toIntOrNull() != null && key.toInt() in lines.indices }.forEach { key -> playbackTimes.put(key, times.optDouble(key)) }'
+if numeric_copy in s:
+    s = s.replace(numeric_copy, numeric_copy + '''
+                        times.keys().asSequence().filter { it.startsWith("c_") || it.startsWith("w_") }.forEach { key -> playbackTimes.put(key, times.optDouble(key)) }''', 1)
+else:
+    raise SystemExit("Songbook playback timestamp copy anchor missing")
+
+# Highlight each word at its own caption timestamp; retain the estimate only when word times are unavailable.
+old_highlight = '''                var remainingPlayedChars = (lyricViews.sumOf { it.text.length } * fraction).toInt()
+                lyricViews.forEach { lyricView ->
+                    val plainText = lyricView.text.toString()
+                    val playedChars = remainingPlayedChars.coerceIn(0, plainText.length)
+                    val karaokeText = android.text.SpannableString(plainText)
+                    if (playedChars > 0) karaokeText.setSpan(
+                        android.text.style.ForegroundColorSpan(Color.rgb(255, 190, 112)),
+                        0, playedChars, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    lyricView.text = karaokeText
+                    remainingPlayedChars = (remainingPlayedChars - plainText.length).coerceAtLeast(0)
+                }'''
+new_highlight = '''                val cleanLine = lines[activeLine].replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "")
+                val timedWords = Regex("\\\\S+").findAll(cleanLine).mapNotNull { match ->
+                    val normalized = match.value.lowercase(java.util.Locale.ROOT)
+                        .replace("ß", "ss").replace(Regex("[^\\\\p{L}\\\\p{N}]"), "")
+                    if (normalized.length <= 1) null else {
+                        val wordIndex = Regex("\\\\S+").findAll(cleanLine).takeWhile { it.range.first < match.range.first }
+                            .count { it.value.lowercase(java.util.Locale.ROOT).replace("ß", "ss").replace(Regex("[^\\\\p{L}\\\\p{N}]"), "").length > 1 }
+                        val wordTime = playbackTimes.optDouble("w_" + activeLine + "_" + wordIndex, Double.NaN)
+                        if (wordTime.isFinite()) match.range to wordTime else null
+                    }
+                }.toList()
+                var globalOffset = 0
+                var remainingPlayedChars = (lyricViews.sumOf { it.text.length } * fraction).toInt()
+                lyricViews.forEach { lyricView ->
+                    val plainText = lyricView.text.toString()
+                    val karaokeText = android.text.SpannableString(plainText)
+                    if (timedWords.isNotEmpty()) {
+                        timedWords.forEach { (range, wordTime) ->
+                            val start = maxOf(range.first, globalOffset) - globalOffset
+                            val end = minOf(range.last + 1, globalOffset + plainText.length) - globalOffset
+                            if (wordTime <= seconds && start < end) karaokeText.setSpan(
+                                android.text.style.ForegroundColorSpan(Color.rgb(255, 190, 112)),
+                                start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        }
+                    } else {
+                        val playedChars = remainingPlayedChars.coerceIn(0, plainText.length)
+                        if (playedChars > 0) karaokeText.setSpan(
+                            android.text.style.ForegroundColorSpan(Color.rgb(255, 190, 112)),
+                            0, playedChars, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        remainingPlayedChars = (remainingPlayedChars - plainText.length).coerceAtLeast(0)
+                    }
+                    lyricView.text = karaokeText
+                    globalOffset += plainText.length
+                }'''
+if old_highlight in s:
+    s=s.replace(old_highlight,new_highlight,1)
+elif 'val timedWords = Regex' not in s:
+    raise SystemExit("Songbook karaoke highlight block missing")
+
+# Keep manual corrections in the live clock immediately.
+manual_anchor = 'times.put(index.toString(), seconds)'
+if manual_anchor in s:
+    s=s.replace(manual_anchor, manual_anchor + '\n                    playbackTimes.put(index.toString(), seconds)',1)
+
 # Animate chord labels by their stored in-line position even when word-level chord timestamps are absent.
 old_chord_loop = '''            ordered.forEachIndexed{order,(idx,_) ->
                 val chordTime=times.optDouble("c_"+next+"_"+order,Double.NaN)
