@@ -10,7 +10,7 @@ s = p.read_text(encoding="utf-8")
 import re
 
 if "private val songSyncHandler = android.os.Handler" not in s:
-    property_match = re.search(r"(?m)^([ \\t]*)private var songDetailOpen *= *false *$", s)
+    property_match = re.search("(?m)^([ \\t]*)private var songDetailOpen *= *false *$", s)
     if not property_match:
         raise SystemExit("Songbook detail-state property missing")
     indent = property_match.group(1)
