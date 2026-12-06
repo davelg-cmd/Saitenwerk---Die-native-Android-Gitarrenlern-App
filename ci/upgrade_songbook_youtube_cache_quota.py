@@ -164,6 +164,33 @@ s = s.replace('''                    quotaStopped -> {
 ''','''                    quotaStopped -> {
                         AlertDialog.Builder(requireContext())
 ''',1)
+# Apply quota-aware request pacing to the newer per-song sync loop as well.
+sync_start=s.find("    private fun startYoutubeAutoLinking(source: String)")
+sync_end=s.find("\\n    private data class YoutubeMatch",sync_start)
+if sync_start<0 or sync_end<0:
+    raise SystemExit("FEHLER: Sammelverknüpfung für Quota-Schutz nicht gefunden.")
+sync_chunk=s[sync_start:sync_end]
+if "var batchLimitReached = false" not in sync_chunk:
+    sync_chunk=sync_chunk.replace(
+        '            var apiMessage = ""',
+        '            var apiMessage = ""\\n            var apiRequests = 0\\n            var batchLimitReached = false',1)
+if "val cached = cachedYoutubeMatch(song)" not in sync_chunk:
+    sync_chunk=sync_chunk.replace(
+        "                val match = findBestYoutubeMatch(token, song)",
+        """                val cached = cachedYoutubeMatch(song)
+                if (cached == null && apiRequests >= 10) {
+                    batchLimitReached = true
+                    break
+                }
+                if (cached == null) {
+                    apiRequests++
+                    if (apiRequests > 1) Thread.sleep(1200)
+                }
+                val match = cached ?: findBestYoutubeMatch(token, song)""",1)
+s=s[:sync_start]+sync_chunk+s[sync_end:]
+if "var batchLimitReached = false" not in sync_chunk or "val cached = cachedYoutubeMatch(song)" not in sync_chunk:
+    raise SystemExit("FEHLER: Quota-Schutz wurde nicht in den per-Song-Abgleich übernommen.")
+
 needle = '''                    remaining > 0 -> {
                         Toast.makeText(requireContext(), "$processed Songs einzeln geprüft, $linked Videos verknüpft und $synced Songs mit Untertitel-Zeitmarken synchronisiert. $remaining Songs sind noch offen.", Toast.LENGTH_LONG).show()
                     }
