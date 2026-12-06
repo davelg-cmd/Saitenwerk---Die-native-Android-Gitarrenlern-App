@@ -23,7 +23,7 @@ def replace_token_time(match):
     indent = match.group("indent")
     return (
         indent + "// Phrase segments do not provide individual word timestamps.\n" +
-        indent + "val t=base\\n" +
+        indent + "val t=base\n" +
         indent + "add(TimedWord(word,t,offset.isFinite() && pieces.size==1))"
     )
 s, replacements = old_block.subn(replace_token_time, s, count=1)
