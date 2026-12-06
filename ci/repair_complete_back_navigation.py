@@ -147,60 +147,62 @@ if "navigateTo(destination)" not in main:
         "remember active destination"
     )
 
-main = replace_once(
-    main,
-    """class ChordsFragment : Fragment() {
-    // SAITENWERK_CHORDS_PREMIUM_V1
-    private var detailBackCallback: OnBackPressedCallback? = null
-    private var closeDetailAction: (() -> Unit)? = null
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val callback = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() { closeDetailFromNavigation() }
+if "class ChordsFragment : Fragment(), SaitenWerkBackHandler" not in main:
+    main = replace_once(
+        main,
+        """class ChordsFragment : Fragment() {
+        // SAITENWERK_CHORDS_PREMIUM_V1
+        private var detailBackCallback: OnBackPressedCallback? = null
+        private var closeDetailAction: (() -> Unit)? = null
+    
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            val callback = object : OnBackPressedCallback(false) {
+                override fun handleOnBackPressed() { closeDetailFromNavigation() }
+            }
+            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
+            detailBackCallback = callback
         }
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
-        detailBackCallback = callback
-    }
-
-    fun closeDetailFromNavigation() { closeDetailAction?.invoke() }
-
-    override fun onDestroyView() {
-        detailBackCallback = null
-        closeDetailAction = null
-        super.onDestroyView()
-    }""",
-    """class ChordsFragment : Fragment(), SaitenWerkBackHandler {
-    // SAITENWERK_CHORDS_PREMIUM_V1
-    private var detailOpen = false
-    private var closeDetailAction: (() -> Unit)? = null
-
-    override fun handleSaitenWerkBack(): Boolean {
-        if (!detailOpen) return false
-        closeDetailAction?.invoke()
-        return true
-    }
-
-    fun closeDetailFromNavigation() { handleSaitenWerkBack() }
-
-    override fun onDestroyView() {
-        detailOpen = false
-        closeDetailAction = null
-        super.onDestroyView()
-    }""",
-    "Chord fragment central back handler"
-)
-main = replace_once(main, "            detailBackCallback?.isEnabled = true\n", "            detailOpen = true\n", "Chord detail activation")
-main = replace_once(
-    main,
-    """            detailCard.visibility = View.GONE
-            selected = null
-            detailBackCallback?.isEnabled = false""",
-    """            detailCard.visibility = View.GONE
-            selected = null
-            detailOpen = false""",
-    "Chord detail close state"
-)
+    
+        fun closeDetailFromNavigation() { closeDetailAction?.invoke() }
+    
+        override fun onDestroyView() {
+            detailBackCallback = null
+            closeDetailAction = null
+            super.onDestroyView()
+        }""",
+        """class ChordsFragment : Fragment(), SaitenWerkBackHandler {
+        // SAITENWERK_CHORDS_PREMIUM_V1
+        private var detailOpen = false
+        private var closeDetailAction: (() -> Unit)? = null
+    
+        override fun handleSaitenWerkBack(): Boolean {
+            if (!detailOpen) return false
+            closeDetailAction?.invoke()
+            return true
+        }
+    
+        fun closeDetailFromNavigation() { handleSaitenWerkBack() }
+    
+        override fun onDestroyView() {
+            detailOpen = false
+            closeDetailAction = null
+            super.onDestroyView()
+        }""",
+        "Chord fragment central back handler"
+    )
+    main = replace_once(main, "            detailBackCallback?.isEnabled = true\n", "            detailOpen = true\n", "Chord detail activation")
+    main = replace_once(
+        main,
+        """            detailCard.visibility = View.GONE
+                selected = null
+                detailBackCallback?.isEnabled = false""",
+        """            detailCard.visibility = View.GONE
+                selected = null
+                detailOpen = false""",
+        "Chord detail close state"
+    )
+    
 
 main = replace_once(
     main,
