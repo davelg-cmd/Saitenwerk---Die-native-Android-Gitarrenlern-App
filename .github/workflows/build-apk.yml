@@ -724,6 +724,13 @@ jobs:
           python3 ci/upgrade_songbook_auto_youtube_import.py
           python3 ci/upgrade_songbook_youtube_cache_quota.py
 
+      - name: Songbook-Synchronisierung und sichtbaren Fortschritt validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/validate_songbook_sync.py
+
       - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
