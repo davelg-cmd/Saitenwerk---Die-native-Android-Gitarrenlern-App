@@ -251,6 +251,14 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_learning_studio.py
 
+      - name: Lernstudio auf Premium-Design umstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/polish_learning_studio_premium.py
+          python3 ci/polish_learning_studio_premium.py
+
       - name: Akkord-Blitztrainer und Griffbilder validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
