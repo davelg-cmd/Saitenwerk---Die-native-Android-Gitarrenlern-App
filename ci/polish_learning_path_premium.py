@@ -44,13 +44,13 @@ once('''        val progressLabel = TextView(a).apply { setTextColor(a.getColor(
         }
         root.addView(progressLabel)
         root.addView(progress, LinearLayout.LayoutParams(-1, a.dp(8)).apply { setMargins(0, 0, 0, a.dp(18)) })''', "Fortschrittsanzeige")
-once('''        fun refresh() { val mask = prefs.getInt(key, 0); val count = Integer.bitCount(mask); progress.progress = count; progressLabel.text = "$count von \${stages.size} Lernstufen abgeschlossen · \${count * 100 / stages.size}%" }
+once('''        fun refresh() { val mask = prefs.getInt(key, 0); val count = Integer.bitCount(mask); progress.progress = count; progressLabel.text = "$count von ${stages.size} Lernstufen abgeschlossen · ${count * 100 / stages.size}%" }
         val goalCard = a.card(); val goalBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14)) }''',
 '''        fun refresh() {
             val mask = prefs.getInt(key, 0)
             val count = Integer.bitCount(mask)
             progress.progress = count
-            progressLabel.text = "$count von \${stages.size} Lernstufen abgeschlossen · \${count * 100 / stages.size}%"
+            progressLabel.text = "$count von ${stages.size} Lernstufen abgeschlossen · ${count * 100 / stages.size}%"
         }
         fun premiumCard(): MaterialCardView = a.card().apply {
             radius = a.dp(20).toFloat()
@@ -84,12 +84,12 @@ once('''        val next = a.body("").apply { textSize = 16f; setTextColor(a.get
         nextCard.addView(next)
         root.addView(nextCard, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, a.dp(14)) })''', "Nächster Schritt")
 once('''            val card = a.card(); val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12)) }
-            box.addView(TextView(a).apply { text = "\${index + 1}. \${stage.first}"; textSize = 18f; setTypeface(typeface, 1); setTextColor(a.getColor(R.color.sw_text)) })
+            box.addView(TextView(a).apply { text = "${index + 1}. ${stage.first}"; textSize = 18f; setTypeface(typeface, 1); setTextColor(a.getColor(R.color.sw_text)) })
             box.addView(a.body(stage.second, 14f))''',
 '''            val card = premiumCard()
             val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(18), a.dp(17), a.dp(18), a.dp(17)) }
             box.addView(TextView(a).apply {
-                text = "\${index + 1}. \${stage.first}"
+                text = "${index + 1}. ${stage.first}"
                 textSize = 18f
                 setTypeface(SaitenwerkTypography.semiBold(a))
                 setTextColor(a.getColor(R.color.sw_color_text_primary))
@@ -118,7 +118,7 @@ once('''            box.addView(check); val practice = a.button("Im Lernstudio �
             card.addView(box)
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, a.dp(5), 0, a.dp(7)) })''', "Lernstufen-Aktion")
 once('''        root.addView(reset, LinearLayout.LayoutParams(-1, a.dp(48)).apply { setMargins(a.dp(16), a.dp(12), a.dp(16), a.dp(24)) })
-        refresh(); val mask = prefs.getInt(key, 0); val first = stages.indices.firstOrNull { (mask and (1 shl it)) == 0 }; next.text = if (first == null) "Geschafft! Alle Lernstufen sind abgeschlossen." else "Dein nächster Schritt: \${stages[first].first}"
+        refresh(); val mask = prefs.getInt(key, 0); val first = stages.indices.firstOrNull { (mask and (1 shl it)) == 0 }; next.text = if (first == null) "Geschafft! Alle Lernstufen sind abgeschlossen." else "Dein nächster Schritt: ${stages[first].first}"
         return ScrollView(a).apply { addView(root) }''',
 '''        reset.minHeight = a.dp(52)
         reset.setTypeface(SaitenwerkTypography.medium(a))
@@ -126,7 +126,7 @@ once('''        root.addView(reset, LinearLayout.LayoutParams(-1, a.dp(48)).appl
         refresh()
         val mask = prefs.getInt(key, 0)
         val first = stages.indices.firstOrNull { (mask and (1 shl it)) == 0 }
-        next.text = if (first == null) "Geschafft! Alle Lernstufen sind abgeschlossen." else "Dein nächster Schritt: \${stages[first].first}"
+        next.text = if (first == null) "Geschafft! Alle Lernstufen sind abgeschlossen." else "Dein nächster Schritt: ${stages[first].first}"
         // PATH_PREMIUM_VISUAL_V1: visuals only; stage order, completion mask, goal storage and routes stay unchanged.
         return ScrollView(a).apply {
             clipToPadding = false
