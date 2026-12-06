@@ -91,7 +91,7 @@ if "val liveSyncPoll = object : Runnable" not in s:
                 playerView.evaluateJavascript("(window.player && typeof player.getCurrentTime==='function' ? String(player.getCurrentTime()) : '-1')") { raw ->
                     val seconds = raw?.trim()?.trim('"')?.toDoubleOrNull()
                     if (seconds != null && seconds.isFinite() && seconds >= 0.0) {
-                        updateSongbookLine(seconds, times, lines, lineViews, scroll, status)
+                        updateSongbookLine(seconds, times, chordMap, lines, rows, scroll, status, currentChord, chordDiagram)
                     }
                 }
                 if (songSyncActive && web != null && isAdded) songSyncHandler.postDelayed(this, 250L)
