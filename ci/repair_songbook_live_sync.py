@@ -106,6 +106,88 @@ if "val liveSyncPoll = object : Runnable" not in s:
 s = s.replace('times.length() + " Zeitmarken"', 'lineTimeCount() + " Textmarken"')
 s = s.replace('times.length() + " von " + lines.size + " Zeilen"', 'lineTimeCount() + " von " + lines.size + " Zeilen"')
 
+
+# Keep estimated playback timing separate from exact, persisted subtitle timestamps.
+show_start = s.find(show_anchor)
+show_end = s.find("\n    private fun ", show_start + len(show_anchor))
+show_chunk = s[show_start:show_end]
+if "val playbackTimes = org.json.JSONObject(times.toString())" not in show_chunk:
+    helper_end = re.search(r"(?m)^([ \t]*)}\s*$", show_chunk[show_chunk.find("fun lineTimeCount(): Int"):])
+    helper_start = show_chunk.find("fun lineTimeCount(): Int")
+    if helper_start < 0 or helper_end is None:
+        raise SystemExit("Songbook lineTimeCount helper boundary missing")
+    insert_at = helper_start + helper_end.end()
+    show_chunk = show_chunk[:insert_at] + "\n        val playbackTimes = org.json.JSONObject(times.toString())" + show_chunk[insert_at:]
+
+apply_start = show_chunk.find("fun applyVideoTime(seconds: Double) {")
+apply_end = show_chunk.find("\n        }", apply_start)
+if apply_start < 0 or apply_end < 0:
+    raise SystemExit("Songbook applyVideoTime block missing")
+apply_chunk = show_chunk[apply_start:apply_end]
+apply_chunk = apply_chunk.replace("updateSongbookLine(seconds, times,", "updateSongbookLine(seconds, playbackTimes,")
+apply_chunk = apply_chunk.replace('times.optDouble(activeLine.toString(), seconds)', 'playbackTimes.optDouble(activeLine.toString(), seconds)')
+apply_chunk = apply_chunk.replace('if(times.has(idx.toString())) times.optDouble(idx.toString())', 'if(playbackTimes.has(idx.toString())) playbackTimes.optDouble(idx.toString())')
+apply_chunk = apply_chunk.replace(
+    'currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name',
+    'currentChord.text = if(chord==null) "AKKORD JETZT: —" else "AKKORD JETZT: " + chord.name\n                chordDiagram.setChord(chord?.name ?: chordMap.optString(activeLine.toString()).substringBefore(" · ").trim())'
+)
+show_chunk = show_chunk[:apply_start] + apply_chunk + show_chunk[apply_end:]
+
+# If captions do not yield line timestamps, use video duration for a visible estimated fallback.
+onready_anchor = 'if(duration.isFinite() && duration > 0.0) videoDuration=duration'
+if onready_anchor not in show_chunk:
+    raise SystemExit("Songbook onReady duration anchor missing")
+show_chunk = show_chunk.replace(onready_anchor, onready_anchor + '''
+                            if (lineTimeCount() == 0 && videoDuration > 0.0 && lines.isNotEmpty()) {
+                                playbackTimes.keys().asSequence().filter { it.toIntOrNull() != null }.toList().forEach { playbackTimes.remove(it) }
+                                lines.indices.forEach { index -> playbackTimes.put(index.toString(), videoDuration * index.toDouble() / lines.size.toDouble()) }
+                            }''', 1)
+show_chunk = show_chunk.replace(
+    '"Video bereit · warte auf Wiedergabe"',
+    '"Video bereit · geschätzter Textlauf aktiv"'
+)
+show_chunk = show_chunk.replace(
+    'if (times.length() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · geschätzter Textlauf aktiv"',
+    'if (lineTimeCount() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else if (videoDuration > 0.0)\n                                    "Video bereit · geschätzter Textlauf aktiv"\n                                else\n                                    "Video bereit · warte auf Wiedergabe"'
+)
+
+# When exact subtitle alignment arrives, replace the temporary estimated clock.
+auto_anchor = 'prefs.edit().putString(timeKey, times.toString()).apply()'
+auto_pos = show_chunk.find(auto_anchor, show_chunk.find("autoAlignLyricsFromYoutube"))
+if auto_pos >= 0:
+    after = auto_pos + len(auto_anchor)
+    sync_copy = '''
+                        playbackTimes.keys().asSequence().filter { it.toIntOrNull() != null }.toList().forEach { playbackTimes.remove(it) }
+                        times.keys().asSequence().filter { key -> key.toIntOrNull() != null && key.toInt() in lines.indices }.forEach { key -> playbackTimes.put(key, times.optDouble(key)) }'''
+    show_chunk = show_chunk[:after] + sync_copy + show_chunk[after:]
+
+s = s[:show_start] + show_chunk + s[show_end:]
+
+# Animate chord labels by their stored in-line position even when word-level chord timestamps are absent.
+old_chord_loop = '''            ordered.forEachIndexed{order,(idx,_) ->
+                val chordTime=times.optDouble("c_"+next+"_"+order,Double.NaN)
+                if(chordTime.isFinite() && chordTime<=seconds && chordTime>=latestChordTime){
+                    latestChordTime=chordTime
+                    activeIndex=idx
+                }
+            }'''
+new_chord_loop = '''            val lineEnd = if (nextTime.isFinite() && nextTime > lineStart) nextTime else lineStart + 4.0
+            val lineProgress = ((seconds - lineStart) / (lineEnd - lineStart).coerceAtLeast(0.25)).toFloat().coerceIn(0f, 1f)
+            ordered.forEachIndexed{order,(idx,position) ->
+                val chordTime=times.optDouble("c_"+next+"_"+order,Double.NaN)
+                if(chordTime.isFinite() && chordTime<=seconds && chordTime>=latestChordTime){
+                    latestChordTime=chordTime
+                    activeIndex=idx
+                } else if (!chordTime.isFinite() && position <= lineProgress) {
+                    activeIndex=idx
+                }
+            }'''
+if old_chord_loop in s:
+    s = s.replace(old_chord_loop, new_chord_loop, 1)
+elif new_chord_loop not in s:
+    raise SystemExit("Songbook chord progression anchor missing")
+
+
 marker = "// SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V2"
 if marker not in s:
     s += "\n" + marker + "\n"
