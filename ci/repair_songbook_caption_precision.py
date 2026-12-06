@@ -63,13 +63,38 @@ if catch_clause in s:
     if catch_clause in s:
         s = s.replace(catch_clause, '}catch(_:Throwable){emptyList<TimedWord>()}finally{connection.disconnect()}', 1)
 
-# Explicit builder types avoid Kotlin inference failures with nested early returns.
-if "buildList{" in s:
-    s = s.replace("buildList{", "buildList<Track>{", 1)
-    s = s.replace("buildList{", "buildList<TimedWord>{", 1)
-elif "buildList<TimedWord>{" not in s:
-    raise SystemExit("Caption list builders not found")
-s = s.replace("return emptyList()", "return emptyList<TimedWord>()", 1) if "return emptyList()" in s[s.find("fun fetchWords"): ] else s
+# Explicitly type only the two caption fetch builders; other buildList calls
+# in this file (e.g. chord-label layout) must retain their own inferred types.
+track_fn = s.find("fun fetchTracks():List<Track>")
+word_fn = s.find("fun fetchWords(track:Track):List<TimedWord>")
+if track_fn < 0 or word_fn < track_fn:
+    raise SystemExit("Caption fetch function boundaries not found")
+track_builder = s.find("buildList{", track_fn, word_fn)
+word_builder = s.find("buildList {", word_fn)
+if track_builder < 0:
+    track_builder = s.find("buildList{", track_fn, word_fn)
+if word_builder < 0:
+    word_builder = s.find("buildList{", word_fn)
+if track_builder < 0 or word_builder < 0:
+    raise SystemExit("Caption fetch builders not found")
+s = s[:track_builder] + "buildList<Track>{" + s[track_builder + len("buildList{"):]
+word_builder = s.find("buildList {", word_fn)
+if word_builder >= 0:
+    s = s[:word_builder] + "buildList<TimedWord> {" + s[word_builder + len("buildList {"):]
+else:
+    word_builder = s.find("buildList{", word_fn)
+    s = s[:word_builder] + "buildList<TimedWord>{" + s[word_builder + len("buildList{"):]
+# Type the corresponding exception fallbacks without touching other methods.
+track_end = s.find("fun fetchWords(track:Track)", track_fn)
+track_chunk = s[track_fn:track_end]
+track_chunk = track_chunk.replace("catch(_:Throwable){emptyList()}", "catch(_:Throwable){emptyList<Track>()}", 1)
+s = s[:track_fn] + track_chunk + s[track_end:]
+word_fn = s.find("fun fetchWords(track:Track)")
+word_end = s.find("\n        val tracks=", word_fn)
+word_chunk = s[word_fn:word_end]
+word_chunk = word_chunk.replace("catch(_:Throwable){emptyList()}", "catch(_:Throwable){emptyList<TimedWord>()}", 1)
+s = s[:word_fn] + word_chunk + s[word_end:]
+
 
 # Drop stale word/chord timestamps once for each song. Build 1041 and earlier
 # could persist fabricated phrase-split timestamps; keep numeric line anchors/manual edits.
@@ -123,6 +148,8 @@ checks = [
     "Untertitel-Wortmarken aktiv",
     "Zeilen-Synchronisierung (geschätzt)",
     "caption_precision_v1_",
+    "buildList<Track>{",
+    "buildList<TimedWord>",
     "buildList<TimedWord>{",
     "emptyList<Track>()",
     "emptyList<TimedWord>()",
