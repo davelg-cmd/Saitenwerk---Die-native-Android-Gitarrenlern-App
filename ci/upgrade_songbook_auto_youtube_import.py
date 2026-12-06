@@ -66,10 +66,12 @@ new_import = '''    private fun importPdf(uri:Uri) {
                     } else {
                         AlertDialog.Builder(requireContext())
                             .setTitle("PDF importiert")
-                            .setMessage(savedCount.toString()+" Songs erkannt und gespeichert.\\n\\nDie automatische YouTube-Verknüpfung wurde gestartet.")
-                            .setPositiveButton("Songbook öffnen"){_,_->buildHome()}
+                            .setMessage(savedCount.toString()+" Songs erkannt und gespeichert.\\n\\nÖffne das Songbook, um die automatische YouTube-Verknüpfung mit sichtbarem Fortschritt zu starten.")
+                            .setPositiveButton("Songbook öffnen"){_,_->
+                                buildHome()
+                                startYoutubeAutoLinking(uri.toString())
+                            }
                             .show()
-                        startYoutubeAutoLinking(uri.toString())
                     }
                 }
             } catch(t:Throwable) {
