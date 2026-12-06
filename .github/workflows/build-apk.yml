@@ -1140,6 +1140,32 @@ jobs:
           print("SONGBOOK PREMIUM HOME VALIDATION: PASS")
           PY
 
+      - name: Songbook-Live-Synchronisierung reparieren und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_live_sync.py
+          python3 ci/repair_songbook_live_sync.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=[
+              "SAITENWERK_SONGBOOK_LIVE_SYNC_REPAIR_V1",
+              "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
+              "fun fillFallbackLineTimes(duration: Double)",
+              "lineTimeCount() < lines.size",
+              "Videozeit als Fallback",
+              "if(activeIndex<0)",
+          ]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("SONGBOOK LIVE SYNC FEHLER: "+", ".join(missing))
+          if s.count("val liveSyncPoll = object : Runnable") != 1:
+              raise SystemExit("SONGBOOK LIVE SYNC FEHLER: Poller nicht eindeutig.")
+          print("SONGBOOK LIVE SYNC VALIDATION: PASS")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
