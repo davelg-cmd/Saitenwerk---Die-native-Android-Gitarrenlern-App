@@ -443,7 +443,7 @@ if sync_start<0 or sync_end<0:
 sync_chunk=s[sync_start:sync_end]
 if "val syncProgressCard = card()" not in sync_chunk:
     sync_chunk=sync_chunk.replace(
-        "        val batch = pending.take(100)\n        youtubeAutoLinkRunning = true\n        youtubePrefs.edit().putString(\\"pending_pdf_uri\\", source).apply()",
+        "        val batch = pending.take(100)\n        youtubeAutoLinkRunning = true\n        youtubePrefs.edit().putString(\"pending_pdf_uri\", source).apply()",
         """        val batch = pending.take(100)
         val appContext = requireContext().applicationContext
         val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
