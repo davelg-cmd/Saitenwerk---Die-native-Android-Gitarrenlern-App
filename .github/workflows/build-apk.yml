@@ -1465,9 +1465,19 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
-          # Twice-run check: the source transformation must be safely repeatable.
-          python3 ci/repair_complete_back_navigation.py
-          python3 ci/repair_complete_back_navigation.py
+          # Apply the legacy migration only when the central architecture is not already present.
+          MAIN="$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+          SONG="$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+          if grep -Fq 'onBackPressedDispatcher.addCallback(this' "$MAIN" \
+             && grep -Fq 'class ChordsFragment : Fragment(), SaitenWerkBackHandler' "$MAIN" \
+             && grep -Fq 'class LearnFragment : Fragment(), SaitenWerkBackHandler' "$MAIN" \
+             && grep -Fq 'class SongbookFragment : Fragment(), SaitenWerkBackHandler' "$SONG"; then
+            echo "Zentrale Zurück-Navigation bereits vollständig vorhanden; veraltete Migration wird übersprungen."
+          else
+            # Twice-run check: migration must be safely repeatable.
+            python3 ci/repair_complete_back_navigation.py
+            python3 ci/repair_complete_back_navigation.py
+          fi
           python3 - <<'PY'
           import os
           from pathlib import Path
