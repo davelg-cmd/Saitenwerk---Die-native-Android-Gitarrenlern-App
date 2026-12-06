@@ -63,12 +63,26 @@ if "fun lineTimeCount(): Int" not in s:
 """
     s = s[:lines_match.end()] + helper + s[lines_match.end():]
 
-render_anchor = "        renderSongbookLines(lines,chords,lineViews,scroll){selectedLine=it}"
-if render_anchor not in s:
-    render_anchor = "        renderSongbookLines(lines, chords, lineViews, scroll)"
+if "// SONGBOOK_SYNC_STOP_ON_HOME" not in s:
+    home_anchor = "    private fun buildHome() {"
+    if home_anchor not in s:
+        raise SystemExit("Songbook buildHome anchor missing")
+    s = s.replace(home_anchor, home_anchor + """
+        songSyncActive = false
+        songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
+        songSyncPoll = null
+        // SONGBOOK_SYNC_STOP_ON_HOME
+""", 1)
+
 if "val liveSyncPoll = object : Runnable" not in s:
-    if render_anchor not in s:
-        raise SystemExit("Songbook renderSongbookLines anchor missing")
+    show_start = s.find(show_anchor)
+    next_method = s.find("\n    private fun ", show_start + len(show_anchor))
+    if show_start < 0 or next_method < 0:
+        raise SystemExit("Songbook showSong end boundary missing")
+    show_chunk = s[show_start:next_method]
+    close = show_chunk.rfind("\n    }")
+    if close < 0:
+        raise SystemExit("Songbook showSong closing brace missing")
     poller = """
         val liveSyncPoll = object : Runnable {
             override fun run() {
@@ -86,7 +100,8 @@ if "val liveSyncPoll = object : Runnable" not in s:
         songSyncPoll = liveSyncPoll
         songSyncHandler.postDelayed(liveSyncPoll, 500L)
 """
-    s = s.replace(render_anchor, render_anchor + poller, 1)
+    insert_at = show_start + close
+    s = s[:insert_at] + poller + s[insert_at:]
 
 s = s.replace('times.length() + " Zeitmarken"', 'lineTimeCount() + " Textmarken"')
 s = s.replace('times.length() + " von " + lines.size + " Zeilen"', 'lineTimeCount() + " von " + lines.size + " Zeilen"')
