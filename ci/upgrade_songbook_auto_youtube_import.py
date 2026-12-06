@@ -138,6 +138,8 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
         // YouTube's current default search quota is 100 search.list calls/day.
         // Process a bounded batch and keep the remaining songs pending for a later continuation.
         val batch = pending.take(100)
+        val appContext = requireContext().applicationContext
+        val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
         youtubeAutoLinkRunning = true
         youtubePrefs.edit().putString("pending_pdf_uri", source).apply()
 
@@ -154,27 +156,38 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
 
         executor.execute {
             var linked = 0
+            var synced = 0
+            var syncWithoutCaptions = 0
             var processed = 0
             var quotaStopped = false
             var authStopped = false
             var apiStopped = false
             var apiMessage = ""
             for (song in batch) {
-                val match = findBestYoutubeMatch(token, song)
-                processed++
-                val current = processed
+                val current = processed + 1
                 activity?.runOnUiThread {
                     if (isAdded) {
-                        syncProgressBar.max = batch.size.coerceAtLeast(1)
-                        syncProgressBar.progress = current.coerceIn(0, syncProgressBar.max)
-                        syncProgressStatus.text = "Song $current von ${batch.size} · prüfe ${song.title} – ${song.artist}"
+                        syncProgressStatus.text = "Song $current von ${batch.size} · Video und Text werden abgeglichen: ${song.title}"
                     }
                 }
+                val match = findBestYoutubeMatch(token, song)
                 when (match.status) {
                     "ok" -> {
                         if (!match.videoId.isNullOrBlank()) {
                             db.updateYoutube(song.id, match.videoId)
                             linked++
+                            // Align this song's own lyric lines against its matched video's captions.
+                            // The resulting markers are stored per song; no shared/global timing is used.
+                            val songLines = song.lyrics.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            val aligned = runCatching {
+                                autoAlignLyricsFromYoutube(match.videoId, songLines)
+                            }.getOrElse { org.json.JSONObject() }
+                            if (aligned.length() > 0) {
+                                performancePrefs.edit().putString("times_${song.id}", aligned.toString()).apply()
+                                synced++
+                            } else {
+                                syncWithoutCaptions++
+                            }
                         }
                     }
                     "quota" -> {
@@ -197,13 +210,22 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                         break
                     }
                 }
+                processed++
+                val completed = processed
+                activity?.runOnUiThread {
+                    if (isAdded) {
+                        syncProgressBar.max = batch.size.coerceAtLeast(1)
+                        syncProgressBar.progress = completed.coerceIn(0, syncProgressBar.max)
+                        syncProgressStatus.text = "Synchronisierung: $completed von ${batch.size} Songs · $synced mit Textmarken · $syncWithoutCaptions ohne Untertitel"
+                    }
+                }
             }
 
             val remaining = db.unlinkedForSource(source).size
             activity?.runOnUiThread {
                 if (isAdded) {
                     syncProgressBar.progress = processed.coerceIn(0, syncProgressBar.max)
-                    syncProgressStatus.text = "Abgleich beendet: $processed von ${batch.size} Songs geprüft · $linked verknüpft · $remaining offen"
+                    syncProgressStatus.text = "Synchronisierung beendet: $processed von ${batch.size} Songs geprüft · $linked Videos · $synced mit Textmarken · $remaining offen"
                 }
             }
             youtubeAutoLinkRunning = false
@@ -222,29 +244,29 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                     apiStopped && apiMessage.contains("HTTP 429", true) -> {
                         AlertDialog.Builder(requireContext())
                             .setTitle("YouTube-Suche vorübergehend begrenzt")
-                            .setMessage("$linked Songs wurden bereits verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nYouTube meldet: $apiMessage\n\nBitte warte einige Minuten und setze die Verknüpfung danach fort. Bereits verknüpfte Songs werden nicht erneut gesucht.")
+                            .setMessage("$linked Songs wurden verknüpft, $synced davon mit Textmarken synchronisiert. $remaining Songs bleiben offen.\n\nYouTube meldet: $apiMessage\n\nBitte warte einige Minuten und setze die Verknüpfung danach fort. Bereits verknüpfte Songs werden nicht erneut gesucht.")
                             .setPositiveButton("OK", null)
                             .show()
                     }
                     apiStopped -> {
                         AlertDialog.Builder(requireContext())
                             .setTitle("YouTube-Suche gestoppt")
-                            .setMessage("$linked Songs wurden verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nFehler: $apiMessage")
+                            .setMessage("$linked Songs wurden verknüpft, $synced davon mit Textmarken synchronisiert. $remaining Songs bleiben offen.\n\nFehler: $apiMessage")
                             .setPositiveButton("OK", null)
                             .show()
                     }
                     quotaStopped -> {
                         AlertDialog.Builder(requireContext())
                             .setTitle("YouTube-Suchkontingent erreicht")
-                            .setMessage("$linked Songs wurden verknüpft. $remaining Songs bleiben gespeichert und offen.\n\nYouTube meldet: $apiMessage\n\nBei einem Tageskontingent kann die Suche erst nach der Kontingenterneuerung fortgesetzt werden. Öffne dann das Songbook und tippe auf „YouTube-Verknüpfung fortsetzen“.")
+                            .setMessage("$linked Songs wurden verknüpft, $synced davon mit Textmarken synchronisiert. $remaining Songs bleiben offen.\n\nYouTube meldet: $apiMessage\n\nBei einem Tageskontingent kann die Suche erst nach der Kontingenterneuerung fortgesetzt werden. Öffne dann das Songbook und tippe auf „YouTube-Verknüpfung fortsetzen“.")
                             .setPositiveButton("OK", null)
                             .show()
                     }
                     remaining > 0 -> {
-                        Toast.makeText(requireContext(), "$linked Songs verknüpft. $remaining Songs sind noch offen und werden später weitergeführt.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(requireContext(), "$processed Songs einzeln geprüft, $linked Videos verknüpft und $synced Songs mit Untertitel-Zeitmarken synchronisiert. $remaining Songs sind noch offen.", Toast.LENGTH_LONG).show()
                     }
                     else -> {
-                        Toast.makeText(requireContext(), "Alle importierten Songs wurden mit passenden YouTube-Videos verknüpft.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(requireContext(), "Alle importierten Songs wurden einzeln geprüft. $linked Videos wurden verknüpft; $synced Songs besitzen gespeicherte Untertitel-Zeitmarken. $syncWithoutCaptions Songs hatten keine nutzbaren Untertitel.", Toast.LENGTH_LONG).show()
                     }
                 }
                 buildHome()
