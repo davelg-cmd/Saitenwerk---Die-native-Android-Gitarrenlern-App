@@ -126,10 +126,12 @@ if apply_start < 0 or apply_end < 0:
 apply_chunk = show_chunk[apply_start:apply_end]
 apply_chunk = apply_chunk.replace("updateSongbookLine(seconds, times,", "updateSongbookLine(seconds, playbackTimes,")
 apply_chunk = re.sub(
-    r'(?m)^\s*val chord = karaokeChords\.lastOrNull \{.*\}\n\s*currentChord\.text = if\(chord==null\).*\n\s*chordDiagram\.setChord\(.*\)\n?',
+    r'(?m)^\s*val chord = karaokeChords\.lastOrNull \{.*\}\n\s*currentChord\.text = if\(chord==null\).*\n(?:\s*chordDiagram\.setChord\(.*\)\n)?',
     '',
     apply_chunk
 )
+if "val chord = karaokeChords.lastOrNull" in apply_chunk:
+    raise SystemExit("Songbook chord timing is still overridden by line fraction")
 apply_chunk = apply_chunk.replace('times.optDouble(activeLine.toString(), seconds)', 'playbackTimes.optDouble(activeLine.toString(), seconds)')
 apply_chunk = apply_chunk.replace('if(times.has(idx.toString())) times.optDouble(idx.toString())', 'if(playbackTimes.has(idx.toString())) playbackTimes.optDouble(idx.toString())')
 
