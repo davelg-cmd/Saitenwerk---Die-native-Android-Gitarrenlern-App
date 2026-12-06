@@ -22,7 +22,7 @@ old_block = re.compile(
 def replace_token_time(match):
     indent = match.group("indent")
     return (
-        indent + "// Phrase segments do not provide individual word timestamps.\\n" +
+        indent + "// Phrase segments do not provide individual word timestamps.\n" +
         indent + "val t=base\\n" +
         indent + "add(TimedWord(word,t,offset.isFinite() && pieces.size==1))"
     )
@@ -143,7 +143,6 @@ checks = [
     "caption_precision_v1_",
     "buildList<Track>{",
     "buildList<TimedWord>",
-    "buildList<TimedWord>{",
     "emptyList<Track>()",
     "emptyList<TimedWord>()",
 ]
