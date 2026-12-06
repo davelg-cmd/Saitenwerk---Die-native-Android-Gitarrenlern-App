@@ -56,6 +56,13 @@ elif "captionIndex in spoken.indices && spoken[captionIndex].precise" not in s:
     raise SystemExit("Word timestamp persistence block not found")
 
 
+# Explicitly type both fetcher result builders and their exception fallbacks.
+catch_clause = '}catch(_:Throwable){emptyList()}finally{connection.disconnect()}'
+if catch_clause in s:
+    s = s.replace(catch_clause, '}catch(_:Throwable){emptyList<Track>()}finally{connection.disconnect()}', 1)
+    if catch_clause in s:
+        s = s.replace(catch_clause, '}catch(_:Throwable){emptyList<TimedWord>()}finally{connection.disconnect()}', 1)
+
 # Explicit builder types avoid Kotlin inference failures with nested early returns.
 if "buildList{" in s:
     s = s.replace("buildList{", "buildList<Track>{", 1)
@@ -117,6 +124,8 @@ checks = [
     "Zeilen-Synchronisierung (geschätzt)",
     "caption_precision_v1_",
     "buildList<TimedWord>{",
+    "emptyList<Track>()",
+    "emptyList<TimedWord>()",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
