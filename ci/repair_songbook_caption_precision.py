@@ -16,8 +16,8 @@ elif new not in s:
     raise SystemExit("TimedWord declaration not found")
 
 old_block = re.compile(
-    r'(?m)^(?P<indent>[ \\t]*)val t=if\\(offset\\.isFinite\\(\\)\\) base else base\\+duration\\*k/pieces\\.size\\.coerceAtLeast\\(1\\)\\n'
-    r'(?P=indent)add\\(TimedWord\\(word,t\\)\\)'
+    r'(?m)^(?P<indent>[ \t]*)val t=if\(offset\.isFinite\(\)\) base else base\+duration\*k/pieces\.size\.coerceAtLeast\(1\)\r?\n'
+    r'(?P=indent)add\(TimedWord\(word,t\)\)'
 )
 def replace_token_time(match):
     indent = match.group("indent")
@@ -83,8 +83,18 @@ new_status = '''if (times.keys().asSequence().any { it.startsWith("w_") })
                                 else if (videoDuration > 0.0)'''
 if old_status in s:
     s = s.replace(old_status, new_status, 1)
-elif "Untertitel-Wortmarken aktiv" not in s:
-    raise SystemExit("Songbook sync status block not found")
+else:
+    # Detail screen may use an earlier status initialization variant.
+    status_pattern = re.compile(r'''status = label\(\s*if \(times\.length\(\) > 0\)\s*"Synchronisiert: " \+ lineTimeCount\(\) \+ " von " \+ lines\.size \+ " Zeilen"\s*else\s*"Keine Zeitmarken vorhanden – automatische Synchronisierung wird versucht",''')
+    s, count = status_pattern.subn('''status = label(
+            if (times.keys().asSequence().any { it.startsWith("w_") })
+                "Untertitel-Wortmarken aktiv"
+            else if (lineTimeCount() > 0)
+                "Zeilen-Synchronisierung (geschätzt)"
+            else
+                "Keine Zeitmarken vorhanden – automatische Synchronisierung wird versucht",''', s, count=1)
+    if count == 0 and "Untertitel-Wortmarken aktiv" not in s:
+        raise SystemExit("Songbook sync status block not found")
 
 marker = "// SAITENWERK_CAPTION_WORD_PRECISION_V1"
 if marker not in s:
