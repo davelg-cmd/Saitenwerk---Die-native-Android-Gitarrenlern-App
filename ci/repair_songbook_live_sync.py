@@ -113,7 +113,7 @@ required = [
     "private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())",
     "val liveSyncPoll = object : Runnable",
     "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
-    "updateSongbookLine(seconds, times, lines, lineViews, scroll, status)",
+    "applyVideoTime(seconds)",
     "fun lineTimeCount(): Int",
 ]
 missing = [item for item in required if item not in s]
