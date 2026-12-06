@@ -1674,14 +1674,29 @@ jobs:
 
             echo "Alpha-Release wird mit dem festen Tag beta-latest angelegt."
 
-            gh api "$RELEASE_API" \
+            # If the lookup transiently fails but the release already exists,
+            # recover by looking it up again and updating it instead of failing with HTTP 422.
+            if ! gh api "$RELEASE_API" \
               --method POST \
               -f tag_name="beta-latest" \
               -f target_commitish="$GITHUB_SHA" \
               -f name="Saitenwerk Beta – aktueller Stand" \
               -f body="$NOTES" \
               -F prerelease=true \
-              >/dev/null
+              >/dev/null; then
+              echo "Release creation did not succeed; checking whether beta-latest already exists."
+              RELEASE_ID="$(gh api "$RELEASE_API/tags/beta-latest" --jq .id)"
+              if [ -z "$RELEASE_ID" ]; then
+                echo "FEHLER: Release konnte weder erstellt noch gefunden werden."
+                exit 1
+              fi
+              gh api "$RELEASE_API/$RELEASE_ID" \
+                --method PATCH \
+                -f name="Saitenwerk Beta – aktueller Stand" \
+                -f body="$NOTES" \
+                -F prerelease=true \
+                >/dev/null
+            fi
 
           fi
 
