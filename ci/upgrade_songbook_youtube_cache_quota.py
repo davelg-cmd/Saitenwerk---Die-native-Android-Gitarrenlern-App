@@ -113,7 +113,6 @@ s = s.replace('''            var apiMessage = ""
 ''','''            var apiMessage = ""
             var apiRequests = 0
             var batchLimitReached = false
-            var processed = 0
             for (song in batch) {
                 val current = processed + 1
                 activity?.runOnUiThread {
