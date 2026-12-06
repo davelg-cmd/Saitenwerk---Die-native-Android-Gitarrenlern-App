@@ -141,14 +141,35 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
         youtubeAutoLinkRunning = true
         youtubePrefs.edit().putString("pending_pdf_uri", source).apply()
 
+        // Live status for the per-song YouTube check. Each imported song is evaluated separately.
+        val syncProgressCard = card()
+        val syncProgressStatus = label("Song-Abgleich wird vorbereitet …", 13f, Color.WHITE)
+        val syncProgressBar = ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = batch.size.coerceAtLeast(1)
+            progress = 0
+        }
+        syncProgressCard.addView(syncProgressStatus)
+        syncProgressCard.addView(syncProgressBar, LinearLayout.LayoutParams(-1, dp(7)).apply { topMargin = dp(8) })
+        root.addView(syncProgressCard, 0)
+
         executor.execute {
             var linked = 0
+            var processed = 0
             var quotaStopped = false
             var authStopped = false
             var apiStopped = false
             var apiMessage = ""
             for (song in batch) {
                 val match = findBestYoutubeMatch(token, song)
+                processed++
+                val current = processed
+                activity?.runOnUiThread {
+                    if (isAdded) {
+                        syncProgressBar.max = batch.size.coerceAtLeast(1)
+                        syncProgressBar.progress = current.coerceIn(0, syncProgressBar.max)
+                        syncProgressStatus.text = "Song $current von ${batch.size} · prüfe ${song.title} – ${song.artist}"
+                    }
+                }
                 when (match.status) {
                     "ok" -> {
                         if (!match.videoId.isNullOrBlank()) {
@@ -179,6 +200,12 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
             }
 
             val remaining = db.unlinkedForSource(source).size
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    syncProgressBar.progress = processed.coerceIn(0, syncProgressBar.max)
+                    syncProgressStatus.text = "Abgleich beendet: $processed von ${batch.size} Songs geprüft · $linked verknüpft · $remaining offen"
+                }
+            }
             youtubeAutoLinkRunning = false
             if (remaining == 0) {
                 youtubePrefs.edit().remove("pending_pdf_uri").apply()
