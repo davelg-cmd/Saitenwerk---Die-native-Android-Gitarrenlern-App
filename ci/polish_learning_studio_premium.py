@@ -46,7 +46,7 @@ once("""        fun roundedCard(): MaterialCardView = a.card().apply {
         }""",
 """        fun roundedCard(): MaterialCardView = a.card().apply {
             radius = a.dp(20).toFloat()
-            cardBackgroundColor = a.getColor(R.color.sw_color_surface)
+            setCardBackgroundColor(a.getColor(R.color.sw_color_surface))
             strokeColor = a.getColor(R.color.sw_color_outline_subtle)
             strokeWidth = a.dp(1)
             cardElevation = a.dp(3).toFloat()
