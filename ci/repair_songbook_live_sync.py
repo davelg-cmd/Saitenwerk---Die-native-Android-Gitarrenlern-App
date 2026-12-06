@@ -7,32 +7,36 @@ root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
-a = "class SongbookFragment : Fragment(), SaitenWerkBackHandler {\n    private var songDetailOpen = false"
-b = """class SongbookFragment : Fragment(), SaitenWerkBackHandler {
-    private var songDetailOpen = false
+class_anchor = "class SongbookFragment : Fragment(), SaitenWerkBackHandler {"
+if "private val songSyncHandler = android.os.Handler" not in s:
+    if class_anchor not in s:
+        raise SystemExit("SongbookFragment declaration missing")
+    s = s.replace(class_anchor, class_anchor + """
     private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var songSyncPoll: Runnable? = null
-
-    override fun onDestroyView() {
+""", 1)
+if "override fun onDestroyView()" not in s:
+    back_anchor = "    override fun handleSaitenWerkBack(): Boolean {"
+    cleanup = """    override fun onDestroyView() {
         songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
         songSyncPoll = null
         songSyncHandler.removeCallbacksAndMessages(null)
         super.onDestroyView()
-    }"""
-if a in s:
-    s = s.replace(a, b, 1)
-elif "private val songSyncHandler = android.os.Handler" not in s:
-    raise SystemExit("SongbookFragment lifecycle anchor missing")
+    }
 
-a = "    private fun showSong(song: SongbookSong) {\n        songDetailOpen = true"
-b = """    private fun showSong(song: SongbookSong) {
+"""
+    if back_anchor not in s:
+        raise SystemExit("Songbook lifecycle callback insertion point missing")
+    s = s.replace(back_anchor, cleanup + back_anchor, 1)
+
+show_anchor = "    private fun showSong(song: SongbookSong) {"
+if "songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }" not in s:
+    if show_anchor not in s:
+        raise SystemExit("showSong declaration missing")
+    s = s.replace(show_anchor, show_anchor + """
         songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
         songSyncPoll = null
-        songDetailOpen = true"""
-if a in s:
-    s = s.replace(a, b, 1)
-elif "songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }" not in s:
-    raise SystemExit("showSong anchor missing")
+""", 1)
 
 a = "        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }\n"
 b = a + r'''        fun lineTimeCount(): Int = times.keys().asSequence().count { key ->
