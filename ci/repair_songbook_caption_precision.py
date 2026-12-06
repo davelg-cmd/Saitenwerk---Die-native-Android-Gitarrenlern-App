@@ -2,6 +2,7 @@
 """Use only genuine per-word caption offsets; never fabricate word timing inside phrase captions."""
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_DIR"])
 path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
@@ -14,15 +15,19 @@ if old in s:
 elif new not in s:
     raise SystemExit("TimedWord declaration not found")
 
-old_block = """                            val t=if(offset.isFinite()) base else base+duration*k/pieces.size.coerceAtLeast(1)
-                            add(TimedWord(word,t))"""
-new_block = """                            // A segment containing multiple tokens has no individual word offsets.
-                            // Event duration must never be divided evenly and presented as word timing.
-                            val t=base
-                            add(TimedWord(word,t,offset.isFinite() && pieces.size==1))"""
-if old_block in s:
-    s = s.replace(old_block, new_block, 1)
-elif "offset.isFinite() && pieces.size==1" not in s:
+old_block = re.compile(
+    r'(?m)^(?P<indent>[ \\t]*)val t=if\\(offset\\.isFinite\\(\\)\\) base else base\\+duration\\*k/pieces\\.size\\.coerceAtLeast\\(1\\)\\n'
+    r'(?P=indent)add\\(TimedWord\\(word,t\\)\\)'
+)
+def replace_token_time(match):
+    indent = match.group("indent")
+    return (
+        indent + "// Phrase segments do not provide individual word timestamps.\\n" +
+        indent + "val t=base\\n" +
+        indent + "add(TimedWord(word,t,offset.isFinite() && pieces.size==1))"
+    )
+s, replacements = old_block.subn(replace_token_time, s, count=1)
+if replacements == 0 and "offset.isFinite() && pieces.size==1" not in s:
     raise SystemExit("Caption token timestamp block not found")
 
 old_chord = """                        val chordTime=if(wordIndex in spoken.indices) spoken[wordIndex].time else spoken[bestStart].time
@@ -50,6 +55,23 @@ if old_word in s:
 elif "captionIndex in spoken.indices && spoken[captionIndex].precise" not in s:
     raise SystemExit("Word timestamp persistence block not found")
 
+
+# Drop stale word/chord timestamps once for each song. Build 1041 and earlier
+# could persist fabricated phrase-split timestamps; keep numeric line anchors/manual edits.
+cache_anchor = '''        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }'''
+cache_replacement = '''        // One-time migration: discard word/chord timestamps created by the old phrase-splitting algorithm.
+        val precisionKey = "caption_precision_v1_" + song.id
+        if (!prefs.getBoolean(precisionKey, false)) {
+            times.keys().asSequence().filter { it.startsWith("w_") || it.startsWith("c_") }.toList().forEach { times.remove(it) }
+            prefs.edit().putString(timeKey, times.toString()).putBoolean(precisionKey, true).apply()
+        }
+
+        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }'''
+if cache_anchor in s:
+    s = s.replace(cache_anchor, cache_replacement, 1)
+elif "caption_precision_v1_" not in s:
+    raise SystemExit("Songbook cache migration anchor missing")
+
 # Clearly distinguish genuine word timestamps from line-level/estimated movement.
 old_status = '''if (lineTimeCount() > 0)
                                     "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"
@@ -75,6 +97,7 @@ checks = [
     "captionIndex in spoken.indices && spoken[captionIndex].precise",
     "Untertitel-Wortmarken aktiv",
     "Zeilen-Synchronisierung (geschätzt)",
+    "caption_precision_v1_",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
