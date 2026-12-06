@@ -166,14 +166,14 @@ s = s.replace('''                    quotaStopped -> {
 ''',1)
 # Apply quota-aware request pacing to the newer per-song sync loop as well.
 sync_start=s.find("    private fun startYoutubeAutoLinking(source: String)")
-sync_end=s.find("\\n    private data class YoutubeMatch",sync_start)
+sync_end=s.find("\n    private data class YoutubeMatch",sync_start)
 if sync_start<0 or sync_end<0:
     raise SystemExit("FEHLER: Sammelverknüpfung für Quota-Schutz nicht gefunden.")
 sync_chunk=s[sync_start:sync_end]
 if "var batchLimitReached = false" not in sync_chunk:
     sync_chunk=sync_chunk.replace(
         '            var apiMessage = ""',
-        '            var apiMessage = ""\\n            var apiRequests = 0\\n            var batchLimitReached = false',1)
+        '            var apiMessage = ""\n            var apiRequests = 0\n            var batchLimitReached = false',1)
 if "val cached = cachedYoutubeMatch(song)" not in sync_chunk:
     sync_chunk=sync_chunk.replace(
         "                val match = findBestYoutubeMatch(token, song)",
