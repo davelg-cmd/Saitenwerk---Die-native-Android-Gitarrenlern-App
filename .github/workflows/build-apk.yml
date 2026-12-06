@@ -155,6 +155,13 @@ jobs:
           set -euo pipefail
           python3 ci/polish_home_settings_premium.py
 
+      - name: Stimmgerät auf Premium-Design umstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/polish_tuner_premium.py
+
       - name: Premium-Regler, Kontrollkästchen und Abschnittstitel erzeugen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
