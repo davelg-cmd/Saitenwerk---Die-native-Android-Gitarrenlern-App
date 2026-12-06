@@ -7,22 +7,20 @@ root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
 
-import re
-
 if "private val songSyncHandler = android.os.Handler" not in s:
-    property_match = re.search("(?m)^([ \\t]*)private var songDetailOpen *= *false *$", s)
-    if not property_match:
-        raise SystemExit("Songbook detail-state property missing")
-    indent = property_match.group(1)
-    fields = (
-        indent + "private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())\n" +
-        indent + "private var songSyncPoll: Runnable? = null\n"
-    )
-    s = s[:property_match.start()] + fields + s[property_match.start():]
+    class_anchor = "class SongbookFragment : Fragment() {"
+    if class_anchor not in s:
+        raise SystemExit("SongbookFragment class declaration missing")
+    s = s.replace(class_anchor, class_anchor + """
+    private val songSyncHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var songSyncPoll: Runnable? = null
+    private var songSyncActive = false
+""", 1)
 
 if "override fun onDestroyView()" not in s:
-    back_anchor = "    override fun handleSaitenWerkBack(): Boolean {"
+    create_anchor = "    override fun onCreateView("
     cleanup = """    override fun onDestroyView() {
+        songSyncActive = false
         songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
         songSyncPoll = null
         songSyncHandler.removeCallbacksAndMessages(null)
@@ -30,18 +28,9 @@ if "override fun onDestroyView()" not in s:
     }
 
 """
-    if back_anchor not in s:
-        raise SystemExit("Songbook lifecycle callback insertion point missing")
-    s = s.replace(back_anchor, cleanup + back_anchor, 1)
-
-show_anchor = "    private fun showSong(song: SongbookSong) {"
-if "songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }" not in s:
-    if show_anchor not in s:
-        raise SystemExit("showSong declaration missing")
-    s = s.replace(show_anchor, show_anchor + """
-        songSyncPoll?.let { songSyncHandler.removeCallbacks(it) }
-        songSyncPoll = null
-""", 1)
+    if create_anchor not in s:
+        raise SystemExit("Songbook onCreateView insertion point missing")
+    s = s.replace(create_anchor, cleanup + create_anchor, 1)
 
 a = "        val lines = song.lyrics.lines().map { it.trimEnd() }.filter { it.isNotBlank() }\n"
 b = a + r'''        fun lineTimeCount(): Int = times.keys().asSequence().count { key ->
@@ -81,12 +70,12 @@ a = "        val back = button(\"‹  Songbook\")"
 b = r'''        val liveSyncPoll = object : Runnable {
             override fun run() {
                 val playerView = web
-                if (!songDetailOpen || playerView == null || !isAdded) return
+                if (!songSyncActive || playerView == null || !isAdded) return
                 playerView.evaluateJavascript("(window.currentTime && window.player ? window.currentTime() : -1)") { raw ->
                     val seconds = raw?.trim()?.trim('"')?.toDoubleOrNull()
                     if (seconds != null && seconds.isFinite() && seconds >= 0.0) applyVideoTime(seconds)
                 }
-                if (songDetailOpen && web != null && isAdded) songSyncHandler.postDelayed(this, 200L)
+                if (songSyncActive && web != null && isAdded) songSyncHandler.postDelayed(this, 200L)
             }
         }
         songSyncPoll = liveSyncPoll
