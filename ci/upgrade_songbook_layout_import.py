@@ -111,21 +111,22 @@ internal object SongbookLayoutImporter {
             val parsedSongs=SongbookLayoutParser.parse(pages,source)
             // Validate every detected song independently. Keep each song's own line breaks,
             // chord anchors and layout; only normalize transport artifacts from PDF extraction.
+            val songCheckDiagnostics=mutableListOf<String>()
             val songs=parsedSongs.mapIndexed { songIndex,song ->
                 progress("Song ${songIndex+1} von ${parsedSongs.size}: Formatierung, Text und Akkorde werden geprüft – ${song.title}",
                     songIndex+1,parsedSongs.size.coerceAtLeast(1))
                 val normalizedLyrics=song.lyrics
-                    .replace("\\r\\n","\\n")
-                    .replace('\\r','\\n')
-                    .replace('\\u00A0',' ')
-                    .replace('\\u200B',' ')
-                    .replace('\\uFEFF',' ')
-                    .replace(Regex("[ \\t]+\\n"),"\\n")
+                    .replace("\r\n","\n")
+                    .replace('\r','\n')
+                    .replace('\u00A0',' ')
+                    .replace('\u200B',' ')
+                    .replace('\uFEFF',' ')
+                    .replace(Regex("[ \t]+\n"),"\n")
                     .trim()
                 val meaningfulLines=normalizedLyrics.lines().count { line -> line.count { it.isLetterOrDigit() } >= 2 }
                 val wordCount=normalizedLyrics.split(Regex("\\s+")).count { it.length >= 2 }
-                val chordAnchors=Regex("\\\\[\\\\[CHORDS:").findAll(normalizedLyrics).count()
-                lastDiagnostic += "\\nSONG-CHECK ${songIndex+1}/${parsedSongs.size}: ${song.title} | Zeilen=$meaningfulLines | Wörter=$wordCount | Akkordanker=$chordAnchors | Layout=individuell"
+                val chordAnchors=Regex("\\[\\[CHORDS:").findAll(normalizedLyrics).count()
+                songCheckDiagnostics += "SONG-CHECK ${songIndex+1}/${parsedSongs.size}: ${song.title} | Zeilen=$meaningfulLines | Wörter=$wordCount | Akkordanker=$chordAnchors | Layout=individuell"
                 song.copy(lyrics=normalizedLyrics,chords=song.chords.distinct())
             }
             lastDiagnostic=buildString {
@@ -141,6 +142,7 @@ internal object SongbookLayoutImporter {
                 }
                 appendLine("\nHinweis: Der Bericht enthält nur Textauszüge der ersten zehn Seiten.")
             }
+            if(songCheckDiagnostics.isNotEmpty()) lastDiagnostic += "\n" + songCheckDiagnostics.joinToString("\n")
             return songs
         } finally {
             recognizer.close()
