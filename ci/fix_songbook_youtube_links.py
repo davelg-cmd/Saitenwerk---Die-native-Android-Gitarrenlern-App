@@ -22,9 +22,8 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
     s = s.replace(db_anchor, db_method + db_anchor, 1)
 
 # Always expose manual linking, independent of Google OAuth or API access.
-ui_anchor = "        root.addView(playerCard)\n        val playback="
-ui_block = r'''        root.addView(playerCard)
-        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+ui_anchor = "        root.addView(currentChord,"
+ui_block = r'''        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         val automaticLink = button("YouTube suchen")
         automaticLink.setOnClickListener { searchYoutubeForSong(song) }
         val manualLink = button("Video verknüpfen")
@@ -32,7 +31,7 @@ ui_block = r'''        root.addView(playerCard)
         youtubeActions.addView(automaticLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         youtubeActions.addView(manualLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(youtubeActions)
-        val playback='''
+''' + ui_anchor
 if "Video verknüpfen" not in s:
     if ui_anchor not in s:
         raise SystemExit("FEHLER: Songdetail-Einfügepunkt für YouTube-Aktionen nicht gefunden.")
