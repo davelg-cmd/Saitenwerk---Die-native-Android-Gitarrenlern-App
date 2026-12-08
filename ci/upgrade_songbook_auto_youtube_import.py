@@ -531,6 +531,68 @@ if "syncProgressBar.progress = completed.coerceIn(0, syncProgressBar.max)" not i
 if "val syncProgressCard = card()" not in s:
     raise SystemExit("FEHLER: Fortschrittsleiste für Song-Abgleich fehlt.")
 
+# Retry transient DNS, connect and read failures for Google YouTube Data API requests.
+search_anchor = "    private fun findBestYoutubeMatch(token: String, song: SongbookSong): YoutubeMatch {"
+network_helper = """    private fun <T> withYoutubeNetworkRetry(block: () -> T): T {
+        var last: java.io.IOException? = null
+        for (attempt in 0..2) {
+            try {
+                return block()
+            } catch (e: java.io.IOException) {
+                last = e
+                if (attempt < 2) Thread.sleep(700L * (attempt + 1))
+            }
+        }
+        throw last ?: java.io.IOException("Google-API-Netzwerk nicht erreichbar")
+    }
+
+"""
+if "private fun <T> withYoutubeNetworkRetry" not in s:
+    if search_anchor not in s:
+        raise SystemExit("FEHLER: findBestYoutubeMatch für Google-API-Retry nicht gefunden.")
+    s = s.replace(search_anchor, network_helper + search_anchor, 1)
+
+old_request = """            connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12000
+                readTimeout = 15000
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Accept", "application/json")
+            }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+"""
+new_request = """            val response = withYoutubeNetworkRetry {
+                val activeConnection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Accept", "application/json")
+                }
+                connection = activeConnection
+                val responseCode = activeConnection.responseCode
+                val responseStream = if (responseCode in 200..299) activeConnection.inputStream else activeConnection.errorStream
+                responseCode to (responseStream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            }
+            val code = response.first
+            val body = response.second
+"""
+if old_request in s:
+    s = s.replace(old_request, new_request, 1)
+elif "val response = withYoutubeNetworkRetry" not in s:
+    raise SystemExit("FEHLER: Google-API-Requestblock weicht unerwartet ab; Retry wurde nicht eingesetzt.")
+
+if '"withYoutubeNetworkRetry(block: () -> T)"' not in s:
+    # Validate the generated Kotlin implementation and its actual API call site.
+    s = s.replace(marker, """if "private fun <T> withYoutubeNetworkRetry" not in s:
+    raise SystemExit("FEHLER: Google-API-Retry-Helper fehlt.")
+if "val response = withYoutubeNetworkRetry" not in s:
+    raise SystemExit("FEHLER: Google-API-Suchanfrage nutzt keine Wiederholungslogik.")
+
+"""+marker, 1)
+
 required=[
     "fun unlinkedForSource(source: String)",
     "private fun startYoutubeAutoLinking(source: String)",
