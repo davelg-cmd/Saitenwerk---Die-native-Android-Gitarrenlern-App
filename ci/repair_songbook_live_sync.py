@@ -162,7 +162,7 @@ show_chunk = show_chunk.replace(
     'if (lineTimeCount() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · warte auf echte Untertitel-Zeitmarken"'
 )
 
-# When exact subtitle alignment arrives, replace the temporary estimated clock.
+# Copy confirmed caption-derived line anchors into the live playback clock.
 auto_anchor = 'prefs.edit().putString(timeKey, times.toString()).apply()'
 auto_pos = show_chunk.find(auto_anchor, show_chunk.find("autoAlignLyricsFromYoutube"))
 if auto_pos >= 0:
