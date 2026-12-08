@@ -33,7 +33,7 @@ ui_block = r'''        root.addView(playerCard)
         youtubeActions.addView(manualLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(youtubeActions)
         val playback='''
-if "Link manuell eintragen" not in s:
+if "Video verknüpfen" not in s:
     if ui_anchor not in s:
         raise SystemExit("FEHLER: Songdetail-Einfügepunkt für YouTube-Aktionen nicht gefunden.")
     s = s.replace(ui_anchor, ui_block, 1)
@@ -127,7 +127,7 @@ if open_start >= 0:
 
 required = [
     "fun updateYoutube(songId: Long, videoId: String)",
-    "Link manuell eintragen",
+    "Video verknüpfen",
     "private fun parseYoutubeVideoId(value: String): String?",
     "private fun searchYoutubeForSong(song: SongbookSong)",
     "youtube/v3/search?part=snippet&type=video",
