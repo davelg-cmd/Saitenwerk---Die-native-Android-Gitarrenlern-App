@@ -55,7 +55,7 @@ if existing_start >= 0:
     existing_end = s.find(helper_anchor, existing_start)
     if existing_end < 0:
         raise SystemExit("FEHLER: Ende des bisherigen YouTube-Caption-Matchers nicht gefunden.")
-    line_start = s.rfind("\\n", 0, existing_start) + 1
+    line_start = s.rfind("\n", 0, existing_start) + 1
     s = s[:line_start] + s[existing_end:]
 
 if "private fun autoAlignLyricsFromYoutube" not in s:
