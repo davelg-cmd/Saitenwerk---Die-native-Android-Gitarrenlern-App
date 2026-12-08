@@ -1156,6 +1156,8 @@ jobs:
           python3 ci/repair_songbook_live_sync.py
           python3 -m py_compile ci/repair_songbook_caption_precision.py
           python3 ci/repair_songbook_caption_precision.py
+          python3 -m py_compile ci/repair_songbook_caption_network_retry.py
+          python3 ci/repair_songbook_caption_network_retry.py
           python3 - <<'PY'
           import os
           from pathlib import Path
