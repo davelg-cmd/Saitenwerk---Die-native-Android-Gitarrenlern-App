@@ -1177,8 +1177,7 @@ jobs:
           # Reapply the weighted matcher after live-sync/player rewrites so no later patch can restore legacy timing.
           python3 -m py_compile ci/upgrade_songbook_auto_alignment.py
           python3 ci/upgrade_songbook_auto_alignment.py
-          python3 -m py_compile ci/repair_songbook_caption_network_retry.py
-          python3 ci/repair_songbook_caption_network_retry.py
+          # No YouTube Data API search is used; caption-track retry is validated in the matcher below.
           python3 -m py_compile ci/validate_songbook_caption_alignment.py
           python3 ci/validate_songbook_caption_alignment.py
           python3 - <<'PY'
