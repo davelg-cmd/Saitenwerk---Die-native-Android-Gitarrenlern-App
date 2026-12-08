@@ -117,7 +117,7 @@ s = s.replace(
 # Replace a previously generated OAuth-backed search even when the manual-link helpers already exist.
 search_start = s.find("    private fun searchYoutubeForSong(song: SongbookSong) {")
 if search_start >= 0:
-    search_end = s.find("\\n    }\\n", search_start) + len("\\n    }")
+    search_end = s.find("\n    }\n", search_start) + len("\n    }")
     if search_end <= search_start:
         raise SystemExit("FEHLER: searchYoutubeForSong()-Methode konnte nicht abgegrenzt werden.")
     no_api_search = r'''    private fun searchYoutubeForSong(song: SongbookSong) {
