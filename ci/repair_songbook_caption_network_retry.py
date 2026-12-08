@@ -84,6 +84,47 @@ new='''                            // Resolve captions before persisting the lin
 if old not in s: raise SystemExit("per-song caption alignment block not found")
 s=s.replace(old,new,1)
 
+# Include already-linked songs without saved timing markers in the resume queue.
+db_anchor = "    fun unlinkedForSource(source: String): List<SongbookSong> ="
+if "fun allForSource(source: String)" not in s:
+    if db_anchor not in s:
+        raise SystemExit("SongbookDb source query insertion point not found")
+    s = s.replace(db_anchor,
+        "    fun allForSource(source: String): List<SongbookSong> = all().filter { it.source == source }\n\n" + db_anchor, 1)
+
+old_pending = """        val pending = db.unlinkedForSource(source)
+        if (pending.isEmpty()) {"""
+new_pending = """        val appContext = requireContext().applicationContext
+        val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
+        val pending = db.allForSource(source).filter { song ->
+            song.youtubeId.isNullOrBlank() ||
+                performancePrefs.getString("times_\${song.id}", null).isNullOrBlank()
+        }
+        if (pending.isEmpty()) {"""
+if old_pending not in s:
+    raise SystemExit("YouTube pending queue block not found")
+s = s.replace(old_pending, new_pending, 1)
+s = s.replace("""        val appContext = requireContext().applicationContext
+        val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
+        youtubeAutoLinkRunning = true""",
+"""        youtubeAutoLinkRunning = true""", 1)
+
+s = s.replace("""                val match = findBestYoutubeMatch(token, song)
+                when (match.status) {""",
+"""                val match = if (!song.youtubeId.isNullOrBlank())
+                    YoutubeMatch("ok", song.youtubeId)
+                else findBestYoutubeMatch(token, song)
+                when (match.status) {""", 1)
+
+s = s.replace("""            val remaining = db.unlinkedForSource(source).size""",
+"""            val remaining = db.allForSource(source).count { song ->
+                song.youtubeId.isNullOrBlank() ||
+                    performancePrefs.getString("times_\${song.id}", null).isNullOrBlank()
+            }""", 1)
+
+if "db.allForSource(source).filter" not in s or 'YoutubeMatch("ok", song.youtubeId)' not in s:
+    raise SystemExit("Caption retry queue for linked songs is incomplete")
+
 marker="// SAITENWERK_YOUTUBE_CAPTION_NETWORK_RETRY_V1"
 if marker not in s: s += "\n"+marker+"\n"
 for token in ["withNetworkRetry", "Untertitel-Netzwerkfehler:", "SAITENWERK_YOUTUBE_CAPTION_NETWORK_RETRY_V1"]:
