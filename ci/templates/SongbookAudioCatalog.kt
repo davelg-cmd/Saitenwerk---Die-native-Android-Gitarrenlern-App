@@ -51,7 +51,7 @@ object SongbookAudioCatalog {
         return providers.flatMap { provider ->
             runCatching { provider.search(request) }.getOrDefault(emptyList())
         }.filter { it.isAuthorizedPlayableSource() }
-            .distinctBy { "\${it.providerId}:\${it.recordingId}" }
+            .distinctBy { "${it.providerId}:${it.recordingId}" }
             .sortedByDescending { matchScore(song.title, song.artist, it) }
     }
 
@@ -103,7 +103,7 @@ object SongbookAudioTiming {
                 val token = normalize(word.text)
                 val match = (cursor until songWords.size).firstOrNull { normalize(songWords[it]) == token }
                 if (match != null) {
-                    result["w_\${index}_\${match}"] = word.startMs
+                    result["w_${index}_${match}"] = word.startMs
                     cursor = match + 1
                 }
             }
