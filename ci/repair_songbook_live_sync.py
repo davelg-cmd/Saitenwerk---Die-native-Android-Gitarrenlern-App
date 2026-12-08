@@ -143,25 +143,26 @@ show_chunk = show_chunk.replace(
     "if ((lineTimeCount() < lines.size || times.keys().asSequence().none { it.startsWith(\"w_\") }) && !song.youtubeId.isNullOrBlank() && lines.isNotEmpty()) {"
 )
 
-# If captions do not yield line timestamps, use video duration for a visible estimated fallback.
+# Never synthesize lyric starts from the total video duration: unmatched lines stay unsynchronized.
 onready_anchor = 'if(duration.isFinite() && duration > 0.0) videoDuration=duration'
 if onready_anchor not in show_chunk:
     raise SystemExit("Songbook onReady duration anchor missing")
-show_chunk = show_chunk.replace(onready_anchor, onready_anchor + '''
-                            if (lineTimeCount() == 0 && videoDuration > 0.0 && lines.isNotEmpty()) {
-                                playbackTimes.keys().asSequence().filter { it.toIntOrNull() != null }.toList().forEach { playbackTimes.remove(it) }
-                                lines.indices.forEach { index -> playbackTimes.put(index.toString(), videoDuration * index.toDouble() / lines.size.toDouble()) }
-                            }''', 1)
+legacy_fallback = re.compile(
+    r'(?s)\s*if\s*\(lineTimeCount\(\)\s*==\s*0\s*&&\s*videoDuration\s*>\s*0\.0\s*&&\s*lines\.isNotEmpty\(\)\)\s*\{'
+    r'\s*playbackTimes\.keys\(\).*?'
+    r'lines\.indices\.forEach\s*\{.*?videoDuration\s*\*.*?\}\s*\}'
+)
+show_chunk = legacy_fallback.sub("", show_chunk)
 show_chunk = show_chunk.replace(
-    '"Video bereit · warte auf Wiedergabe"',
-    '"Video bereit · geschätzter Textlauf aktiv"'
+    '"Video bereit · geschätzter Textlauf aktiv"',
+    '"Video bereit · warte auf echte Untertitel-Zeitmarken"'
 )
 show_chunk = show_chunk.replace(
     'if (times.length() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · geschätzter Textlauf aktiv"',
-    'if (lineTimeCount() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else if (videoDuration > 0.0)\n                                    "Video bereit · geschätzter Textlauf aktiv"\n                                else\n                                    "Video bereit · warte auf Wiedergabe"'
+    'if (lineTimeCount() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · warte auf echte Untertitel-Zeitmarken"'
 )
 
-# When exact subtitle alignment arrives, replace the temporary estimated clock.
+# Copy confirmed caption-derived line anchors into the live playback clock.
 auto_anchor = 'prefs.edit().putString(timeKey, times.toString()).apply()'
 auto_pos = show_chunk.find(auto_anchor, show_chunk.find("autoAlignLyricsFromYoutube"))
 if auto_pos >= 0:
@@ -174,20 +175,7 @@ if auto_pos >= 0:
 s = s[:show_start] + show_chunk + s[show_end:]
 
 
-# Preserve word-level subtitle timestamps and chord timestamps in the live playback clock.
-auto_align_anchor = '''                        result.put("c_"+lineIndex+"_"+chordIndex,chordTime)
-                    }
-                    cursor=maxOf(cursor,bestEnd)'''
-auto_align_replacement = '''                        result.put("c_"+lineIndex+"_"+chordIndex,chordTime)
-                    }
-                    bestWordMatches.forEach { (wordIndex, captionIndex) ->
-                        if (captionIndex in spoken.indices) result.put("w_"+lineIndex+"_"+wordIndex, spoken[captionIndex].time)
-                    }
-                    cursor=maxOf(cursor,bestEnd)'''
-if auto_align_anchor in s:
-    s = s.replace(auto_align_anchor, auto_align_replacement, 1)
-elif 'result.put("w_"+lineIndex+"_"+wordIndex' not in s:
-    raise SystemExit("Songbook word timestamp insertion anchor missing")
+# The weighted caption matcher is reapplied after live-sync repair. This script must not fabricate word/chord offsets.
 
 # Copy all exact chord/word timing keys, not only numeric line-start keys.
 numeric_copy = 'times.keys().asSequence().filter { key -> key.toIntOrNull() != null && key.toInt() in lines.indices }.forEach { key -> playbackTimes.put(key, times.optDouble(key)) }'
