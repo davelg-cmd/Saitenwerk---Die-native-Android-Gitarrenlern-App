@@ -47,6 +47,17 @@ if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
 helper_anchor = '    private fun songbookPlayerHtml(id:String)= """\n'
 if helper_anchor not in s:
     raise SystemExit("FEHLER: Einfügepunkt für YouTube-Player nicht gefunden.")
+
+# Replace any previously generated caption matcher, not only an absent helper.
+# This is required because the workflow starts from the latest successful source archive.
+existing_start = s.find("private fun autoAlignLyricsFromYoutube")
+if existing_start >= 0:
+    existing_end = s.find(helper_anchor, existing_start)
+    if existing_end < 0:
+        raise SystemExit("FEHLER: Ende des bisherigen YouTube-Caption-Matchers nicht gefunden.")
+    line_start = s.rfind("\\n", 0, existing_start) + 1
+    s = s[:line_start] + s[existing_end:]
+
 if "private fun autoAlignLyricsFromYoutube" not in s:
     helper = r'''
     private fun autoAlignLyricsFromYoutube(videoId:String, lines:List<String>):org.json.JSONObject {
