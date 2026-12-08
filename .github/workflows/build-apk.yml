@@ -1219,7 +1219,9 @@ jobs:
           source=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
           required=[
               'YouTube suchen',
-              'Video verknüpfen',
+              'Link speichern',
+              'SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3',
+              'YouTube-Link oder 11-stellige Video-ID hier einfügen',
               'private fun showManualYoutubeLink(song: SongbookSong)',
               'private fun parseYoutubeVideoId(value: String): String?',
               'private fun searchYoutubeForSong(song: SongbookSong)',
