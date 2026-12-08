@@ -19,7 +19,7 @@ required = [
     "captions += (start + if(hasOffsets) offset else 0.0) to text",
     "val frequencies=captionTokens.groupingBy{it}.eachCount()",
     "fun compare(target:List<String>,spoken:List<String>):Triple<Double,Int,Double>",
-    "val bestTrackCount=0",
+    "var bestTrackCount=0",
     "withNetworkRetry { fetchTracks() }",
     "withNetworkRetry { fetchEvents(track) }",
     "catch(e:java.io.IOException){throw e}",
