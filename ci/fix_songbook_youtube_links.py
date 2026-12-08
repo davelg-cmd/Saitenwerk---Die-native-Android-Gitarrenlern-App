@@ -130,8 +130,7 @@ required = [
     "Video verknüpfen",
     "private fun parseYoutubeVideoId(value: String): String?",
     "private fun searchYoutubeForSong(song: SongbookSong)",
-    "youtube/v3/search?part=snippet&type=video",
-    "persistYoutubeLink(song, matches[which].first)",
+    "https://www.youtube.com/results?search_query=",
     "searchYoutubeForSong(song)\n    }",
 ]
 missing = [item for item in required if item not in s]
