@@ -260,7 +260,7 @@ private object SongbookLayoutParser {
         val entries=mutableListOf<TocEntry>()
         var lastContentsPhysical=0
         var pending:Pair<Int,String>?=null
-        pages.filter{it.number<=20}.forEach { page ->
+        pages.filter{it.number<=10}.forEach { page ->
             var found=false
             page.lines.forEach lineLoop@{ line ->
                 val value=line.text.replace('\u00A0',' ').replace(Regex("""\s+""")," ").trim()
