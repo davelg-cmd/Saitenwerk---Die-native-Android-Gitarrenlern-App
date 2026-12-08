@@ -22,7 +22,7 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
     s = s.replace(db_anchor, db_method + db_anchor, 1)
 
 # Always expose manual linking, independent of Google OAuth or API access.
-ui_anchor = "        root.addView(currentChord,"
+ui_anchor = "        root.addView(playerCard)"
 ui_block = r'''        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         val automaticLink = button("YouTube suchen")
         automaticLink.setOnClickListener { searchYoutubeForSong(song) }
@@ -31,7 +31,7 @@ ui_block = r'''        val youtubeActions = LinearLayout(requireContext()).apply
         youtubeActions.addView(automaticLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         youtubeActions.addView(manualLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(youtubeActions)
-''' + ui_anchor
+''' + "\n" + ui_anchor
 if "Video verknüpfen" not in s:
     if ui_anchor not in s:
         raise SystemExit("FEHLER: Songdetail-Einfügepunkt für YouTube-Aktionen nicht gefunden.")
@@ -164,7 +164,7 @@ if missing:
 path.write_text(s, encoding="utf-8")
 (root / "YOUTUBE_SONG_LINKING_V2.txt").write_text(
     "SaitenWerk YouTube Song Linking V2\n"
-    "Manual URL/video-ID parsing and persistence per song; OAuth-backed YouTube Data API search with candidate selection.\n",
+    "Manual URL/video-ID parsing and persistence per song; public YouTube web search without API credentials.\n",
     encoding="utf-8"
 )
 print("YOUTUBE-SONG-LINKING-V2: PASS")
