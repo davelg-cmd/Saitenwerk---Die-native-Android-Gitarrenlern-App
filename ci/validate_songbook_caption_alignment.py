@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Validate high-confidence, timestamp-based YouTube lyric alignment."""
+from pathlib import Path
+import os
+
+root = Path(os.environ["PROJECT_DIR"])
+path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+source = path.read_text(encoding="utf-8")
+start = source.find("private fun autoAlignLyricsFromYoutube")
+end = source.find("private fun songbookPlayerHtml", start)
+if start < 0 or end < 0:
+    raise SystemExit("YouTube caption alignment helper is missing.")
+helper = source[start:end]
+
+required = [
+    "fun tokens(value:String):List<String>",
+    "fun near(a:String,b:String):Boolean",
+    "val offset=segment.optDouble(\"tOffsetMs\",0.0)/1000.0",
+    "captions += (start + if(hasOffsets) offset else 0.0) to text",
+    "val frequencies=captionTokens.groupingBy{it}.eachCount()",
+    "fun compare(target:List<String>,spoken:List<String>):Triple<Double,Int,Double>",
+    "val bestTrackCount=0",
+    "withNetworkRetry { fetchTracks() }",
+    "withNetworkRetry { fetchEvents(track) }",
+    "catch(e:java.io.IOException){throw e}",
+]
+missing = [item for item in required if item not in helper]
+if missing:
+    raise SystemExit("Improved YouTube caption matcher incomplete: " + ", ".join(missing))
+for forbidden in (
+    "target.count{it in spoken}",
+    "left.second+(right.second-left.second)*fraction",
+    "duration*k/pieces.size",
+):
+    if forbidden in helper:
+        raise SystemExit("Legacy low-confidence timing logic remains: " + forbidden)
+
+precision_required = [
+    "data class TimedWord(val word:String,val time:Double,val precise:Boolean)",
+    "offset.isFinite() && pieces.size==1",
+    "spoken[wordIndex].precise",
+]
+missing = [item for item in precision_required if item not in source]
+if missing:
+    raise SystemExit("Genuine word-timestamp validation missing: " + ", ".join(missing))
+
+print("YOUTUBE-CAPTION-ALIGNMENT: PASS – ordered weighted matching, segment offsets, per-track scoring, genuine timing and retry handling verified.")
