@@ -1158,6 +1158,8 @@ jobs:
           python3 ci/repair_songbook_caption_precision.py
           python3 -m py_compile ci/repair_songbook_caption_network_retry.py
           python3 ci/repair_songbook_caption_network_retry.py
+          python3 -m py_compile ci/validate_songbook_caption_alignment.py
+          python3 ci/validate_songbook_caption_alignment.py
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -1573,20 +1575,12 @@ jobs:
           set -euo pipefail
           python3 ci/harden_tuner_ui_recovery.py
 
-      - name: Songbook auf Audio-only umstellen und Videooberfläche entfernen
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 -m py_compile ci/upgrade_songbook_audio_only.py
-          python3 ci/upgrade_songbook_audio_only.py
-
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Audio-only') && 'Songbook auf Audio-only umgestellt: Videooberfläche entfernt, nativer Audioplayer und lizenzierte Mehranbieter-Schnittstelle vorbereitet; Synchronisierung akzeptiert nur echte Zeitmarken der gewählten Aufnahme.' || contains(github.event.head_commit.message, 'Songbook') && 'Songbook-Synchronisierung verbessert: Zeitmarken werden pro Song und gewählter Aufnahme geprüft; keine künstlichen Startzeiten bei fehlenden Untertiteln.' || 'Stabilitätskorrektur: Audioplayer und Songbook-Anbieterschnittstelle werden vorbereitet; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Songbook') && 'YouTube-Songbook-Synchronisierung verbessert: Textzeilen werden mit gewichteter, wortfolgenbasierter Untertitelsuche abgeglichen; echte YouTube-Segment-Zeitmarken werden genutzt und unzuverlässige Ersatzzeiten vermieden.' || 'Stabilitätskorrektur: YouTube-Suche und Untertitelabruf erhalten begrenzte Wiederholungen bei vorübergehenden Netzwerkfehlern; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
