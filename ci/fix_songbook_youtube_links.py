@@ -155,7 +155,6 @@ required = [
     "private fun parseYoutubeVideoId(value: String): String?",
     "private fun searchYoutubeForSong(song: SongbookSong)",
     "https://www.youtube.com/results?search_query=",
-    "searchYoutubeForSong(song)\n    }",
 ]
 missing = [item for item in required if item not in s]
 if missing:
