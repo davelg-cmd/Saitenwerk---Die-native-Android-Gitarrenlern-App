@@ -114,6 +114,31 @@ s = s.replace(
     1
 )
 
+# Replace a previously generated OAuth-backed search even when the manual-link helpers already exist.
+search_start = s.find("    private fun searchYoutubeForSong(song: SongbookSong) {")
+if search_start >= 0:
+    search_end = s.find("\\n    }\\n", search_start) + len("\\n    }")
+    if search_end <= search_start:
+        raise SystemExit("FEHLER: searchYoutubeForSong()-Methode konnte nicht abgegrenzt werden.")
+    no_api_search = r'''    private fun searchYoutubeForSong(song: SongbookSong) {
+        val query = java.net.URLEncoder.encode(song.artist + " " + song.title, "UTF-8")
+        val url = "https://www.youtube.com/results?search_query=" + query
+        runCatching {
+            startActivity(android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(url)
+            ))
+        }.onFailure {
+            AlertDialog.Builder(requireContext())
+                .setTitle("YouTube-Suche konnte nicht geöffnet werden")
+                .setMessage(it.message ?: "Kein geeigneter Browser verfügbar.")
+                .setPositiveButton("Video-Link eintragen") { _, _ -> showManualYoutubeLink(song) }
+                .setNegativeButton("Schließen", null)
+                .show()
+        }
+    }'''
+    s = s[:search_start] + no_api_search + s[search_end:]
+
 # All existing Songbook search entry points must use the same real search flow;
 # never send the user to an external search page that cannot save a match.
 open_start = s.find("    private fun openYoutube(song: SongbookSong) {")
