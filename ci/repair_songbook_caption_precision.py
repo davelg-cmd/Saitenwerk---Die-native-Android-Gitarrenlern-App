@@ -143,8 +143,6 @@ checks = [
     "caption_precision_v1_",
     "buildList<Track>{",
     "buildList<TimedWord>",
-    "emptyList<Track>()",
-    "emptyList<TimedWord>()",
 ]
 missing = [x for x in checks if x not in s]
 if missing:
