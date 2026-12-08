@@ -860,8 +860,11 @@ jobs:
               "SongbookLayoutImporter.importPdf(",
               "private object SongbookLayoutParser",
               "fun parse(pages:List<LayoutPage>,source:String)",
-              "db.upsert(it)>0L",
-              "startYoutubeAutoLinking(uri.toString())",
+              "db.replacePdfSongs(uri.toString(),songs)",
+              "missingAfterSave",
+              "db.registerPdf(uri.toString(),displayName,savedCount)",
+              "SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3",
+              "private fun parseYoutubeVideoId(value: String): String?",
           ]
           missing = [x for x in required if x not in combined]
           if missing:

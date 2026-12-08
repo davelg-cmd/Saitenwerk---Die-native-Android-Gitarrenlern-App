@@ -26,6 +26,13 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
 ui_anchor = "        root.addView(playerCard)"
 ui_marker = "// SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3"
 if ui_marker not in s:
+    # Remove the older external row so the new paste field is the single source of truth.
+    legacy_start = s.find("        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }")
+    if legacy_start >= 0:
+        legacy_end = s.find(ui_anchor, legacy_start)
+        if legacy_end < 0:
+            raise SystemExit("FEHLER: Veraltete YouTube-Aktionszeile konnte nicht abgegrenzt werden.")
+        s = s[:legacy_start] + s[legacy_end:]
     if ui_anchor not in s:
         raise SystemExit("FEHLER: Songdetail-Einfügepunkt für manuelle YouTube-Verknüpfung fehlt.")
     ui_block = r'''        // SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3
