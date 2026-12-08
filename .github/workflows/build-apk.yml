@@ -1215,7 +1215,9 @@ jobs:
           start=source.find("private fun searchYoutubeForSong(song: SongbookSong)")
           if start < 0:
               raise SystemExit("YouTube-Suchmethode fehlt.")
-          end=source.find("\\n    }", start)
+          end=source.find("\\n    private fun ", start + 1)
+          if end < 0:
+              end=source.find("\\n}", start + 1)
           if end < 0:
               raise SystemExit("YouTube-Suchmethode konnte nicht abgegrenzt werden.")
           method=source[start:end]
