@@ -700,6 +700,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_auto_alignment.py
           python3 ci/upgrade_songbook_auto_alignment.py
 
       - name: Manuelle und automatische YouTube-Songverknüpfung integrieren
