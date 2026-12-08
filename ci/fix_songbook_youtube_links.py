@@ -21,20 +21,37 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
         raise SystemExit("FEHLER: SongbookDb.all() Einfügepunkt nicht gefunden.")
     s = s.replace(db_anchor, db_method + db_anchor, 1)
 
-# Always expose manual linking, independent of Google OAuth or API access.
+# Always expose a paste-ready URL field directly in the visible player card.
+# This is intentionally not hidden behind a dialog: users can paste a copied URL or ID.
 ui_anchor = "        root.addView(playerCard)"
-ui_block = r'''        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+ui_marker = "// SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3"
+if ui_marker not in s:
+    if ui_anchor not in s:
+        raise SystemExit("FEHLER: Songdetail-Einfügepunkt für manuelle YouTube-Verknüpfung fehlt.")
+    ui_block = r'''        // SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3
+        val manualYoutubeInput = EditText(requireContext()).apply {
+            hint = "YouTube-Link oder 11-stellige Video-ID hier einfügen"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setText(song.youtubeId?.let { "https://youtu.be/" + it } ?: "")
+        }
+        playerCard.addView(manualYoutubeInput, LinearLayout.LayoutParams(-1, dp(52)))
+        val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         val automaticLink = button("YouTube suchen")
         automaticLink.setOnClickListener { searchYoutubeForSong(song) }
-        val manualLink = button("Video verknüpfen")
-        manualLink.setOnClickListener { showManualYoutubeLink(song) }
+        val saveLink = button("Link speichern")
+        saveLink.setOnClickListener {
+            val videoId = parseYoutubeVideoId(manualYoutubeInput.text?.toString().orEmpty())
+            if (videoId == null) {
+                Toast.makeText(requireContext(), "Bitte einen gültigen YouTube-Link oder eine 11-stellige Video-ID einfügen.", Toast.LENGTH_LONG).show()
+            } else {
+                persistYoutubeLink(song, videoId)
+            }
+        }
         youtubeActions.addView(automaticLink, LinearLayout.LayoutParams(0, dp(48), 1f))
-        youtubeActions.addView(manualLink, LinearLayout.LayoutParams(0, dp(48), 1f))
-        root.addView(youtubeActions)
-''' + "\n" + ui_anchor
-if "Video verknüpfen" not in s:
-    if ui_anchor not in s:
-        raise SystemExit("FEHLER: Songdetail-Einfügepunkt für YouTube-Aktionen nicht gefunden.")
+        youtubeActions.addView(saveLink, LinearLayout.LayoutParams(0, dp(48), 1f))
+        playerCard.addView(youtubeActions)
+''' + ui_anchor
     s = s.replace(ui_anchor, ui_block, 1)
 
 methods_anchor = "    private fun openYoutube(song: SongbookSong) {"

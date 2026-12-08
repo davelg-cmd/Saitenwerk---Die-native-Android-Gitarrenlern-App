@@ -372,15 +372,18 @@ private object SongbookLayoutParser {
             val occurrence=(duplicateCounts[key] ?: 0)+1
             duplicateCounts[key]=occurrence
             val title=if(occurrence==1) baseTitle else baseTitle+" (Eintrag "+entry.number+")"
-            if(letters(baseTitle)>=2 && lyrics.count{it.isLetter()}>=20) {
+            if(letters(baseTitle)>=2) {
                 songs += SongbookSong(title=title.take(120),artist=artist.take(100),
                     lyrics=lyrics,chords=chords.toList(),source=source)
+                if(lyrics.count{it.isLetter()}<20) {
+                    skipped += entry.number.toString()+". "+entry.label+" (PDF-Seite "+entry.page+", nur "+lyrics.count{it.isLetter()}+" Textbuchstaben; Song bleibt erhalten und muss geprüft werden)"
+                }
             } else {
-                skipped += entry.number.toString()+". "+entry.label+" (PDF-Seite "+entry.page+", "+lyrics.count{it.isLetter()}+" Textbuchstaben)"
+                skipped += entry.number.toString()+". "+entry.label+" (PDF-Seite "+entry.page+", ungültiger Titel)"
             }
         }
-        SongbookLayoutImporter.lastDiagnostic += "\nTOC-INDEX: "+ordered.size+" Einträge erkannt; "+songs.size+" Songbereiche gespeichert; "+skipped.size+" Einträge wegen zu wenig lesbarem Text ausgelassen."
-        if(skipped.isNotEmpty()) SongbookLayoutImporter.lastDiagnostic += "\nNICHT ERKANNTE TOC-EINTRÄGE:\n"+skipped.joinToString("\n")
+        SongbookLayoutImporter.lastDiagnostic += "\nTOC-INDEX: "+ordered.size+" Einträge erkannt; "+songs.size+" Songbereiche gespeichert; "+skipped.size+" Einträge mit unvollständigem Text/Titel."
+        if(skipped.isNotEmpty()) SongbookLayoutImporter.lastDiagnostic += "\nSONGS MIT PRÜFBEDARF:\n"+skipped.joinToString("\n")
         return songs.takeIf{it.size>=ordered.size*0.70}
     }
 
@@ -549,7 +552,9 @@ method=r'''    private fun importPdf(uri:Uri) {
                 // Vor dem Schreiben jeden Song einzeln prüfen. Ein bloßer positiver
                 // Speicherzähler darf niemals einen leeren/kaputten Import als Erfolg melden.
                 val invalidSongs=songs.filter { song ->
-                    song.title.count { it.isLetter() } < 3 ||
+                    song.title.count { it.isLetter() } < 3
+                }
+                val songsNeedingTextReview=songs.count { song ->
                     song.lyrics.count { it.isLetter() } < 20 ||
                     song.lyrics.lines().none { line -> line.count { it.isLetterOrDigit() } >= 2 }
                 }
@@ -580,7 +585,7 @@ method=r'''    private fun importPdf(uri:Uri) {
                     if(progress.parent!=null) root.removeView(progress)
                     buildHome()
                     AlertDialog.Builder(activity).setTitle("PDF layoutbasiert analysiert")
-                        .setMessage("$savedCount Songs erkannt und gespeichert. Für die Prüfung der Erkennung kannst du den Diagnosebericht kopieren.")
+                        .setMessage("$savedCount Songs erkannt und gespeichert. $songsNeedingTextReview Songs benötigen noch eine Textprüfung. Für die Details kannst du den Diagnosebericht kopieren.")
                         .setNeutralButton("Diagnosebericht kopieren") { _, _ ->
                             val clipboard=activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SaitenWerk PDF-Diagnose",SongbookLayoutImporter.lastDiagnostic))

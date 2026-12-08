@@ -52,8 +52,9 @@ new_ocr_accept = '''val ocrMeaningfulChars=ocrTokens.sumOf { token -> token.text
                             } }
                             // Accept OCR only when it produces more readable characters and does not
                             // replace a usable text layer with a shorter/less reliable recognition.
-                            if(ocrMeaningfulChars>max(20,extractedMeaningfulChars) &&
-                                ocrBadGlyphChars<ocrMeaningfulChars/10) tokens=ocrTokens'''
+                            val ocrRescuesShortText=extractedMeaningfulChars<20 && ocrMeaningfulChars>=20
+                            if((ocrMeaningfulChars>max(20,extractedMeaningfulChars) || ocrRescuesShortText) &&
+                                ocrBadGlyphChars<max(3,ocrMeaningfulChars/10)) tokens=ocrTokens'''
 if old_ocr_accept in s:
     s = s.replace(old_ocr_accept, new_ocr_accept, 1)
 elif "val ocrMeaningfulChars=" not in s:

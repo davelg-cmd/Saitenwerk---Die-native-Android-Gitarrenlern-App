@@ -717,13 +717,27 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_layout_import.py
 
-      - name: YouTube-Verknüpfung beim PDF-Import automatisch durchführen
+      - name: PDF-Import ohne automatische YouTube-API-Massensuche validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
-          python3 ci/upgrade_songbook_auto_youtube_import.py
-          python3 ci/upgrade_songbook_youtube_cache_quota.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source=(Path(os.environ['PROJECT_DIR'])/'app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt').read_text(encoding='utf-8')
+          start=source.find('private fun importPdf(uri:Uri)')
+          end=source.find('\n    private fun ',start+1)
+          if start<0 or end<0: raise SystemExit('PDF-Importmethode fehlt oder ist nicht abgrenzbar.')
+          method=source[start:end]
+          required=['db.replacePdfSongs(uri.toString(),songs)','missingAfterSave','db.registerPdf(uri.toString(),displayName,savedCount)']
+          missing=[x for x in required if x not in method]
+          if missing: raise SystemExit('PDF-Import-Qualitätsprüfung fehlt: '+', '.join(missing))
+          forbidden=['startYoutubeAutoLinking(uri.toString())','findBestYoutubeMatch(token, song)','db.upsert(it)']
+          found=[x for x in forbidden if x in method]
+          if found: raise SystemExit('PDF-Import startet unerlaubt eine automatische YouTube/API-Suche oder umgeht die Datenbankprüfung: '+', '.join(found))
+          print('PDF-IMPORT-NO-AUTO-SEARCH: PASS – Import bleibt lokal, prüft die gespeicherten Songdaten und löst keine YouTube-Massensuche aus.')
+          PY
 
       - name: Songbook-Synchronisierung und sichtbaren Fortschritt validieren
         env:
