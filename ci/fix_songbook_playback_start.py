@@ -114,7 +114,7 @@ s = s.replace(
 
 marker = "// SAITENWERK_YOUTUBE_PLAYBACK_START_QUEUE_V1"
 if marker not in s:
-    s += "\\n" + marker + "\\n"
+    s += "\n" + marker + "\n"
 
 required = [
     "var playerReady=false;",
