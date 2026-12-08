@@ -216,8 +216,8 @@ if "private fun autoAlignLyricsFromYoutube" in s:
         'val tracks=withNetworkRetry { fetchTracks() }',
         chunk, count=1)
     chunk, events_n = re.subn(
-        r'val\s+events\s*=\s*fetchEvents\(track\)',
-        'val events=withNetworkRetry { fetchEvents(track) }',
+        r'fetchEvents\s*\(\s*track\s*\)',
+        'withNetworkRetry { fetchEvents(track) }',
         chunk, count=1)
     if tracks_n != 1 or events_n != 1:
         raise SystemExit(f"YouTube retry call sites not patched (tracks={tracks_n}, events={events_n})")
