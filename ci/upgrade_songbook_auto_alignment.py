@@ -186,8 +186,8 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
 
             for(lineIndex in lines.indices){
                 val cleanLine=lines[lineIndex]
-                    .replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""),"")
-                    .replace(Regex("""\\[[A-GH][#b]?(?:m|maj|min|dim|aug|sus|add)?\\d*(?:/[A-GH][#b]?)?]""")," ")
+                    .replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""),"")
+                    .replace(Regex("""\[[A-GH][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:/[A-GH][#b]?)?]""")," ")
                 val target=tokens(cleanLine)
                 if(target.isEmpty()) continue
                 if(target.size==1 && weight(target[0])<2.1) continue
