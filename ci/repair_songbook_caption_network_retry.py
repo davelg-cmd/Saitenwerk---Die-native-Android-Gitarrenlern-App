@@ -57,9 +57,11 @@ old='''                            db.updateYoutube(song.id, match.videoId)
                                 autoAlignLyricsFromYoutube(match.videoId, songLines)
                             }.getOrElse { org.json.JSONObject() }
                             if (aligned.length() > 0) {
-                                performancePrefs.edit().putString("times_${song.id}", aligned.toString()).apply()
+                                performancePrefs.edit().putString("times_${song.id}", aligned.toString())
+                                    .putBoolean("caption_checked_${song.id}", true).apply()
                                 synced++
                             } else {
+                                performancePrefs.edit().putBoolean("caption_checked_${song.id}", true).apply()
                                 syncWithoutCaptions++
                             }'''
 new='''                            // Resolve captions before persisting the link. If DNS/network is down,
