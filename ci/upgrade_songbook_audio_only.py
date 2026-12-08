@@ -125,16 +125,16 @@ player = r'''        val audioCard = card()
                 audioStatus.text = "Keine gültige HTTPS-Wiedergabe- oder Rechtefreigabe."
                 return
             }
-            val trackKey = "\${track.providerId}:\${track.recordingId}"
-            if (prefs.getString("audio_track_\${song.id}", null) != trackKey) {
+            val trackKey = "${track.providerId}:${track.recordingId}"
+            if (prefs.getString("audio_track_${song.id}", null) != trackKey) {
                 times.keys().asSequence().toList().forEach { times.remove(it) }
                 playbackTimes.keys().asSequence().toList().forEach { playbackTimes.remove(it) }
-                prefs.edit().putString(timeKey, "{}").putString("audio_track_\${song.id}", trackKey).apply()
+                prefs.edit().putString(timeKey, "{}").putString("audio_track_${song.id}", trackKey).apply()
             }
             releaseSongbookAudioPlayer()
             val player = MediaPlayer()
             songbookAudioPlayer = player
-            audioStatus.text = "Audioaufnahme wird geladen: \${track.title} · \${track.artist}"
+            audioStatus.text = "Audioaufnahme wird geladen: ${track.title} · ${track.artist}"
             playAudio.isEnabled = false
             try {
                 player.setDataSource(requireContext().applicationContext, Uri.parse(track.streamUri))
@@ -143,7 +143,7 @@ player = r'''        val audioCard = card()
                     ready.start()
                     playAudio.text = "Ⅱ  Pause"
                     playAudio.isEnabled = true
-                    audioStatus.text = "Audio läuft · \${track.title} · \${track.artist} · \${track.providerId}"
+                    audioStatus.text = "Audio läuft · ${track.title} · ${track.artist} · ${track.providerId}"
                     if (activeLine < 0 && rows.isNotEmpty()) {
                         activeLine = 0
                         refreshRows()
@@ -175,7 +175,7 @@ player = r'''        val audioCard = card()
                                         playbackTimes.put(key, millis.toDouble() / 1000.0)
                                     }
                                     prefs.edit().putString(timeKey, times.toString()).apply()
-                                    audioStatus.text = "Audio läuft · \${track.title} · \${aligned.size} echte Zeitmarken geladen"
+                                    audioStatus.text = "Audio läuft · ${track.title} · ${aligned.size} echte Zeitmarken geladen"
                                 } else {
                                     audioStatus.text = "Audio läuft · keine ausreichend passenden Text-Zeitmarken"
                                 }
@@ -185,17 +185,17 @@ player = r'''        val audioCard = card()
                 }
                 player.setOnCompletionListener {
                     playAudio.text = "↻  Erneut"
-                    audioStatus.text = "Wiedergabe beendet · \${track.title}"
+                    audioStatus.text = "Wiedergabe beendet · ${track.title}"
                 }
                 player.setOnErrorListener { _, what, extra ->
-                    audioStatus.text = "Audioquelle nicht abspielbar (\$what/\$extra). Bitte andere Aufnahme wählen."
+                    audioStatus.text = "Audioquelle nicht abspielbar ($what/$extra). Bitte andere Aufnahme wählen."
                     playAudio.isEnabled = false
                     releaseSongbookAudioPlayer()
                     true
                 }
                 player.prepareAsync()
             } catch (error: Throwable) {
-                audioStatus.text = "Audio konnte nicht gestartet werden: \${error.message ?: "unbekannter Fehler"}"
+                audioStatus.text = "Audio konnte nicht gestartet werden: ${error.message ?: "unbekannter Fehler"}"
                 releaseSongbookAudioPlayer()
             }
         }
@@ -225,7 +225,7 @@ player = r'''        val audioCard = card()
                     } else {
                         val options = candidates.take(8).map { track ->
                             val score = SongbookAudioCatalog.matchScore(song.title, song.artist, track)
-                            "\${track.title} · \${track.artist} — \${track.providerId} · \$score%"
+                            "${track.title} · ${track.artist} — ${track.providerId} · \$score%"
                         }.toTypedArray()
                         AlertDialog.Builder(requireContext(), R.style.ThemeOverlay_Saitenwerk_Dialog)
                             .setTitle("Passende Audioaufnahme auswählen")
