@@ -112,7 +112,7 @@ old_status = '''if (lineTimeCount() > 0)
 new_status = '''if (times.keys().asSequence().any { it.startsWith("w_") })
                                     "Video bereit · Untertitel-Wortmarken aktiv"
                                 else if (lineTimeCount() > 0)
-                                    "Video bereit · Zeilen-Synchronisierung (geschätzt)"
+                                    "Video bereit · Zeilen-Zeitmarken aus Untertiteln"
                                 else if (videoDuration > 0.0)'''
 if old_status in s:
     s = s.replace(old_status, new_status, 1)
@@ -123,7 +123,7 @@ else:
             if (times.keys().asSequence().any { it.startsWith("w_") })
                 "Untertitel-Wortmarken aktiv"
             else if (lineTimeCount() > 0)
-                "Zeilen-Synchronisierung (geschätzt)"
+                "Zeilen-Zeitmarken aus Untertiteln"
             else
                 "Keine Zeitmarken vorhanden – automatische Synchronisierung wird versucht",''', s, count=1)
     if count == 0 and "Untertitel-Wortmarken aktiv" not in s:
@@ -139,7 +139,7 @@ checks = [
     "spoken[wordIndex].precise",
     "captionIndex in spoken.indices && spoken[captionIndex].precise",
     "Untertitel-Wortmarken aktiv",
-    "Zeilen-Synchronisierung (geschätzt)",
+    "Zeilen-Zeitmarken aus Untertiteln",
     "caption_precision_v1_",
     "buildList<Track>{",
     "buildList<TimedWord>",
