@@ -8,9 +8,8 @@ path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = path.read_text(encoding="utf-8")
 
 # Make DNS/IO failures visible to the caller instead of misreporting them as missing captions.
-old = '        val result=org.json.JSONObject()\n        fun words(value:String)='
-new = '''        val result=org.json.JSONObject()
-        fun <T> withNetworkRetry(block:()->T):T {
+old = '        fun words(value:String)='
+new = '''        fun <T> withNetworkRetry(block:()->T):T {
             var last:java.io.IOException?=null
             for(attempt in 0..2) {
                 try { return block() }
