@@ -42,6 +42,13 @@ for forbidden in (
     if forbidden in helper:
         raise SystemExit("Legacy low-confidence timing logic remains: " + forbidden)
 
+for forbidden in (
+    "videoDuration * index.toDouble() / lines.size.toDouble()",
+    "geschätzter Textlauf aktiv",
+):
+    if forbidden in source:
+        raise SystemExit("Video-duration based lyric timing is forbidden: " + forbidden)
+
 precision_required = [
     "data class TimedWord(val word:String,val time:Double,val precise:Boolean)",
     "offset.isFinite() && pieces.size==1",
