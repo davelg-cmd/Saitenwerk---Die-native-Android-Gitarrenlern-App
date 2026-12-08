@@ -72,6 +72,8 @@ if ui_marker not in s:
 ''' + ui_anchor
     s = s.replace(ui_anchor, ui_block, 1)
 
+methods_anchor = "    private fun openYoutube(song: SongbookSong) {"
+
 # Legacy auto-link callbacks are retained as a silent no-op for old generated UI
 # snapshots. New PDF imports never call this method and no Data API search is issued.
 if "private fun startYoutubeAutoLinking(source: String)" not in s:
@@ -82,8 +84,6 @@ if "private fun startYoutubeAutoLinking(source: String)" not in s:
         "    private fun startYoutubeAutoLinking(source: String) { /* automatische API-Massensuche deaktiviert */ }\n\n" + methods_anchor,
         1
     )
-
-methods_anchor = "    private fun openYoutube(song: SongbookSong) {"
 methods = r'''
     private fun showManualYoutubeLink(song: SongbookSong) {
         val input = EditText(requireContext()).apply {
@@ -197,6 +197,8 @@ if open_start >= 0:
 
 required = [
     "fun updateYoutube(songId: Long, videoId: String)",
+    "fun unlinkedForSource(source: String): List<SongbookSong>",
+    "private fun startYoutubeAutoLinking(source: String)",
     "Link speichern",
     "SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3",
     "private fun parseYoutubeVideoId(value: String): String?",
