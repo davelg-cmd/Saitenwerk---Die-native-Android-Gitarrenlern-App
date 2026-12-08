@@ -1190,6 +1190,33 @@ jobs:
           python3 -m py_compile ci/fix_songbook_playback_start.py
           python3 ci/fix_songbook_playback_start.py
 
+      - name: Songbook-YouTube-Verknüpfung ohne OAuth oder API-Zugang wiederherstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_youtube_links.py
+          python3 ci/fix_songbook_youtube_links.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=[
+              'YouTube suchen',
+              'Video verknüpfen',
+              'private fun showManualYoutubeLink(song: SongbookSong)',
+              'private fun parseYoutubeVideoId(value: String): String?',
+              'private fun searchYoutubeForSong(song: SongbookSong)',
+              'https://www.youtube.com/results?search_query=',
+              'autoAlignLyricsFromYoutube',
+          ]
+          missing=[x for x in required if x not in source]
+          if missing: raise SystemExit("Songbook-YouTube-Verknüpfung ohne API unvollständig: "+", ".join(missing))
+          if 'youtubeAccessToken' in source[source.find("private fun searchYoutubeForSong"):source.find("private fun openYoutube",source.find("private fun searchYoutubeForSong"))]:
+              raise SystemExit("YouTube-Suche hängt weiterhin von OAuth ab.")
+          print("SONGBOOK-YOUTUBE-NO-API: PASS – externe Suche, manuelle Video-ID-Speicherung und Untertitelabgleich ohne Google-API-Zugang.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
