@@ -21,6 +21,17 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
         raise SystemExit("FEHLER: SongbookDb.all() Einfügepunkt nicht gefunden.")
     s = s.replace(db_anchor, db_method + db_anchor, 1)
 
+# Older generated snapshots can still call this helper from a pending-link check.
+# Keep the query local; no API request is made here.
+if "fun unlinkedForSource(source: String): List<SongbookSong>" not in s:
+    db_unlinked = r'''    fun unlinkedForSource(source: String): List<SongbookSong> =
+        all().filter { it.source == source && it.youtubeId.isNullOrBlank() }
+
+'''
+    if db_anchor not in s:
+        raise SystemExit("FEHLER: SongbookDb.all() Einfügepunkt für lokale Pending-Abfrage fehlt.")
+    s = s.replace(db_anchor, db_unlinked + db_anchor, 1)
+
 # Always expose a paste-ready URL field directly in the visible player card.
 # This is intentionally not hidden behind a dialog: users can paste a copied URL or ID.
 ui_anchor = "        root.addView(playerCard)"
@@ -60,6 +71,17 @@ if ui_marker not in s:
         playerCard.addView(youtubeActions)
 ''' + ui_anchor
     s = s.replace(ui_anchor, ui_block, 1)
+
+# Legacy auto-link callbacks are retained as a silent no-op for old generated UI
+# snapshots. New PDF imports never call this method and no Data API search is issued.
+if "private fun startYoutubeAutoLinking(source: String)" not in s:
+    if methods_anchor not in s:
+        raise SystemExit("FEHLER: Einfügepunkt für deaktivierten Auto-Link-Callback fehlt.")
+    s = s.replace(
+        methods_anchor,
+        "    private fun startYoutubeAutoLinking(source: String) { /* automatische API-Massensuche deaktiviert */ }\n\n" + methods_anchor,
+        1
+    )
 
 methods_anchor = "    private fun openYoutube(song: SongbookSong) {"
 methods = r'''
