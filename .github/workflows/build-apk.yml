@@ -1100,7 +1100,7 @@ jobs:
           python3 ci/fix_songbook_wrapped_chord_rows.py
           python3 ci/fix_songbook_visual_line_chords.py
           # Reapply caption alignment after every later Songbook/player transformation.
-          python3 ci/upgrade_songbook_auto_alignment.py
+          echo "Caption-Alignment wurde bereits vor den reinen Renderer-Änderungen angewendet; kein zweiter Generatorlauf nötig."
           python3 - <<'PY'
           import os
           from pathlib import Path
