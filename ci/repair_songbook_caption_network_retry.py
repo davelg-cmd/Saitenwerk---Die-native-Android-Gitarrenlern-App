@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Retry transient YouTube caption network failures and keep failed songs resumable."""
+from pathlib import Path
+import os
+
+root = Path(os.environ["PROJECT_DIR"])
+path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+s = path.read_text(encoding="utf-8")
+
+# Make DNS/IO failures visible to the caller instead of misreporting them as missing captions.
+old = '        val result=org.json.JSONObject()\n        fun words(value:String)='
+new = '''        val result=org.json.JSONObject()
+        fun <T> withNetworkRetry(block:()->T):T {
+            var last:java.io.IOException?=null
+            for(attempt in 0..2) {
+                try { return block() }
+                catch(e:java.io.IOException) {
+                    last=e
+                    if(attempt<2) Thread.sleep(700L*(attempt+1))
+                }
+            }
+            throw last ?: java.io.IOException("YouTube-Netzwerk nicht erreichbar")
+        }
+        fun words(value:String)='''
+if old not in s:
+    raise SystemExit("Caption helper start not found")
+s=s.replace(old,new,1)
+
+# Rethrow IO/DNS errors; retain empty results only for genuine non-network parsing/HTTP failures.
+old='''                }catch(_:Throwable){emptyList()}finally{connection?.disconnect()}
+                if(tracks.isNotEmpty()) return tracks'''
+new='''                }catch(e:java.io.IOException){throw e}catch(_:Throwable){emptyList<Track>()}finally{connection?.disconnect()}
+                if(tracks.isNotEmpty()) return tracks'''
+if old not in s: raise SystemExit("fetchTracks catch block not found")
+s=s.replace(old,new,1)
+s=s.replace('''        val tracks=fetchTracks().sortedWith(compareBy<Track>{it.language.lowercase(java.util.Locale.ROOT)!="de"}.thenBy{it.auto})''',
+'''        val tracks=withNetworkRetry { fetchTracks() }.sortedWith(compareBy<Track>{it.language.lowercase(java.util.Locale.ROOT)!="de"}.thenBy{it.auto})''',1)
+old='''            }catch(_:Throwable){emptyList()}finally{connection.disconnect()}
+        }
+
+        val tracks=withNetworkRetry'''
+new='''            }catch(e:java.io.IOException){throw e}catch(_:Throwable){emptyList<Pair<Double,String>>()}finally{connection.disconnect()}
+        }
+
+        val tracks=withNetworkRetry'''
+if old not in s: raise SystemExit("fetchEvents catch block not found")
+s=s.replace(old,new,1)
+s=s.replace('''            val events=fetchEvents(track)''','''            val events=withNetworkRetry { fetchEvents(track) }''',1)
+
+# Do not mark a song fully linked when its caption lookup failed due to a network outage.
+old='''                            db.updateYoutube(song.id, match.videoId)
+                            linked++
+                            // Align this song's own lyric lines against its matched video's captions.
+                            // The resulting markers are stored per song; no shared/global timing is used.
+                            val songLines = song.lyrics.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            val aligned = runCatching {
+                                autoAlignLyricsFromYoutube(match.videoId, songLines)
+                            }.getOrElse { org.json.JSONObject() }
+                            if (aligned.length() > 0) {
+                                performancePrefs.edit().putString("times_${song.id}", aligned.toString()).apply()
+                                synced++
+                            } else {
+                                syncWithoutCaptions++
+                            }'''
+new='''                            // Resolve captions before persisting the link. If DNS/network is down,
+                            // this song remains pending and can resume from its cached video match.
+                            val songLines = song.lyrics.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            val alignment = runCatching { autoAlignLyricsFromYoutube(match.videoId, songLines) }
+                            val networkFailure = alignment.exceptionOrNull()
+                            if (networkFailure != null) {
+                                apiStopped = true
+                                apiMessage = "Untertitel-Netzwerkfehler: " + (networkFailure.message ?: networkFailure.javaClass.simpleName)
+                                break
+                            }
+                            val aligned = alignment.getOrThrow()
+                            db.updateYoutube(song.id, match.videoId)
+                            linked++
+                            if (aligned.length() > 0) {
+                                performancePrefs.edit().putString("times_${song.id}", aligned.toString()).apply()
+                                synced++
+                            } else {
+                                syncWithoutCaptions++
+                            }'''
+if old not in s: raise SystemExit("per-song caption alignment block not found")
+s=s.replace(old,new,1)
+
+marker="// SAITENWERK_YOUTUBE_CAPTION_NETWORK_RETRY_V1"
+if marker not in s: s += "\n"+marker+"\n"
+for token in ["withNetworkRetry", "Untertitel-Netzwerkfehler:", "SAITENWERK_YOUTUBE_CAPTION_NETWORK_RETRY_V1"]:
+    if token not in s: raise SystemExit("Validation token missing: "+token)
+path.write_text(s,encoding="utf-8")
+(root/"YOUTUBE_CAPTION_NETWORK_RETRY_V1.txt").write_text(
+    "Transient DNS/IO failures during caption retrieval are retried up to three times. Network failures are surfaced separately and the affected song is not marked linked, so it remains resumable. Genuine empty caption tracks remain distinct.\n",
+    encoding="utf-8"
+)
+print("YOUTUBE-CAPTION-NETWORK-RETRY: PASS")
