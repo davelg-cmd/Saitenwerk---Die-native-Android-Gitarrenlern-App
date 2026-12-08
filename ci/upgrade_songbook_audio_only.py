@@ -308,6 +308,10 @@ source = source.replace('''            web?.evaluateJavascript(
                 runCatching { songbookAudioPlayer?.seekTo((targetSeconds * 1000.0).toInt()) }
             }''', 1)
 
+# Remove a stale legacy comment from the home screen before final UI validation.
+source = source.replace("// Primäre Aktion gut erkennbar, YouTube bewusst sekundär.",
+                        "// PDF-Import ist die primäre Aktion; Audiokatalogsuche erfolgt pro Song.", 1)
+
 # No YouTube caption fetch and no guessed equal-spacing line times.
 start = source.find('        val hasPositionedChords = lines.any { it.startsWith("[[CHORDS:") }', source.find("private fun showSong(song: SongbookSong)"))
 end = source.find("\n        refreshRows()", start)
