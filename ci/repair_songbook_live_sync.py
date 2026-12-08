@@ -148,9 +148,9 @@ onready_anchor = 'if(duration.isFinite() && duration > 0.0) videoDuration=durati
 if onready_anchor not in show_chunk:
     raise SystemExit("Songbook onReady duration anchor missing")
 legacy_fallback = re.compile(
-    r'(?s)\\s*if\\s*\\(lineTimeCount\\(\\)\\s*==\\s*0\\s*&&\\s*videoDuration\\s*>\\s*0\\.0\\s*&&\\s*lines\\.isNotEmpty\\(\\)\\)\\s*\\{'
-    r'\\s*playbackTimes\\.keys\\(\\).*?'
-    r'lines\\.indices\\.forEach\\s*\\{.*?videoDuration\\s*\\*.*?\\}\\s*\\}'
+    r'(?s)\s*if\s*\(lineTimeCount\(\)\s*==\s*0\s*&&\s*videoDuration\s*>\s*0\.0\s*&&\s*lines\.isNotEmpty\(\)\)\s*\{'
+    r'\s*playbackTimes\.keys\(\).*?'
+    r'lines\.indices\.forEach\s*\{.*?videoDuration\s*\*.*?\}\s*\}'
 )
 show_chunk = legacy_fallback.sub("", show_chunk)
 show_chunk = show_chunk.replace(
@@ -158,8 +158,8 @@ show_chunk = show_chunk.replace(
     '"Video bereit · warte auf echte Untertitel-Zeitmarken"'
 )
 show_chunk = show_chunk.replace(
-    'if (times.length() > 0)\\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\\n                                else\\n                                    "Video bereit · geschätzter Textlauf aktiv"',
-    'if (lineTimeCount() > 0)\\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\\n                                else\\n                                    "Video bereit · warte auf echte Untertitel-Zeitmarken"'
+    'if (times.length() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · geschätzter Textlauf aktiv"',
+    'if (lineTimeCount() > 0)\n                                    "Video bereit · Textlauf aktiv · " + lineTimeCount() + " Textmarken"\n                                else\n                                    "Video bereit · warte auf echte Untertitel-Zeitmarken"'
 )
 
 # When exact subtitle alignment arrives, replace the temporary estimated clock.
