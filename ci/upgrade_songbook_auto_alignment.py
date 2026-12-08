@@ -51,9 +51,25 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
     helper = r'''
     private fun autoAlignLyricsFromYoutube(videoId:String, lines:List<String>):org.json.JSONObject {
         val result=org.json.JSONObject()
-        fun words(value:String)=value.lowercase(java.util.Locale.ROOT)
+        fun tokens(value:String):List<String> = value.lowercase(java.util.Locale.ROOT)
             .replace(Regex("[^\\p{L}\\p{N} ]")," ")
-            .split(Regex("\\s+")).filter{it.length>2}.toSet()
+            .split(Regex("\\s+")).filter{it.length>1}
+
+        fun near(a:String,b:String):Boolean {
+            if(a==b) return true
+            if(kotlin.math.abs(a.length-b.length)>1 || minOf(a.length,b.length)<5) return false
+            var i=0;var j=0;var edits=0
+            while(i<a.length && j<b.length) {
+                if(a[i]==b[j]) { i++;j++ }
+                else {
+                    edits++
+                    if(edits>1) return false
+                    if(a.length>b.length) i++ else if(b.length>a.length) j++ else { i++;j++ }
+                }
+            }
+            if(i<a.length || j<b.length) edits++
+            return edits<=1
+        }
 
         data class Track(val url:String,val language:String,val auto:Boolean)
         fun fetchTracks():List<Track>{
@@ -107,66 +123,118 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
                 for(i in 0 until array.length()){
                     val event=array.optJSONObject(i)?:continue
                     val segments=event.optJSONArray("segs")?:continue
-                    val text=buildString{
-                        for(j in 0 until segments.length()) append(segments.optJSONObject(j)?.optString("utf8","")?:"")
-                    }.trim()
                     val start=event.optDouble("tStartMs",-1.0)/1000.0
-                    if(start>=0 && text.isNotBlank()) captions += start to text
+                    if(start<0) continue
+                    var hasOffsets=false
+                    for(j in 0 until segments.length()) {
+                        val segment=segments.optJSONObject(j)?:continue
+                        if(segment.has("tOffsetMs")) { hasOffsets=true;break }
+                    }
+                    for(j in 0 until segments.length()) {
+                        val segment=segments.optJSONObject(j)?:continue
+                        val text=segment.optString("utf8","").trim()
+                        if(text.isBlank()) continue
+                        val offset=segment.optDouble("tOffsetMs",0.0)/1000.0
+                        // Use YouTube's real segment offset when supplied; otherwise keep the event start.
+                        captions += (start + if(hasOffsets) offset else 0.0) to text
+                    }
                 }
                 captions
             }catch(_:Throwable){emptyList()}finally{connection.disconnect()}
         }
 
         val tracks=fetchTracks().sortedWith(compareBy<Track>{it.language.lowercase(java.util.Locale.ROOT)!="de"}.thenBy{it.auto})
+        var bestTrackCount=0
+        var bestTrackScore=0.0
         for(track in tracks){
             val events=fetchEvents(track)
             if(events.isEmpty()) continue
+            val trackResult=org.json.JSONObject()
             var cursor=0
-            for(lineIndex in lines.indices){
-                val cleanLine=lines[lineIndex].replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""),"")
-                val target=words(cleanLine)
-                if(target.size<2) continue
-                var bestScore=0.0;var bestStart=-1.0;var bestEnd=cursor
-                for(start in cursor until events.size){
-                    val combined=StringBuilder()
-                    for(end in start until minOf(events.size,start+9)){
-                        if(events[end].first-events[start].first>11.0) break
-                        combined.append(" ").append(events[end].second)
-                        val spoken=words(combined.toString())
-                        val score=target.count{it in spoken}.toDouble()/target.size
-                        if(score>bestScore){bestScore=score;bestStart=events[start].first;bestEnd=end+1}
+            var trackScore=0.0
+            val captionTokens=events.flatMap{tokens(it.second)}
+            val frequencies=captionTokens.groupingBy{it}.eachCount()
+            val tokenTotal=captionTokens.size.coerceAtLeast(1)
+            fun weight(token:String):Double =
+                (1.0+kotlin.math.ln((tokenTotal+1.0)/(frequencies.getOrDefault(token,0)+1.0))).coerceIn(1.0,3.2)
+
+            fun compare(target:List<String>,spoken:List<String>):Triple<Double,Int,Double> {
+                if(target.isEmpty() || spoken.isEmpty()) return Triple(0.0,0,0.0)
+                val dp=Array(target.size+1){DoubleArray(spoken.size+1)}
+                val count=Array(target.size+1){IntArray(spoken.size+1)}
+                for(i in 1..target.size) for(j in 1..spoken.size) {
+                    val exact=target[i-1]==spoken[j-1]
+                    val similar=!exact && near(target[i-1],spoken[j-1])
+                    if(exact || similar) {
+                        val matchWeight=weight(target[i-1])*(if(exact) 1.0 else 0.72)
+                        dp[i][j]=maxOf(dp[i-1][j-1]+matchWeight,dp[i-1][j],dp[i][j-1])
+                        count[i][j]=maxOf(count[i-1][j-1]+1,count[i-1][j],count[i][j-1])
+                    } else {
+                        dp[i][j]=maxOf(dp[i-1][j],dp[i][j-1])
+                        count[i][j]=maxOf(count[i-1][j],count[i][j-1])
                     }
-                    if(bestScore>=0.82) break
                 }
-                if(bestStart>=0 && bestScore>=0.52){
-                    result.put(lineIndex.toString(),bestStart)
-                    cursor=maxOf(cursor,bestEnd)
-                }
+                val matchedWeight=dp[target.size][spoken.size]
+                val matchedCount=count[target.size][spoken.size]
+                val targetWeight=target.sumOf{weight(it)}
+                val spokenWeight=spoken.sumOf{weight(it)}
+                val recall=matchedWeight/targetWeight.coerceAtLeast(0.001)
+                val precision=matchedWeight/spokenWeight.coerceAtLeast(0.001)
+                val f1=if(recall+precision>0) 2.0*recall*precision/(recall+precision) else 0.0
+                return Triple(f1,matchedCount,recall)
             }
-            val anchors=result.keys().asSequence()
-                .mapNotNull { key -> key.toIntOrNull()?.let { index -> index to result.optDouble(key) } }
-                .sortedBy { it.first }.toList()
-            if(anchors.isNotEmpty()) {
-                // Fill only short gaps between real caption matches. These intermediate
-                // timestamps are interpolated from two subtitle anchors, never from video duration.
-                if(anchors.size>=2) {
-                    anchors.zipWithNext().forEach { (left,right) ->
-                        val gap=right.first-left.first
-                        if(gap in 2..12 && right.second>left.second) {
-                            for(index in left.first+1 until right.first) {
-                                if(!result.has(index.toString())) {
-                                    val fraction=(index-left.first).toDouble()/gap.toDouble()
-                                    result.put(index.toString(),left.second+(right.second-left.second)*fraction)
-                                }
-                            }
+
+            for(lineIndex in lines.indices){
+                val cleanLine=lines[lineIndex]
+                    .replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""),"")
+                    .replace(Regex("""\\[[A-GH][#b]?(?:m|maj|min|dim|aug|sus|add)?\\d*(?:/[A-GH][#b]?)?]""")," ")
+                val target=tokens(cleanLine)
+                if(target.isEmpty()) continue
+                if(target.size==1 && weight(target[0])<2.1) continue
+                val minMatches=when {
+                    target.size==1 -> 1
+                    target.size==2 -> 2
+                    else -> maxOf(2,(target.size+1)/2)
+                }
+                val threshold=if(target.size<=2) 0.76 else 0.62
+                var bestScore=0.0
+                var bestStart=-1.0
+                var bestEnd=cursor
+                val searchEnd=minOf(events.size,cursor+260)
+                for(start in cursor until searchEnd){
+                    val spoken=mutableListOf<String>()
+                    for(end in start until minOf(searchEnd,start+12)){
+                        if(events[end].first-events[start].first>14.0) break
+                        spoken.addAll(tokens(events[end].second))
+                        if(spoken.size>target.size*3+12) break
+                        val metrics=compare(target,spoken)
+                        val score=metrics.first
+                        if(metrics.second>=minMatches && metrics.third>=0.58 && score>bestScore){
+                            bestScore=score
+                            bestStart=events[start].first
+                            bestEnd=end+1
                         }
                     }
                 }
-                // A single real subtitle match is still useful; do not discard it and report zero.
-                return result
+                if(bestStart>=0 && bestScore>=threshold){
+                    trackResult.put(lineIndex.toString(),bestStart)
+                    trackScore+=bestScore
+                    cursor=maxOf(cursor,bestEnd)
+                }
             }
-            result.keys().asSequence().toList().forEach{result.remove(it)}
+            val count=trackResult.length()
+            if(count>bestTrackCount || (count==bestTrackCount && trackScore>bestTrackScore)){
+                bestTrackCount=count
+                bestTrackScore=trackScore
+                result.keys().asSequence().toList().forEach{result.remove(it)}
+                val keys=trackResult.keys()
+                while(keys.hasNext()){
+                    val key=keys.next()
+                    result.put(key,trackResult.optDouble(key))
+                }
+            }
         }
+        // Keep only genuine caption-derived anchors. Never invent evenly spaced times for unmatched lines.
         return result
     }
 
