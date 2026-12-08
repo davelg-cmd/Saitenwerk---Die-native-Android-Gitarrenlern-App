@@ -14,6 +14,9 @@ required = [
     "val response = withYoutubeNetworkRetry",
     "val responseCode = activeConnection.responseCode",
     "throw last ?: java.io.IOException",
+    "withNetworkRetry { fetchTracks() }",
+    "withNetworkRetry { fetchEvents(track) }",
+    "catch(e:java.io.IOException){throw e}",
 ]
 missing = [item for item in required if item not in s]
 if missing:
