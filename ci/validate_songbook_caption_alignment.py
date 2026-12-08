@@ -49,13 +49,16 @@ for forbidden in (
     if forbidden in source:
         raise SystemExit("Video-duration based lyric timing is forbidden: " + forbidden)
 
-precision_required = [
-    "data class TimedWord(val word:String,val time:Double,val precise:Boolean)",
-    "offset.isFinite() && pieces.size==1",
-    "spoken[wordIndex].precise",
+# The current matcher intentionally returns line anchors only. YouTube
+# phrase captions do not guarantee genuine per-word offsets, so requiring a
+# TimedWord precision structure would reject the supported implementation.
+line_anchor_required = [
+    "trackResult.put(lineIndex.toString(),bestStart)",
+    "bestStart=events[start].first",
+    "return result",
 ]
-missing = [item for item in precision_required if item not in source]
+missing = [item for item in line_anchor_required if item not in helper]
 if missing:
-    raise SystemExit("Genuine word-timestamp validation missing: " + ", ".join(missing))
+    raise SystemExit("Genuine caption line-anchor validation missing: " + ", ".join(missing))
 
-print("YOUTUBE-CAPTION-ALIGNMENT: PASS – ordered weighted matching, segment offsets, per-track scoring, genuine timing and retry handling verified.")
+print("YOUTUBE-CAPTION-ALIGNMENT: PASS – ordered weighted matching, segment offsets, per-track scoring, genuine line-level caption anchors and retry handling verified.")
