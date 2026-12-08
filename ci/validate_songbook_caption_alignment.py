@@ -12,6 +12,13 @@ if start < 0 or end < 0:
     raise SystemExit("YouTube caption alignment helper is missing.")
 helper = source[start:end]
 
+for video_required in (
+    "private fun openYoutube(song: SongbookSong)",
+    "private fun songbookPlayerHtml",
+):
+    if video_required not in source:
+        raise SystemExit("YouTube video playback rollback incomplete: " + video_required)
+
 required = [
     "fun tokens(value:String):List<String>",
     "fun near(a:String,b:String):Boolean",
