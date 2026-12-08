@@ -211,6 +211,15 @@ if "private fun autoAlignLyricsFromYoutube" in s:
         '}catch(e:java.io.IOException){throw e}catch(_:Throwable){emptyList<Pair<Double,String>>()}finally{connection.disconnect()}',
         chunk, count=1)
 
+    # Normalize already-patched calls first so this generator is idempotent:
+    # the workflow deliberately runs it more than once.
+    chunk = re.sub(
+        r'withNetworkRetry\s*\{\s*fetchTracks\s*\(\s*\)\s*\}',
+        'fetchTracks()', chunk, count=1)
+    chunk = re.sub(
+        r'withNetworkRetry\s*\{\s*fetchEvents\s*\(\s*track\s*\)\s*\}',
+        'fetchEvents(track)', chunk, count=1)
+
     chunk, tracks_n = re.subn(
         r'val\s+tracks\s*=\s*fetchTracks\(\)',
         'val tracks=withNetworkRetry { fetchTracks() }',
