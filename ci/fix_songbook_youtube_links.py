@@ -25,9 +25,9 @@ if "fun updateYoutube(songId: Long, videoId: String)" not in s:
 ui_anchor = "        root.addView(playerCard)\n        val playback="
 ui_block = r'''        root.addView(playerCard)
         val youtubeActions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
-        val automaticLink = button("Automatisch finden")
+        val automaticLink = button("YouTube suchen")
         automaticLink.setOnClickListener { searchYoutubeForSong(song) }
-        val manualLink = button("Link manuell eintragen")
+        val manualLink = button("Video verknüpfen")
         manualLink.setOnClickListener { showManualYoutubeLink(song) }
         youtubeActions.addView(automaticLink, LinearLayout.LayoutParams(0, dp(48), 1f))
         youtubeActions.addView(manualLink, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -81,83 +81,25 @@ methods = r'''
     }
 
     private fun searchYoutubeForSong(song: SongbookSong) {
-        val token = youtubeAccessToken
-        if (token.isNullOrBlank()) {
+        // Kein Google-API-Key, OAuth-Token oder YouTube-Data-API-Kontingent nötig.
+        // Der Nutzer bestätigt das passende Video selbst; danach werden echte
+        // Untertitel-Zeitmarken für genau diesen Song abgeglichen.
+        val query = java.net.URLEncoder.encode(song.artist + " " + song.title, "UTF-8")
+        val url = "https://www.youtube.com/results?search_query=" + query
+        runCatching {
+            startActivity(android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(url)
+            ))
+        }.onFailure {
             AlertDialog.Builder(requireContext())
-                .setTitle("YouTube-Zugriff benötigt")
-                .setMessage("Für die automatische Suche muss dein YouTube-Konto zuerst verbunden werden. Die manuelle Verknüpfung funktioniert unabhängig davon.")
-                .setNegativeButton("Abbrechen", null)
-                .setPositiveButton("YouTube verbinden") { _, _ -> authorizeYoutube() }
+                .setTitle("YouTube-Suche konnte nicht geöffnet werden")
+                .setMessage(it.message ?: "Kein geeigneter Browser verfügbar.")
+                .setPositiveButton("Video-Link eintragen") { _, _ -> showManualYoutubeLink(song) }
+                .setNegativeButton("Schließen", null)
                 .show()
-            return
-        }
-        Toast.makeText(requireContext(), "Suche passende YouTube-Videos …", Toast.LENGTH_SHORT).show()
-        executor.execute {
-            val matches = mutableListOf<Pair<String, String>>()
-            var failure: String? = null
-            var connection: java.net.HttpURLConnection? = null
-            try {
-                val query = java.net.URLEncoder.encode(song.artist + " " + song.title, "UTF-8")
-                val url = java.net.URL(
-                    "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=" + query
-                )
-                connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 12000
-                    readTimeout = 15000
-                    setRequestProperty("Authorization", "Bearer " + token)
-                    setRequestProperty("Accept", "application/json")
-                }
-                val code = connection.responseCode
-                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) {
-                    failure = when (code) {
-                        401 -> "Die YouTube-Berechtigung ist abgelaufen. Bitte verbinde YouTube erneut."
-                        403 -> "YouTube hat die Suche abgelehnt (Berechtigung oder API-Kontingent)."
-                        else -> "YouTube-Suche fehlgeschlagen (HTTP " + code + ")."
-                    }
-                } else {
-                    val items = org.json.JSONObject(body).optJSONArray("items")
-                    if (items != null) {
-                        for (i in 0 until items.length()) {
-                            val item = items.optJSONObject(i) ?: continue
-                            val id = item.optJSONObject("id")?.optString("videoId").orEmpty()
-                            val snippet = item.optJSONObject("snippet")
-                            val title = snippet?.optString("title").orEmpty()
-                            val channel = snippet?.optString("channelTitle").orEmpty()
-                            if (id.matches(Regex("""[A-Za-z0-9_-]{11}"""))) {
-                                matches += id to (title + if (channel.isBlank()) "" else " · " + channel)
-                            }
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                failure = "YouTube-Suche nicht erreichbar: " + (t.message ?: "Netzwerkfehler")
-            } finally {
-                connection?.disconnect()
-            }
-            activity?.runOnUiThread {
-                if (!isAdded) return@runOnUiThread
-                if (matches.isEmpty()) {
-                    AlertDialog.Builder(requireContext())
-                        .setTitle("Keine passenden Videos gefunden")
-                        .setMessage(failure ?: "Die YouTube-Suche hat keine Videos geliefert. Du kannst den Link stattdessen manuell eintragen.")
-                        .setPositiveButton("Link manuell eintragen") { _, _ -> showManualYoutubeLink(song) }
-                        .setNegativeButton("Schließen", null)
-                        .show()
-                } else {
-                    val labels = matches.map { it.second }.toTypedArray()
-                    AlertDialog.Builder(requireContext())
-                        .setTitle("Passendes YouTube-Video auswählen")
-                        .setItems(labels) { _, which -> persistYoutubeLink(song, matches[which].first) }
-                        .setNegativeButton("Abbrechen", null)
-                        .show()
-                }
-            }
         }
     }
-
 '''
 if "private fun showManualYoutubeLink(song: SongbookSong)" not in s:
     if methods_anchor not in s:
