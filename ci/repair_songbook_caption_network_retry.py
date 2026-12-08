@@ -98,7 +98,8 @@ new_pending = """        val appContext = requireContext().applicationContext
         val performancePrefs = appContext.getSharedPreferences("songbook_performance_v1", Context.MODE_PRIVATE)
         val pending = db.allForSource(source).filter { song ->
             song.youtubeId.isNullOrBlank() ||
-                performancePrefs.getString("times_\${song.id}", null).isNullOrBlank()
+                (!performancePrefs.getBoolean("caption_checked_\${song.id}", false) &&
+                    performancePrefs.getString("times_\${song.id}", null).isNullOrBlank())
         }
         if (pending.isEmpty()) {"""
 if old_pending not in s:
@@ -119,7 +120,8 @@ s = s.replace("""                val match = findBestYoutubeMatch(token, song)
 s = s.replace("""            val remaining = db.unlinkedForSource(source).size""",
 """            val remaining = db.allForSource(source).count { song ->
                 song.youtubeId.isNullOrBlank() ||
-                    performancePrefs.getString("times_\${song.id}", null).isNullOrBlank()
+                    (!performancePrefs.getBoolean("caption_checked_\${song.id}", false) &&
+                    performancePrefs.getString("times_\${song.id}", null).isNullOrBlank())
             }""", 1)
 
 if "db.allForSource(source).filter" not in s or 'YoutubeMatch("ok", song.youtubeId)' not in s:
