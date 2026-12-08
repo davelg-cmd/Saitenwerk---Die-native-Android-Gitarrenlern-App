@@ -498,8 +498,34 @@ method=r'''    private fun importPdf(uri:Uri) {
                     }
                 }
                 if(songs.isEmpty()) error("Es konnten keine eindeutig abgrenzbaren Liedseiten erkannt werden. Es wurde nichts gespeichert, damit keine falschen Lieder entstehen.")
+                // Vor dem Schreiben jeden Song einzeln prüfen. Ein bloßer positiver
+                // Speicherzähler darf niemals einen leeren/kaputten Import als Erfolg melden.
+                val invalidSongs=songs.filter { song ->
+                    song.title.count { it.isLetter() } < 3 ||
+                    song.lyrics.count { it.isLetter() } < 20 ||
+                    song.lyrics.lines().none { line -> line.count { it.isLetterOrDigit() } >= 2 }
+                }
+                if(invalidSongs.isNotEmpty()) {
+                    val sample=invalidSongs.take(8).joinToString("\\n") { it.title }
+                    error("${invalidSongs.size} von ${songs.size} Songs enthalten keinen ausreichend lesbaren Liedtext. Es wurde nichts gespeichert. Beispiele:\\n"+sample)
+                }
                 val savedCount=db.replacePdfSongs(uri.toString(),songs)
                 if(savedCount<=0) error("Es wurden keine Songs gespeichert.")
+                // Datenbank-Rücklesetest: Titel, Text und erkannte Akkorde müssen
+                // nach dem Speichern exakt wieder auffindbar sein.
+                val persisted=db.all().filter { it.source==uri.toString() }
+                val persistedByKey=persisted.associateBy { it.title.trim().lowercase(Locale.ROOT)+"|"+it.artist.trim().lowercase(Locale.ROOT) }
+                val missingAfterSave=songs.filter { expected ->
+                    val key=expected.title.trim().lowercase(Locale.ROOT)+"|"+expected.artist.trim().lowercase(Locale.ROOT)
+                    val actual=persistedByKey[key]
+                    actual==null ||
+                    actual.lyrics.trim()!=expected.lyrics.trim() ||
+                    (expected.chords.isNotEmpty() && !actual.chords.containsAll(expected.chords))
+                }
+                if(persisted.size<savedCount || missingAfterSave.isNotEmpty()) {
+                    val sample=missingAfterSave.take(8).joinToString("\\n") { it.title }
+                    error("Datenbank-Prüfung fehlgeschlagen: ${missingAfterSave.size} Songs konnten nach dem Speichern nicht vollständig zurückgelesen werden. PDF wurde nicht als erfolgreich registriert. Beispiele:\\n"+sample)
+                }
                 db.registerPdf(uri.toString(),displayName,savedCount)
                 activity.runOnUiThread {
                     if(statusDialog.isShowing) statusDialog.dismiss()
