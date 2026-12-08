@@ -1212,11 +1212,14 @@ jobs:
           ]
           missing=[x for x in required if x not in source]
           if missing: raise SystemExit("Songbook-YouTube-Verknüpfung ohne API unvollständig: "+", ".join(missing))
-          import re
-          match=re.search(r"private fun searchYoutubeForSong\\(song: SongbookSong\\)\\s*\\{.*?\\n    \\}", source, re.S)
-          if not match:
-              raise SystemExit("YouTube-Suchmethode fehlt oder ist nicht sauber abgegrenzt.")
-          if "youtubeAccessToken" in match.group(0) or "youtube/v3/search" in match.group(0):
+          start=source.find("private fun searchYoutubeForSong(song: SongbookSong)")
+          if start < 0:
+              raise SystemExit("YouTube-Suchmethode fehlt.")
+          end=source.find("\\n    }", start)
+          if end < 0:
+              raise SystemExit("YouTube-Suchmethode konnte nicht abgegrenzt werden.")
+          method=source[start:end]
+          if "youtubeAccessToken" in method or "youtube/v3/search" in method:
               raise SystemExit("YouTube-Suche hängt weiterhin von OAuth/API ab.")
           print("SONGBOOK-YOUTUBE-NO-API: PASS – externe Suche, manuelle Video-ID-Speicherung und Untertitelabgleich ohne Google-API-Zugang.")
           PY
