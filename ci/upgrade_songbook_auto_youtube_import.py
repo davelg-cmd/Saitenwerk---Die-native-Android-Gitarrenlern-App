@@ -300,7 +300,7 @@ methods=r'''    private fun startYoutubeAutoLinking(source: String) {
                 val error = runCatching { org.json.JSONObject(body).optJSONObject("error") }.getOrNull()
                 val reason = error?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason").orEmpty()
                 val message = error?.optString("message").orEmpty()
-                val retryAfter = connection.getHeaderField("Retry-After").orEmpty()
+                val retryAfter = connection?.getHeaderField("Retry-After").orEmpty()
                 val details = buildString {
                     append("HTTP 429")
                     if (reason.isNotBlank()) append(" – ").append(reason)
