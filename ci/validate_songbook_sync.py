@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Validate the generated Songbook import and per-song YouTube sync contract."""
+"""Validate the local PDF import and explicit, per-song YouTube linking contract."""
 from pathlib import Path
 import os
-import sys
 
 root = Path(os.environ["PROJECT_DIR"])
 songbook = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
@@ -27,46 +26,37 @@ import_body = function_body(
     "private fun queryPdfDisplayName"
 )
 require(import_body, [
-    '.setPositiveButton("Songbook öffnen")',
-    "buildHome()",
+    "db.replacePdfSongs(uri.toString(),songs)",
+    "val missingAfterSave",
+    "db.registerPdf(uri.toString(),displayName,savedCount)",
+    "val songsNeedingTextReview",
+], "Lokaler PDF-Import mit Datenbank-Rückleseprüfung")
+forbidden = [
     "startYoutubeAutoLinking(uri.toString())",
-], "PDF-Import und Start der Synchronisierung")
-button_start = import_body.find('.setPositiveButton("Songbook öffnen")')
-button_end = import_body.find(".show()", button_start)
-button = import_body[button_start:button_end]
-if button.find("buildHome()") < 0 or button.find("startYoutubeAutoLinking(uri.toString())") < button.find("buildHome()"):
-    raise SystemExit("FEHLER: Synchronisierung muss nach dem Neuaufbau der Songbook-Oberfläche gestartet werden.")
-if import_body.count("startYoutubeAutoLinking(uri.toString())") != 1:
-    raise SystemExit("FEHLER: Automatischer YouTube-Abgleich wird mehrfach oder außerhalb des Öffnen-Buttons gestartet.")
+    "findBestYoutubeMatch(token, song)",
+    "youtube/v3/search",
+    "authorizeYoutube()",
+]
+found = [token for token in forbidden if token in import_body]
+if found:
+    raise SystemExit("FEHLER: PDF-Import startet weiterhin eine automatische YouTube-/OAuth-Suche: " + ", ".join(found))
 
-sync_body = function_body(
-    "private fun startYoutubeAutoLinking(source: String)",
-    "private data class YoutubeMatch"
-)
-require(sync_body, [
-    "val syncProgressCard = card()",
-    "val syncProgressStatus = label(",
-    "val syncProgressBar = ProgressBar(",
-    "root.addView(syncProgressCard, 0)",
-    "for (song in batch)",
-    "val current = processed + 1",
-    "syncProgressBar.progress = completed.coerceIn(0, syncProgressBar.max)",
-    "autoAlignLyricsFromYoutube(match.videoId, songLines)",
-    'putString("times_${song.id}", aligned.toString())',
-    "synced++",
-    "syncWithoutCaptions++",
-    "Synchronisierung beendet:",
-    "$synced mit Textmarken",
-], "Per-Song-Fortschritt und Untertitel-Zeitmarken")
+require(source, [
+    "SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3",
+    "YouTube-Link oder 11-stellige Video-ID hier einfügen",
+    "Link speichern",
+    "private fun parseYoutubeVideoId(value: String): String?",
+    "private fun persistYoutubeLink(song: SongbookSong, videoId: String)",
+    "db.updateYoutube(song.id, videoId)",
+    "private fun searchYoutubeForSong(song: SongbookSong)",
+    "https://www.youtube.com/results?search_query=",
+], "Sichtbare manuelle YouTube-Verknüpfung ohne API-Zugang")
 
-require(sync_body, [
-    "val cached = cachedYoutubeMatch(song)",
-    "if (cached == null && apiRequests >= 10)",
-    "val match = cached ?: findBestYoutubeMatch(token, song)",
-    "batchLimitReached",
-], "YouTube-Kontingentschutz")
-if sync_body.find("val cached = cachedYoutubeMatch(song)") > sync_body.find("val match = cached ?: findBestYoutubeMatch(token, song)"):
-    raise SystemExit("FEHLER: Cache muss vor einer neuen YouTube-Suche geprüft werden.")
+require(source, [
+    "private fun autoAlignLyricsFromYoutube",
+    "trackResult.put(lineIndex.toString(),bestStart)",
+    "bestStart=events[start].first",
+], "Echte YouTube-Untertitel-Zeitmarken")
 
 layout = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
 if not layout.is_file():
@@ -76,9 +66,10 @@ require(layout_source, [
     "parsedSongs.mapIndexed",
     "SONG-CHECK",
     "Formatierung, Text und Akkorde werden geprüft",
-], "Individuelle PDF-Songprüfung")
+    "splitEntry",
+], "Individuelle PDF-Songprüfung und getrennte Inhaltsverzeichniszeilen")
 
 print("SONGBOOK-SYNC-VALIDATION: PASS")
-print("Import startet den Abgleich erst nach dem Neuaufbau der sichtbaren Songbook-Oberfläche.")
-print("Songzähler, Fortschrittsbalken, individuelle Textmarken, fehlende Untertitel und 10er-API-Limit geprüft.")
-print("PDF-Erkennung wird pro erkanntem Song diagnostiziert.")
+print("PDF-Import bleibt lokal und wird nach dem Speichern vollständig zurückgelesen.")
+print("YouTube wird nur auf ausdrückliche Suche/Verknüpfung pro Song aufgerufen; kein API-Massenlauf.")
+print("Untertitel-Abgleich speichert ausschließlich echte Zeilen-Zeitmarken.")
