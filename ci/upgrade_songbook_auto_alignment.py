@@ -173,5 +173,46 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
 '''
     s = s.replace(helper_anchor, helper + helper_anchor, 1)
 
+
+# Apply retry handling to the helper even when an older version already exists
+# in the source backup (the helper generator above is intentionally idempotent).
+if "private fun autoAlignLyricsFromYoutube" in s:
+    start = s.find("private fun autoAlignLyricsFromYoutube")
+    end = s.find("private fun songbookPlayerHtml", start)
+    if end < 0:
+        raise SystemExit("YouTube caption helper end not found")
+    chunk = s[start:end]
+    if "withNetworkRetry(block:()->T)" not in chunk:
+        result_anchor = "val result=org.json.JSONObject()"
+        if result_anchor not in chunk:
+            raise SystemExit("YouTube caption result anchor not found")
+        retry = """val result=org.json.JSONObject()
+        fun <T> withNetworkRetry(block:()->T):T {
+            var last:java.io.IOException?=null
+            for(attempt in 0..2) {
+                try { return block() }
+                catch(e:java.io.IOException) {
+                    last=e
+                    if(attempt<2) Thread.sleep(700L*(attempt+1))
+                }
+            }
+            throw last ?: java.io.IOException("YouTube-Netzwerk nicht erreichbar")
+        }"""
+        chunk = chunk.replace(result_anchor, retry, 1)
+    chunk = chunk.replace(
+        '}catch(_:Throwable){emptyList()}finally{connection?.disconnect()}',
+        '}catch(e:java.io.IOException){throw e}catch(_:Throwable){emptyList<Track>()}finally{connection?.disconnect()}',
+        1)
+    chunk = chunk.replace(
+        '}catch(_:Throwable){emptyList()}finally{connection.disconnect()}',
+        '}catch(e:java.io.IOException){throw e}catch(_:Throwable){emptyList<Pair<Double,String>>()}finally{connection.disconnect()}',
+        1)
+    chunk = chunk.replace(
+        "val tracks=fetchTracks().sortedWith",
+        "val tracks=withNetworkRetry { fetchTracks() }.sortedWith",
+        1)
+    chunk = chunk.replace("val events=fetchEvents(track)", "val events=withNetworkRetry { fetchEvents(track) }", 1)
+    s = s[:start] + chunk + s[end:]
+
 p.write_text(s, encoding="utf-8")
 print("SONGBOOK-AUTO-CAPTION-ALIGNMENT: PASS")
