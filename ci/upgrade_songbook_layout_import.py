@@ -276,6 +276,26 @@ private object SongbookLayoutParser {
                         return@lineLoop
                     }
                 }
+                // Some PDF text layers split the TOC number ("1.") and the title/page
+                // onto separate visual lines. Keep that number pending and join the next line.
+                val numberOnly=Regex("""^(\d{1,4})[.)]$""").matchEntire(value)
+                if(numberOnly!=null) {
+                    pending=numberOnly.groupValues[1].toInt() to ""
+                    return@lineLoop
+                }
+                if(pending!=null && pending!!.second.isBlank()) {
+                    val splitEntry=Regex("""^(.{2,}?)\s*(?:\.{2,}|…{1,}|·{2,}|-{3,})\s*(\d{1,4})\s*$""").matchEntire(value)
+                    if(splitEntry!=null) {
+                        val label=splitEntry.groupValues[1].trim().trim('.','·','…',' ','-')
+                        val songPage=splitEntry.groupValues[2].toIntOrNull()
+                        if(songPage!=null && songPage>1 && letters(label)>=2 && label.length<=160) {
+                            entries += TocEntry(pending!!.first,label,songPage)
+                            found=true
+                        }
+                        pending=null
+                        return@lineLoop
+                    }
+                }
                 val head=Regex("""^(\d{1,4})[.)]?\s+(.{2,})$""").matchEntire(value)
                 if(head!=null) {
                     val number=head.groupValues[1].toIntOrNull()

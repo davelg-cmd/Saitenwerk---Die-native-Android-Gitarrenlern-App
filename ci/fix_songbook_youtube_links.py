@@ -168,7 +168,8 @@ if open_start >= 0:
 
 required = [
     "fun updateYoutube(songId: Long, videoId: String)",
-    "Video verknüpfen",
+    "Link speichern",
+    "SAITENWERK_MANUAL_YOUTUBE_LINK_INPUT_V3",
     "private fun parseYoutubeVideoId(value: String): String?",
     "private fun searchYoutubeForSong(song: SongbookSong)",
     "https://www.youtube.com/results?search_query=",
