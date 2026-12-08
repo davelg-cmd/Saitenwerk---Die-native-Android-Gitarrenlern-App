@@ -584,14 +584,10 @@ if old_request in s:
 elif "val response = withYoutubeNetworkRetry" not in s:
     raise SystemExit("FEHLER: Google-API-Requestblock weicht unerwartet ab; Retry wurde nicht eingesetzt.")
 
-if '"withYoutubeNetworkRetry(block: () -> T)"' not in s:
-    # Validate the generated Kotlin implementation and its actual API call site.
-    s = s.replace(marker, """if "private fun <T> withYoutubeNetworkRetry" not in s:
+if "private fun <T> withYoutubeNetworkRetry" not in s:
     raise SystemExit("FEHLER: Google-API-Retry-Helper fehlt.")
 if "val response = withYoutubeNetworkRetry" not in s:
     raise SystemExit("FEHLER: Google-API-Suchanfrage nutzt keine Wiederholungslogik.")
-
-"""+marker, 1)
 
 required=[
     "fun unlinkedForSource(source: String)",
