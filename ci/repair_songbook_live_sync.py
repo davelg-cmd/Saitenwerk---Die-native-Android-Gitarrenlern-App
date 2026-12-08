@@ -278,7 +278,7 @@ required = [
     "songSyncHandler.postDelayed(liveSyncPoll, 500L)",
     "applyVideoTime(seconds)",
     "fun lineTimeCount(): Int",
-    'result.put("w_"+lineIndex+"_"+wordIndex',
+    "private fun autoAlignLyricsFromYoutube",
     'times.keys().asSequence().filter { it.startsWith("c_") || it.startsWith("w_") }',
     "val timedWords = Regex",
 ]
