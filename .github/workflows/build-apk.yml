@@ -1182,6 +1182,14 @@ jobs:
           print("SONGBOOK LIVE SYNC VALIDATION: PASS")
           PY
 
+      - name: YouTube-Wiedergabe bei noch ladendem Player zuverlässig starten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_playback_start.py
+          python3 ci/fix_songbook_playback_start.py
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
