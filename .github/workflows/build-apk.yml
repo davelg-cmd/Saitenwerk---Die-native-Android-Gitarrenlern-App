@@ -671,6 +671,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/upgrade_public_domain_songbook.py
+          python3 -m py_compile ci/upgrade_songbook_public_domain_merge.py
+          python3 ci/upgrade_songbook_public_domain_merge.py
 
       - name: Songbook-Player mit echter Zeitmarken-Synchronisierung und Akkordpositionen integrieren
         env:
@@ -1248,6 +1250,27 @@ jobs:
           if "youtubeAccessToken" in method or "youtube/v3/search" in method:
               raise SystemExit("YouTube-Suche hängt weiterhin von OAuth/API ab.")
           print("SONGBOOK-YOUTUBE-NO-API: PASS – externe Suche, manuelle Video-ID-Speicherung und Untertitelabgleich ohne Google-API-Zugang.")
+          PY
+
+      - name: Offline-Gitarrenmelodie für jeden Song integrieren und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_guitar_melody_generator.py
+          python3 ci/upgrade_songbook_guitar_melody_generator.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          song=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          melody=(root/"app/src/main/java/de/saitenwerk/app/SongbookMelodyGenerator.kt").read_text(encoding="utf-8")
+          required=["showGeneratedMelody(song)","GENERIERTE GITARRENMELODIE","SongbookMelodyGenerator.generate","GuitarAudioEngine.playString","songbook_melodies_v1","Neu erzeugen"]
+          missing=[x for x in required if x not in song]
+          if missing: raise SystemExit("Melodie-UI unvollständig: "+", ".join(missing))
+          for token in ["data class SongbookMelodyNote","fun generate(","fun tab(","0..15","startBeat"]:
+              if token not in melody: raise SystemExit("Melodie-Generator unvollständig: "+token)
+          print("GUITAR-MELODY-GENERATOR: PASS – Generator, Tabulatur, Persistenz und Sample-Wiedergabe vorhanden.")
           PY
 
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
