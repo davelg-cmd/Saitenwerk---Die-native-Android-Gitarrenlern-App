@@ -777,6 +777,147 @@ if "SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1" not in ui:
 ''', "validate exact saved song set")
     ui += "\n// SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1\n"
 
+
+# Songbook 1161: one page scroll for the complete song detail and tolerant chord-row matching.
+if "SAITENWERK_SONG_DETAIL_SINGLE_SCROLL_V1" not in ui:
+    ui = rpl(ui,
+'''    private lateinit var root: LinearLayout
+''',
+'''    private lateinit var root: LinearLayout
+    private var songbookPageScroll: ScrollView? = null
+''', "song detail page scroll field")
+    ui = rpl(ui,
+'''        val wholePageScroll = ScrollView(requireContext()).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        buildHome()
+''',
+'''        val wholePageScroll = ScrollView(requireContext()).apply {
+            isFillViewport = true
+            clipToPadding = false
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_ALWAYS
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        songbookPageScroll = wholePageScroll
+        buildHome()
+''', "retain whole-page scroll")
+    ui = rpl(ui,
+'''        val rows = mutableListOf<View>()
+
+        fun refreshRows() {
+''',
+'''        val rows = mutableListOf<View>()
+        val scroll = songbookPageScroll ?: return
+        var lyricsContainer: LinearLayout? = null
+        fun scrollToSongLine(index: Int) {
+            if (index !in rows.indices) return
+            scroll.post {
+                val contentTop = (lyricsContainer?.top ?: 0) + rows[index].top
+                scroll.smoothScrollTo(0, (contentTop - scroll.height / 3).coerceAtLeast(0))
+            }
+        }
+
+        fun refreshRows() {
+''', "use single outer song scroll")
+    oldScroll='''        val scroll = object : ScrollView(requireContext()) {
+            private var downY = 0f
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downY = event.y
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (kotlin.math.abs(event.y - downY) > dp(4)) parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                        parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                return super.onTouchEvent(event)
+            }
+            override fun onInterceptTouchEvent(event: android.view.MotionEvent): Boolean {
+                if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN || event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                return super.onInterceptTouchEvent(event)
+            }
+        }.apply {
+            isFillViewport = true
+            isNestedScrollingEnabled = false
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_ALWAYS
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            isFocusable = true
+            isFocusableInTouchMode = true
+            clipToPadding = false
+        }
+        // SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2
+'''
+    if ui.count(oldScroll)!=1:
+        raise SystemExit("nested lyrics ScrollView anchor mismatch: "+str(ui.count(oldScroll)))
+    ui=ui.replace(oldScroll,"        // SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2 removed: the page owns the only scrollbar.\n",1)
+    ui = rpl(ui,
+'''        scroll.addView(lyrics)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, dp(420).toInt()))
+''',
+'''        lyricsContainer = lyrics
+        root.addView(lyrics, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+''', "lyrics expand inside whole-page scroll")
+    ui = rpl(ui,
+'''        renderSongbookLines(lines, chordMap, rows, scroll) { index ->
+''',
+'''        renderSongbookLines(lines, chordMap, rows, lyrics) { index ->
+''', "render rows in lyric container")
+    ui = rpl(ui,
+'''    private fun renderSongbookLines(lines:List<String>,chords:org.json.JSONObject,views:MutableList<View>,scroll:ScrollView,select:(Int)->Unit){
+        val box=scroll.getChildAt(0) as? LinearLayout ?: return
+''',
+'''    private fun renderSongbookLines(lines:List<String>,chords:org.json.JSONObject,views:MutableList<View>,box:LinearLayout,select:(Int)->Unit){
+''', "render directly into lyrics container")
+    ui = ui.replace('''                    val target=(rows[targetLine].top-scroll.height/3).coerceAtLeast(0)
+                        scroll.smoothScrollTo(0,target)''','''                    scrollToSongLine(targetLine)''')
+    ui = ui.replace('''if (autoScroll) scroll.post { scroll.smoothScrollTo(0, 0) }''','''if (autoScroll) scroll.smoothScrollTo(0, 0)''')
+    ui = ui.replace('''                    val target = if (activeLine in rows.indices)
+                        (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)
+                    else 0
+                    scroll.smoothScrollTo(0, target)''','''                    if (activeLine in rows.indices) scrollToSongLine(activeLine) else scroll.smoothScrollTo(0, 0)''')
+    ui = ui.replace('''                val target = (rows[activeLine].top - scroll.height / 3).coerceAtLeast(0)
+                scroll.smoothScrollTo(0, target)''','''                scrollToSongLine(activeLine)''')
+    ui = ui.replace('''                scroll.post { if(localPlaying) scroll.smoothScrollTo(0,(rows[lineIndex].top-scroll.height/3).coerceAtLeast(0)) }''','''                if (localPlaying) scrollToSongLine(lineIndex)''')
+    ui = ui.replace('''            if (index in rows.indices) scroll.smoothScrollTo(0, (rows[index].top - scroll.height / 3).coerceAtLeast(0))''','''            if (index in rows.indices) scrollToSongLine(index)''')
+    ui += "\n// SAITENWERK_SONG_DETAIL_SINGLE_SCROLL_V1\n"
+
+if "SAITENWERK_CHORD_ROW_TOLERANCE_V1" not in imp:
+    imp = rpl(imp,
+'''    private fun chordValue(raw:String)=raw.trim().trim('(',')','[',']','{','}',',',':',';','|')
+''',
+'''    private fun chordValue(raw:String)=raw.trim().trim('(',')','[',']','{','}',',',':',';','|','.')
+''', "trim chord punctuation")
+    imp = rpl(imp,
+'''    private fun isChordLine(line:LayoutLine)=line.tokens.isNotEmpty() &&
+        line.tokens.all { isChordToken(it.text) } && line.tokens.size<=24
+''',
+'''    private fun isChordLine(line:LayoutLine)=line.tokens.isNotEmpty() && line.tokens.size<=24 &&
+        line.tokens.count { isChordToken(it.text) } >= maxOf(1,(line.tokens.size*7+9)/10)
+''', "tolerant chord row recognition")
+    imp = rpl(imp,
+'''            val maxDistance=max(34f,chordLine.height*3.8f)
+''',
+'''            val maxDistance=max(48f,chordLine.height*5.5f)
+''', "wider chord-to-lyric matching distance")
+    imp = rpl(imp,
+'''                if(overlap<=0f && gap>max(16f,chordLine.height*2.2f)) return@mapNotNull null
+''',
+'''                if(overlap<=0f && gap>max(26f,chordLine.height*3.0f)) return@mapNotNull null
+''', "allow wider chord alignment")
+    imp += "\n// SAITENWERK_CHORD_ROW_TOLERANCE_V1\n"
+
+ui_path.write_text(ui,encoding="utf-8")
+importer_path.write_text(imp,encoding="utf-8")
+
 ui_path.write_text(ui,encoding="utf-8")
 main_path.write_text(main,encoding="utf-8")
 importer_path.write_text(imp,encoding="utf-8")
