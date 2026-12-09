@@ -312,7 +312,13 @@ private object SongbookLayoutParser {
             }
             if(found) lastContentsPhysical=page.number
         }
+        val rawNumbers=entries.map{it.number}
+        val numberSet=rawNumbers.toSet()
+        val duplicateNumbers=rawNumbers.groupingBy{it}.eachCount().filterValues{it>1}.keys.sorted()
+        val maxTocNumber=rawNumbers.maxOrNull() ?: 0
+        val missingNumbers=if(maxTocNumber>0) (1..maxTocNumber).filter{it !in numberSet} else emptyList()
         val ordered=entries.distinctBy{it.number}.sortedBy{it.number}
+        SongbookLayoutImporter.lastDiagnostic += "\\nTOC-NUMMERNPRÜFUNG: "+rawNumbers.size+" gelesene Nummern; "+ordered.size+" eindeutige Einträge; fehlend="+(missingNumbers.joinToString(",").ifBlank{"keine"})+"; doppelt="+(duplicateNumbers.joinToString(",").ifBlank{"keine"})+"."
         if(ordered.size<20 || lastContentsPhysical==0) return null
         if(ordered.first().number!=1 || ordered.first().page<=lastContentsPhysical) return null
         if(ordered.zipWithNext().any{it.first.page>it.second.page}) return null

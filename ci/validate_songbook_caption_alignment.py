@@ -52,6 +52,15 @@ for forbidden in (
 # The current matcher intentionally returns line anchors only. YouTube
 # phrase captions do not guarantee genuine per-word offsets, so requiring a
 # TimedWord precision structure would reject the supported implementation.
+diagnostic_required = [
+    "lastCaptionSyncDiagnostic",
+    "Keine Untertitelspur verfügbar",
+    "Untertitel-Segmente",
+]
+for item in diagnostic_required:
+    if item not in source and item not in helper:
+        raise SystemExit("Songbook diagnostic missing: " + item)
+
 line_anchor_required = [
     "trackResult.put(lineIndex.toString(),bestStart)",
     "bestStart=events[start].first",

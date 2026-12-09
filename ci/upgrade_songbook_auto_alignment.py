@@ -34,9 +34,9 @@ if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
                             if (!times.has(key)) times.put(key, aligned.optDouble(key))
                         }
                         prefs.edit().putString(timeKey, times.toString()).apply()
-                        status?.text = "Automatisch synchronisiert: ${times.length()} von ${lines.size} Zeilen"
+                        status?.text = "Automatisch synchronisiert: ${times.length()} von ${lines.size} Zeilen · " + lastCaptionSyncDiagnostic
                     } else {
-                        status?.text = "Keine passenden Untertitel gefunden – manuelle Zeitmarken bleiben verfügbar."
+                        status?.text = lastCaptionSyncDiagnostic + " · Manuelle Zeitmarken bleiben verfügbar."
                     }
                 }
             }.start()
@@ -45,6 +45,13 @@ if "autoAlignLyricsFromYoutube(song.youtubeId!!, lines)" not in s:
     s = s[:insertion] + "\n" + injection + s[insertion:]
 
 helper_anchor = '    private fun songbookPlayerHtml(id:String)= """\n'
+class_anchor = "class SongbookFragment : Fragment() {"
+if class_anchor not in s:
+    raise SystemExit("SongbookFragment class anchor missing for caption diagnostics")
+if "lastCaptionSyncDiagnostic" not in s:
+    s = s.replace(class_anchor, class_anchor + "\\n    @Volatile private var lastCaptionSyncDiagnostic:String = \"YouTube-Untertitel noch nicht geprüft.\"", 1)
+
+
 if helper_anchor not in s:
     raise SystemExit("FEHLER: Einfügepunkt für YouTube-Player nicht gefunden.")
 
@@ -62,6 +69,7 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
     helper = r'''
     private fun autoAlignLyricsFromYoutube(videoId:String, lines:List<String>):org.json.JSONObject {
         val result=org.json.JSONObject()
+        lastCaptionSyncDiagnostic = "YouTube: Untertitelspuren werden gesucht …"
         fun tokens(value:String):List<String> = value.lowercase(java.util.Locale.ROOT)
             .replace(Regex("[^\\p{L}\\p{N} ]")," ")
             .split(Regex("\\s+")).filter{it.length>1}
@@ -155,11 +163,20 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
         }
 
         val tracks=fetchTracks().sortedWith(compareBy<Track>{it.language.lowercase(java.util.Locale.ROOT)!="de"}.thenBy{it.auto})
+        if(tracks.isEmpty()) {
+            lastCaptionSyncDiagnostic = "YouTube: Keine Untertitelspur verfügbar (Video-ID prüfen oder Untertitel beim Video nicht vorhanden)."
+            return result
+        }
         var bestTrackCount=0
         var bestTrackScore=0.0
+        var bestEventCount=0
+        var bestLanguage=""
         for(track in tracks){
             val events=fetchEvents(track)
-            if(events.isEmpty()) continue
+            if(events.isEmpty()) {
+                lastCaptionSyncDiagnostic = "YouTube: "+tracks.size+" Untertitelspur(en) gefunden, aber keine lesbaren Zeitmarken (Sprache "+track.language+")."
+                continue
+            }
             val trackResult=org.json.JSONObject()
             var cursor=0
             var trackScore=0.0
@@ -237,6 +254,8 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
             if(count>bestTrackCount || (count==bestTrackCount && trackScore>bestTrackScore)){
                 bestTrackCount=count
                 bestTrackScore=trackScore
+                bestEventCount=events.size
+                bestLanguage=track.language
                 result.keys().asSequence().toList().forEach{result.remove(it)}
                 val keys=trackResult.keys()
                 while(keys.hasNext()){
@@ -246,6 +265,10 @@ if "private fun autoAlignLyricsFromYoutube" not in s:
             }
         }
         // Keep only genuine caption-derived anchors. Never invent evenly spaced times for unmatched lines.
+        lastCaptionSyncDiagnostic = if(bestTrackCount>0)
+            "YouTube: "+bestTrackCount+" von "+lines.size+" Textzeilen zugeordnet · "+bestEventCount+" Untertitel-Segmente · "+bestLanguage
+        else
+            "YouTube: Untertitel geladen, aber keine Textzeile sicher zugeordnet ("+tracks.size+" Spur(en))."
         return result
     }
 
