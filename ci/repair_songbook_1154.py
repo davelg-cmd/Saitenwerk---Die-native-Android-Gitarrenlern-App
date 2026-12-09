@@ -677,8 +677,8 @@ if "SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1" not in ui:
             localStep++
             val next=Runnable { scheduleLocalBeat(token) }
             localSongPlaybackTask=next
-            val target=localStartElapsedRealtime+(localStep*30000.0/localBpm.coerceIn(50,180)).toLong()
-            localSongPlaybackHandler.postDelayed(next,(target-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+            val targetElapsed = localStartElapsedRealtime + (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+            localSongPlaybackHandler.postDelayed(next,(targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         }
 '''
     ui=ui[:start]+scheduler+ui[end:]
