@@ -1407,7 +1407,7 @@ jobs:
           imp=(root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
           ui=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
           main=(root/"app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text(encoding="utf-8")
-          checks=[("Importer",imp,["SAITENWERK_LYRICS_TAB_FILTER_V1","TEXT=FEHLT/PRÜFEN","AKKORDE=FEHLEN","Songs mit lesbarem Liedtext","Songs ohne erkannte Akkorde"]),("Songbook-UI",ui,["SAITENWERK_MELODY_AFTER_LYRICS_V1","SAITENWERK_IMPORT_TEXT_CHORD_COUNTS_V1","hasReadableSongLyrics","songsMissingChords","GuitarAudioEngine.playString","val start=button(\"▶ Start\")"]),("Audio-Engine",main,["SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1","player.stop(stream)")])]
+          checks=[("Importer",imp,["SAITENWERK_LYRICS_TAB_FILTER_V1","TEXT=FEHLT/PRÜFEN","AKKORDE=FEHLEN","Songs mit lesbarem Liedtext","Songs ohne erkannte Akkorde"]),("Songbook-UI",ui,["SAITENWERK_MELODY_AFTER_LYRICS_V1","SAITENWERK_IMPORT_TEXT_CHORD_COUNTS_V1","hasReadableSongLyrics","songsMissingChords","GuitarAudioEngine.playString","val start=button(\"▶ Start\")"]),("Audio-Engine",main,["SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1","player.stop(stream)"])]
           for label,source,items in checks:
               missing=[x for x in items if x not in source]
               if missing: raise SystemExit(label+" unvollständig: "+", ".join(missing))
