@@ -717,6 +717,12 @@ jobs:
           set -euo pipefail
           python3 ci/upgrade_songbook_layout_import.py
 
+      - name: Automatische YouTube-Suche beim PDF-Import deaktivieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 ci/fix_songbook_pdf_no_auto_youtube.py
       - name: PDF-Import ohne automatische YouTube-API-Massensuche validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
