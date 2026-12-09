@@ -918,6 +918,16 @@ if "SAITENWERK_CHORD_ROW_TOLERANCE_V1" not in imp:
 ui_path.write_text(ui,encoding="utf-8")
 importer_path.write_text(imp,encoding="utf-8")
 
+
+# Songbook 1162: keep generated guitar tab and its notice out of the lyrics pane.
+if "SAITENWERK_HIDE_GENERATED_MELODY_FROM_LYRICS_V1" not in ui:
+    ui = rpl(ui,
+'''        showGeneratedMelody(song, lyrics, visibleSongChords)
+''',
+'''        // Generated guitar melody is intentionally kept out of the lyrics and chord view.
+''', "remove generated melody panel from lyrics window")
+    ui += "\n// SAITENWERK_HIDE_GENERATED_MELODY_FROM_LYRICS_V1\n"
+
 ui_path.write_text(ui,encoding="utf-8")
 main_path.write_text(main,encoding="utf-8")
 importer_path.write_text(imp,encoding="utf-8")
