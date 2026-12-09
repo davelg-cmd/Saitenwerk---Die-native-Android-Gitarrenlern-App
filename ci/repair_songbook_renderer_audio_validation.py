@@ -113,7 +113,7 @@ if "SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1" not in s:
 s=ui.read_text(encoding="utf-8")
 if "SAITENWERK_MELODY_STOP_SHARED_ENGINE_V1" not in s:
     old="        fun stopPlayback(){melodyToken++;melodyHandler.removeCallbacksAndMessages(null)}"
-    new="        fun stopPlayback(){melodyToken++;melodyHandler.removeCallbacksAndMessages(null);GuitarAudioEngine.stopAll()}\\n        // SAITENWERK_MELODY_STOP_SHARED_ENGINE_V1"
+    new="        fun stopPlayback(){melodyToken++;melodyHandler.removeCallbacksAndMessages(null);GuitarAudioEngine.stopAll()}" + chr(10) + "        // SAITENWERK_MELODY_STOP_SHARED_ENGINE_V1"
     if old not in s: raise SystemExit("Melody stop anchor missing")
     s=s.replace(old,new,1)
     ui.write_text(s,encoding="utf-8")
