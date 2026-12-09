@@ -1416,6 +1416,26 @@ jobs:
           print("SONGBOOK RENDERER/AUDIO/PDF VALIDATION: PASS")
           PY
 
+      - name: Songbook-Scrollfenster und PDF-Abgleich endgültig reparieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_scroll_and_import_progress.py
+          python3 ci/repair_songbook_scroll_and_import_progress.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          ui=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          imp=(root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
+          required_ui=["SAITENWERK_SONGBOOK_FULL_HEIGHT_V1","SAITENWERK_SONGBOOK_SCROLL_GESTURE_V1","isNestedScrollingEnabled = true","requestDisallowInterceptTouchEvent(true)"]
+          required_import=["SAITENWERK_PARSER_PROGRESS_V1","SAITENWERK_IMPORT_RECONCILIATION_PROGRESS_V1","pageWordsCache","Liedtexte und Akkorde werden abgeglichen: Titel"]
+          missing=[x for x in required_ui if x not in ui]+[x for x in required_import if x not in imp]
+          if missing: raise SystemExit("Songbook-Scroll/Import-Reparatur unvollständig: "+", ".join(missing))
+          print("SONGBOOK SCROLL + PDF RECONCILIATION VALIDATION: PASS")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
