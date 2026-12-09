@@ -1393,6 +1393,29 @@ jobs:
           print("PDF-IMPORT COMPLETION + MELODY: PASS – ein PDF-Textdurchlauf, begrenzte OCR-Wartezeit, Seitenabschlussstatus und persistierte Melodie je importiertem Song.")
           PY
 
+      - name: Songbook-Renderer, gemeinsame Gitarren-Engine und PDF-Prüfung reparieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_renderer_audio_validation.py
+          python3 ci/repair_songbook_renderer_audio_validation.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          imp=(root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
+          ui=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          main=(root/"app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text(encoding="utf-8")
+          checks=[("Importer",imp,["SAITENWERK_LYRICS_TAB_FILTER_V1","TEXT=FEHLT/PRÜFEN","AKKORDE=FEHLEN","Songs mit lesbarem Liedtext","Songs ohne erkannte Akkorde"]),("Songbook-UI",ui,["SAITENWERK_MELODY_AFTER_LYRICS_V1","SAITENWERK_IMPORT_TEXT_CHORD_COUNTS_V1","hasReadableSongLyrics","songsMissingChords","GuitarAudioEngine.playString","val start=button(\"▶ Start\")"]),("Audio-Engine",main,["SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1","player.stop(stream)")])]
+          for label,source,items in checks:
+              missing=[x for x in items if x not in source]
+              if missing: raise SystemExit(label+" unvollständig: "+", ".join(missing))
+          if ui.index("showGeneratedMelody(song)") < ui.index("renderSongbookLines(lines, chordMap, rows, scroll)"):
+              raise SystemExit("Melodiepanel steht vor dem Liedtext-Renderer.")
+          print("SONGBOOK RENDERER/AUDIO/PDF VALIDATION: PASS")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
