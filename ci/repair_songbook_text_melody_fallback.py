@@ -14,12 +14,10 @@ def patch(path, marker, old, new):
     path.write_text(s.replace(old,new,1),encoding="utf-8")
 
 patch(imp,"SAITENWERK_RAW_TEXT_RESCUE_V1",
-'''                    val result=mutableListOf<LayoutPage>()
-                    val totalPages=document.numberOfPages
+'''            val pages=resolver.openInputStream(uri).use { input ->
 ''',
-'''                    val result=mutableListOf<LayoutPage>()
-                    val rawPageTexts=linkedMapOf<Int,String>()
-                    val totalPages=document.numberOfPages
+'''            val rawPageTexts=linkedMapOf<Int,String>()
+            val pages=resolver.openInputStream(uri).use { input ->
 ''')
 patch(imp,"SAITENWERK_RAW_TEXT_WRITE_V1",
 '''                                positions.addAll(textPositions)
