@@ -1,34 +1,23 @@
 #!/usr/bin/env python3
-"""Saitenwerk Songbook repair 1154: viewport, bounded import, deterministic offline sync."""
+"""Songbook 1156: lyric viewport, PDF completion and deterministic offline synchronization."""
 from pathlib import Path
 import os
+
 root=Path(os.environ["PROJECT_DIR"])
 p=root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 g=root/"app/src/main/java/de/saitenwerk/app/SongbookMelodyGenerator.kt"
 s=p.read_text(encoding="utf-8")
 m=g.read_text(encoding="utf-8")
 
-if "SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2" not in s:
-    anchor='''            root.addView(missing)
-        }
+def rep(old,new,label,count=1):
+    global s
+    found=s.count(old)
+    if found != count:
+        raise SystemExit(f"{label}: expected {count}, found {found}")
+    s=s.replace(old,new,count)
 
-        root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(42).toInt()).apply { topMargin = dp(5); bottomMargin = dp(5) })
-'''
-    insert='''            root.addView(missing)
-        }
-
-        // SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2
-        val lyrics = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(28))
-        }
-        scroll.addView(lyrics)
-        root.addView(label("LIEDTEXT", 12f, Color.rgb(224,157,91)))
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(38).toInt()).apply { topMargin = dp(3); bottomMargin = dp(3) })
-'''
-    if anchor not in s: raise SystemExit("Songbook viewport insertion anchor missing")
-    s=s.replace(anchor,insert,1)
+# Lyrics get the available height immediately below the video; transport moves into a compact footer.
+if "SAITENWERK_SONGBOOK_LYRICS_VIEWPORT_V3" not in s:
     old='''        scroll
         // SAITENWERK_LYRICS_EMPTY_STATE_V1
         root.addView(label("LIEDTEXT", 12f, Color.rgb(224,157,91)))
@@ -41,182 +30,186 @@ if "SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2" not in s:
         }
         scroll.addView(lyrics)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
 '''
-    if old not in s: raise SystemExit("Old Songbook viewport block missing")
-    s=s.replace(old,"        // Lyrics viewport is mounted above the transport controls.\n\n",1)
-    s=s.replace("playerCard.addView(web, LinearLayout.LayoutParams(-1, dp(160)))","playerCard.addView(web, LinearLayout.LayoutParams(-1, dp(120)))",1)
-    s=s.replace("LinearLayout.LayoutParams(-1, dp(44)))\n        root.addView(playerCard)","LinearLayout.LayoutParams(-1, dp(38)))\n        root.addView(playerCard)",1)
-    s=s.replace("        var scrollHeaderIndex = 0\n","""        if (lines.isEmpty()) lyrics.addView(label(
+    new='''        // SAITENWERK_SONGBOOK_LYRICS_VIEWPORT_V3
+        val lyrics = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(24))
+        }
+        lyrics.addView(label("LIEDTEXT", 12f, Color.rgb(224,157,91)))
+        if (lines.isEmpty()) lyrics.addView(label(
             "Für diesen Song wurde im PDF kein lesbarer Liedtext gespeichert. Bitte den PDF-Importbericht prüfen.",
-            14f, Color.LTGRAY), 0)
-        var scrollHeaderIndex = 0
-""",1)
-    s += "\n// SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2\n"
+            14f, Color.LTGRAY))
+        scroll.addView(lyrics)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+'''
+    rep(old,new,"lyrics viewport")
+    rep('playerCard.addView(web, LinearLayout.LayoutParams(-1, dp(160)))',
+        'playerCard.addView(web, LinearLayout.LayoutParams(-1, dp(118)))',"video height")
+    rep('playerCard.addView(youtubeActions, LinearLayout.LayoutParams(-1, dp(44)))',
+        'playerCard.addView(youtubeActions, LinearLayout.LayoutParams(-1, dp(36)))',"video actions height")
+    anchor='''        root.addView(currentChord, LinearLayout.LayoutParams(-1, dp(42).toInt()).apply { topMargin = dp(5); bottomMargin = dp(5) })
+'''
+    rep(anchor,'''        val footer = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(3), 0, 0)
+        }
+        footer.addView(currentChord, LinearLayout.LayoutParams(-1, dp(30).toInt()).apply { topMargin = dp(2); bottomMargin = dp(2) })
+''',"footer")
+    rep('''        root.addView(controls)
+''','''        footer.addView(controls)
+''',"controls footer")
+    rep('''        root.addView(status)
+''','''        footer.addView(status)
+''',"status footer")
+    rep('''        root.addView(localPlayerCard)
+''','''        footer.addView(localPlayerCard)
+''',"offline player footer")
+    rep('''        root.addView(manual)
+''','''        footer.addView(manual)
+        root.addView(footer, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+''',"footer mounting")
+    # Move the weighted lyrics view above the compact footer, directly after the video card.
+    s=s.replace(new,"",1)
+    footer_anchor="        val footer = LinearLayout(requireContext()).apply {\n"
+    if s.count(footer_anchor)!=1:
+        raise SystemExit("lyrics/footer order anchor missing")
+    s=s.replace(footer_anchor,new+"\n"+footer_anchor,1)
+    rep('LinearLayout.LayoutParams(0, dp(44).toInt(), 1f)',
+        'LinearLayout.LayoutParams(0, dp(36).toInt(), 1f)',"main transport height",2)
+    rep('localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })',
+        'localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(5) })',"offline play height")
+    rep('localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(44), 1f))',
+        'localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(36), 1f))',"offline stop height")
+    rep('LinearLayout.LayoutParams(0, dp(36), 1f))\n        localPlayerCard.addView(tempoRow)',
+        'LinearLayout.LayoutParams(0, dp(28), 1f))\n        localPlayerCard.addView(tempoRow)',"tempo height")
+    s += "\n// SAITENWERK_SONGBOOK_LYRICS_VIEWPORT_V3\n"
 
-if "SAITENWERK_SONGBOOK_LOCAL_SYNC_OWNERSHIP_V2" not in s:
-    s=s.replace("        var activeLine = -1\n","        var activeLine = -1\n        var localPlaybackActive = false\n",1)
-    s=s.replace("activity?.runOnUiThread { applyVideoTime(seconds) }","activity?.runOnUiThread { if (!localPlaybackActive) applyVideoTime(seconds) }",1)
-    s=s.replace("""if (seconds != null && seconds.isFinite() && seconds >= 0.0) {
-                        applyVideoTime(seconds)
-                    }""","""if (!localPlaybackActive && seconds != null && seconds.isFinite() && seconds >= 0.0) {
-                        applyVideoTime(seconds)
-                    }""",1)
-    s += "\n// SAITENWERK_SONGBOOK_LOCAL_SYNC_OWNERSHIP_V2\n"
-
-a=s.find("        // SAITENWERK_SONGBOOK_OFFLINE_PLAYER_V1")
-b=s.find("\n        val manual = button(\"Zeitmarke für aktuelle Zeile setzen\")",a)
-if a<0 or b<0: raise SystemExit("Offline player block boundaries missing")
-if "SAITENWERK_SONGBOOK_OFFLINE_PLAYER_V2" not in s:
-    player=r'''        // SAITENWERK_SONGBOOK_OFFLINE_PLAYER_V2
-        var localBpm = 78
-        var localBeat = 0
-        var localPlaying = false
-        var localStartElapsedRealtime = 0L
+# While the offline guitar plays, YouTube callbacks and its 250ms poll must not move the lyrics.
+if "SAITENWERK_SONGBOOK_LOCAL_SYNC_OWNER_V3" not in s:
+    rep('''        var activeLine = -1
+        var videoDuration = 0.0
+''','''        var activeLine = -1
+        var localPlaybackActive = false
+        var videoDuration = 0.0
+''',"local playback state")
+    rep('''        fun applyVideoTime(seconds: Double) {
+            val previousLine = activeLine
+''','''        fun applyVideoTime(seconds: Double, localSource: Boolean = false) {
+            if (localPlaybackActive && !localSource) return
+            val previousLine = activeLine
+''',"time owner guard")
+    rep('''                        activity?.runOnUiThread { applyVideoTime(seconds) }
+''','''                        activity?.runOnUiThread { if (!localPlaybackActive) applyVideoTime(seconds) }
+''',"WebView callback guard")
+    rep('''        var localPlaying = false
+        val totalLocalBeats = lines.size.coerceAtLeast(1) * 4
+''','''        var localPlaying = false
         val localLineStartBeats = SongbookMelodyGenerator.lineStartBeats(lines)
         val totalLocalBeats = SongbookMelodyGenerator.totalBeats(lines)
-        val generatedNotes = SongbookMelodyGenerator.generate(visibleSongChords, lines.joinToString("\n"), song.id)
-        val notesByBeat = generatedNotes.groupBy { it.startBeat.toInt() }
-        val localChordsByLine = lines.mapIndexed { lineIndex, line ->
-            val positioned = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)
-                ?.split(",")?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
-            val fallback = chordMap.optString(lineIndex.toString(), "").split("·").map { it.trim() }.filter { it.isNotBlank() }
-            when {
-                positioned.isNotEmpty() -> positioned
-                fallback.isNotEmpty() -> fallback
-                song.chords.isNotEmpty() -> listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)])
-                else -> listOf(listOf("C", "Am", "F", "G")[lineIndex % 4])
-            }
+        var localStartElapsedRealtime = 0L
+''',"shared lyric beat map")
+    rep('''        fun installLocalTimeline() {
+            playbackTimes.keys().asSequence().toList().forEach { playbackTimes.remove(it) }
+            val secondsPerBeat = 60.0 / localBpm.coerceIn(60, 180)
+            lines.indices.forEach { index -> playbackTimes.put(index.toString(), index * 4.0 * secondsPerBeat) }
         }
-        val localPlayerCard = card().apply { setPadding(dp(10), dp(6), dp(10), dp(6)) }
-        localPlayerCard.addView(label("GITARREN-PLAYER · OFFLINE", 11f, Color.rgb(224,157,91)))
-        localPlayerCard.addView(label(
-            if (visibleSongChords.isEmpty()) "Neu komponierte Melodie · Vorschlagsakkorde C–Am–F–G."
-            else "Neu komponierte Melodie · erkannte Song-Akkorde.",
-            9f, Color.LTGRAY
-        ))
-        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
-        val localPlayButton = button("▶  Start")
-        val localStopButton = button("■  Stopp")
-        localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
-        localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(38), 1f))
-        localPlayerCard.addView(localControls)
-        val tempoRow = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        val tempoLabel = label("78 BPM", 10f, Color.rgb(255,205,135)).apply { minWidth = dp(48) }
-        val tempo = android.widget.SeekBar(requireContext()).apply { max = 100; progress = 18; contentDescription = "Songtempo in BPM" }
-        tempoRow.addView(tempoLabel)
-        tempoRow.addView(tempo, LinearLayout.LayoutParams(0, dp(30), 1f))
-        localPlayerCard.addView(tempoRow)
-        root.addView(localPlayerCard)
-
-        fun pauseLocalPlayback(reset: Boolean = false) {
-            localPlaying = false
+''','''        fun installLocalTimeline() {
+            playbackTimes.keys().asSequence().toList().forEach { playbackTimes.remove(it) }
+            val secondsPerBeat = 60.0 / localBpm.coerceIn(60, 180)
+            localLineStartBeats.forEachIndexed { index, beat -> playbackTimes.put(index.toString(), beat * secondsPerBeat) }
+            playbackTimes.put(lines.size.toString(), totalLocalBeats * secondsPerBeat)
+        }
+''',"variable timeline")
+    rep('''            localPlaying = false
+            localSongPlaybackToken++
+''','''            localPlaying = false
             localPlaybackActive = false
             localSongPlaybackToken++
-            localSongPlaybackTask?.let { localSongPlaybackHandler.removeCallbacks(it) }
-            localSongPlaybackTask = null
-            GuitarAudioEngine.stopAll()
-            if (reset) localBeat = 0
-            localPlayButton.text = if (reset) "▶  Start" else "▶  Fortsetzen"
-            if (reset) status?.text = "Gitarren-Playback gestoppt."
-        }
-        fun scheduleLocalBeat(token: Int) {
-            if (!localPlaying || token != localSongPlaybackToken) return
-            if (localBeat >= totalLocalBeats || lines.isEmpty()) {
-                pauseLocalPlayback(reset = true)
-                status?.text = "Gitarren-Playback abgeschlossen."
-                localPlayButton.text = "↻  Erneut abspielen"
-                return
-            }
+''',"pause owner reset")
+    rep('''            installLocalTimeline()
             val beat = localBeat
-            val lineIndex = localLineStartBeats.indexOfLast { it <= beat }.coerceIn(0, lines.lastIndex)
+            val lineIndex = (beat / 4).coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+            val lineChords = localChordsByLine.getOrNull(lineIndex).orEmpty()
+            if (lineChords.isNotEmpty()) {
+                val chordIndex = ((beat % 4) * lineChords.size / 4).coerceIn(0, lineChords.lastIndex)
+''','''            val beat = localBeat
+            val lineIndex = localLineStartBeats.indexOfLast { it <= beat }.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
             val beatInLine = beat - localLineStartBeats[lineIndex]
             val beatsInLine = SongbookMelodyGenerator.beatsForLine(lines[lineIndex])
             val lineChords = localChordsByLine.getOrNull(lineIndex).orEmpty()
-            val chordIndex = if (lineChords.isEmpty()) -1 else
-                (beatInLine * lineChords.size / beatsInLine.coerceAtLeast(1)).coerceIn(0, lineChords.lastIndex)
-            if (chordIndex >= 0 && beatInLine % 2 == 0) {
-                val chordName = lineChords[chordIndex]
-                val shape = ChordLibrary.all.firstOrNull { it.name.equals(chordName, ignoreCase = true) }
-                if (shape != null) GuitarAudioEngine.playChord(requireContext(), shape, downstroke = (beatInLine % 4 == 0), volume = 0.38f)
-            }
-            notesByBeat[beat]?.forEach { note ->
-                GuitarAudioEngine.playString(requireContext(), note.stringIndex, note.fret, 0.46f, 150L)
-            }
-            val previousLine = activeLine
-            activeLine = lineIndex
-            songbookActiveLine = lineIndex
-            if (previousLine != lineIndex) {
-                refreshRows()
-                if (autoScroll && lineIndex in rows.indices) scroll.post {
-                    if (localPlaying && activeLine == lineIndex)
-                        scroll.smoothScrollTo(0, (rows[lineIndex].top - scroll.height / 3).coerceAtLeast(0))
-                }
-            }
-            val activeChord = lineChords.getOrNull(chordIndex).orEmpty()
-            currentChord.text = "AKKORD JETZT: " + activeChord.ifBlank { "—" }
-            chordDiagram.setChord(activeChord)
-            status?.text = "Gitarren-Playback · Zeile " + (lineIndex + 1) + "/" + lines.size + " · " + localBpm + " BPM"
-            localBeat++
-            val beatMillis = 60000.0 / localBpm.coerceIn(60, 160)
-            val nextDeadline = localStartElapsedRealtime + (localBeat * beatMillis).toLong()
-            val delay = (nextDeadline - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            if (lineChords.isNotEmpty()) {
+                val chordIndex = (beatInLine * lineChords.size / beatsInLine.coerceAtLeast(1)).coerceIn(0, lineChords.lastIndex)
+''',"beat-to-line map")
+    rep('''                    requireContext(), shape, downstroke = (beat % 2 == 0), volume = 0.40f
+''','''                    requireContext(), shape, downstroke = (beatInLine % 2 == 0), volume = 0.40f
+''',"line-local strumming")
+    rep('''            applyVideoTime(positionSeconds)
+''','''            applyVideoTime(positionSeconds, localSource = true)
+''',"local playback time source")
+    rep('''            if (autoScroll && lineIndex in rows.indices && beat % 4 == 0) {
+''','''            if (autoScroll && lineIndex in rows.indices && beatInLine == 0) {
+''',"scroll at lyric start")
+    rep('''            localBeat++
             val next = Runnable { scheduleLocalBeat(token) }
             localSongPlaybackTask = next
+            localSongPlaybackHandler.postDelayed(next, (60000L / localBpm.coerceIn(60, 180)).coerceAtLeast(250L))
+''','''            localBeat++
+            val next = Runnable { scheduleLocalBeat(token) }
+            localSongPlaybackTask = next
+            val targetElapsed = localStartElapsedRealtime + (localBeat * 60000.0 / localBpm.coerceIn(60, 180)).toLong()
+            val delay = (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             localSongPlaybackHandler.postDelayed(next, delay)
-        }
-        localPlayButton.setOnClickListener {
-            if (localPlaying) pauseLocalPlayback(reset = false) else {
-                if (lines.isEmpty() || totalLocalBeats <= 0) {
-                    status?.text = "Für diesen Song ist kein lesbarer Liedtext vorhanden."
-                    return@setOnClickListener
-                }
-                if (localBeat >= totalLocalBeats) localBeat = 0
-                localPlaying = true
-                localPlaybackActive = true
-                web?.evaluateJavascript("if(window.pauseVideo){window.pauseVideo();} else if(window.player && player.pauseVideo){player.pauseVideo();}", null)
-                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
-                    (localBeat * 60000L / localBpm.coerceIn(60, 160))
+''',"absolute beat clock")
+    rep('''                localPlaying = true
                 localSongPlaybackToken++
                 val token = localSongPlaybackToken
-                localPlayButton.text = "Ⅱ  Pause"
-                scheduleLocalBeat(token)
-            }
-        }
-        localStopButton.setOnClickListener { pauseLocalPlayback(reset = true) }
-        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                localBpm = (progress + 60).coerceIn(60, 160)
-                tempoLabel.text = "$localBpm BPM"
+''','''                installLocalTimeline()
+                localPlaybackActive = true
+                localPlaying = true
+                web?.evaluateJavascript("if(window.pauseVideo){window.pauseVideo();} else if(window.player && player.pauseVideo){player.pauseVideo();}", null)
+                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localBeat * 60000.0 / localBpm.coerceIn(60, 180)).toLong()
+                localSongPlaybackToken++
+                val token = localSongPlaybackToken
+''',"local start ownership")
+    rep('''                tempoLabel.text = "$localBpm BPM"
+''','''                tempoLabel.text = "$localBpm BPM"
                 if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
-                    (localBeat * 60000L / localBpm)
-            }
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-        })
-'''
-    s=s[:a]+player+s[b:]
+                    (localBeat * 60000.0 / localBpm).toLong()
+''',"tempo resync")
+    rep('''                playerView.evaluateJavascript("(window.currentTime ? String(window.currentTime()) : '-1')") { raw ->
+''','''                if (!localPlaybackActive) playerView.evaluateJavascript("(window.currentTime ? String(window.currentTime()) : '-1')") { raw ->
+''',"poll owner guard")
+    # applyVideoTime needs the final line end marker for the final line's karaoke fraction.
+    rep('''                    .firstNotNullOfOrNull { idx -> if(playbackTimes.has(idx.toString())) playbackTimes.optDouble(idx.toString()) else null }
+''','''                    .firstNotNullOfOrNull { idx -> if(playbackTimes.has(idx.toString())) playbackTimes.optDouble(idx.toString()) else null }
+''',"next line lookup remains valid")
+    s=s.replace("val nextStart = (activeLine + 1 until lines.size)","val nextStart = (activeLine + 1..lines.size)")
+    s += "\n// SAITENWERK_SONGBOOK_LOCAL_SYNC_OWNER_V3\n"
 
-# Final TOC entry has no next-song boundary: cap its trailing appendix/index tail.
-if "SAITENWERK_PDF_FINAL_SONG_BOUND_V2" not in s:
-    s=s.replace('''        usable.forEachIndexed { index, pair ->
-            if (index % 5 == 0 || index == usable.lastIndex) {
-                progress("Songtexte und Akkorde werden zusammengeführt: Song " + (index + 1) + " von " + usable.size,
-                    index + 1, usable.size.coerceAtLeast(1))
-            }
-''','''        usable.forEachIndexed { index, pair ->
-            progress("Songtexte und Akkorde werden zusammengeführt: Song " + (index + 1) + " von " + usable.size,
-                index + 1, usable.size.coerceAtLeast(1))
-''',1)
-    old='''            val nextPage = nextPair?.second ?: (lastPdfPage + 1)
+# Bulk melody generation was repeated for every song at the end of import and could leave 214/214 looking frozen.
+if "SAITENWERK_PDF_IMPORT_LAZY_MELODIES_V3" not in s:
+    start=s.find("                // SAITENWERK_PERSIST_ALL_IMPORTED_MELODIES_V1")
+    end=s.find("                db.registerPdf(uri.toString(),displayName,savedCount)",start)
+    if start < 0 or end < 0:
+        raise SystemExit("bulk melody generation block missing")
+    s=s[:start]+'''                // SAITENWERK_PDF_IMPORT_LAZY_MELODIES_V3
+                // Melodies are generated and cached when a song is opened, not for all imported songs in the import transaction.
+'''+s[end:]
+    rep(''' + "\\n\\n" + generatedMelodyCount + " Gitarrenmelodien wurden offline neu komponiert und gespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''',
+        ''' + "\\n\\nGitarrenmelodien werden beim Öffnen des jeweiligen Songs offline erzeugt und zwischengespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''',
+        "lazy melody completion message")
+
+# Bound the last TOC entry and show real progress while its pages are merged.
+if "SAITENWERK_PDF_FINAL_SONG_BOUND_V3" not in s:
+    rep('''            val nextPage = nextPair?.second ?: (lastPdfPage + 1)
             if (nextPage > startPage + 1) {
                 for (page in (startPage + 1) until nextPage) {
                     pages[page]?.lines()?.let { bodyLines += it }
                 }
             }
-'''
-    new='''            // The final TOC entry has no following song boundary. Never absorb an unbounded appendix.
-            val nextPage = nextPair?.second ?: minOf(lastPdfPage + 1, startPage + 13)
+''','''            val nextPage = nextPair?.second ?: minOf(lastPdfPage + 1, startPage + 13)
             if (nextPage > startPage + 1) {
                 for (page in (startPage + 1) until nextPage) {
                     if (index == usable.lastIndex) progress(
@@ -226,10 +219,8 @@ if "SAITENWERK_PDF_FINAL_SONG_BOUND_V2" not in s:
                     pages[page]?.lines()?.let { bodyLines += it }
                 }
             }
-'''
-    if old not in s: raise SystemExit("Final PDF song boundary anchor missing")
-    s=s.replace(old,new,1)
-    s=s.replace('''            if (body.isNotBlank()) {
+''',"final song bound")
+    rep('''            if (body.isNotBlank()) {
                 result += SongbookSong(
                     title = title.take(120), artist = artist.take(100), lyrics = body,
                     chords = extractChords(body), source = source
@@ -238,7 +229,7 @@ if "SAITENWERK_PDF_FINAL_SONG_BOUND_V2" not in s:
         }
         return result.takeIf { it.size >= 3 } ?: emptyList()
 ''','''            if (body.isNotBlank()) {
-                progress("Song " + (index + 1) + " von " + usable.size + ": Akkorde und Textstruktur werden abgeschlossen…",
+                progress("Song " + (index + 1) + " von " + usable.size + ": Text und Akkorde fertiggestellt…",
                     index + 1, usable.size.coerceAtLeast(1))
                 result += SongbookSong(
                     title = title.take(120), artist = artist.take(100), lyrics = body,
@@ -246,29 +237,31 @@ if "SAITENWERK_PDF_FINAL_SONG_BOUND_V2" not in s:
                 )
             }
         }
-        progress("PDF-Songaufteilung abgeschlossen: " + result.size + " Songs", usable.size, usable.size.coerceAtLeast(1))
-        // SAITENWERK_PDF_FINAL_SONG_BOUND_V2
+        progress("PDF-Aufteilung abgeschlossen: " + result.size + " Songs", usable.size, usable.size.coerceAtLeast(1))
+        // SAITENWERK_PDF_FINAL_SONG_BOUND_V3
         return result.takeIf { it.size >= 3 } ?: emptyList()
-''',1)
-    s += "\n// SAITENWERK_PDF_FINAL_SONG_BOUND_V2\n"
+''',"merge completion progress")
+    s += "\n// SAITENWERK_PDF_FINAL_SONG_BOUND_V3\n"
 
-# Database write progress and built-in catalog protection.
-if "SAITENWERK_PDF_IMPORT_PHASES_V2" not in s:
-    s=s.replace('''    fun replacePdfSongs(uri: String, songs: List<SongbookSong>): Int {
+# Report database write/readback phases and preserve the public-domain catalog during PDF replacement.
+if "SAITENWERK_PDF_IMPORT_PHASES_V3" not in s:
+    rep('''    fun replacePdfSongs(uri: String, songs: List<SongbookSong>): Int {
 ''','''    fun replacePdfSongs(uri: String, songs: List<SongbookSong>, progress: (String, Int, Int) -> Unit = { _, _, _ -> }): Int {
-''',1)
-    s=s.replace('''            val newIds = linkedSetOf<Long>()
+''',"database API")
+    rep('''            val newIds = linkedSetOf<Long>()
             songs.forEach { newIds += upsert(it) }
 ''','''            val newIds = linkedSetOf<Long>()
             songs.forEachIndexed { index, song ->
                 progress("Datenbank: Song " + (index + 1) + " von " + songs.size + " wird gespeichert…", index + 1, songs.size.coerceAtLeast(1))
                 newIds += upsert(song)
             }
-''',1)
-    s=s.replace('''if (referenceCount == 0) db.delete("songs", "id=?", arrayOf(id.toString()))''','''if (referenceCount == 0) db.delete("songs", "id=? AND source <> 'builtin:public-domain'", arrayOf(id.toString()))''',1)
-    oldcb='''                val songs=SongbookLayoutImporter.importPdf(
-                    context.applicationContext,uri,uri.toString()
-                ) { message,current,total ->
+''',"database write progress")
+    rep('''if (referenceCount == 0) db.delete("songs", "id=?", arrayOf(id.toString()))''',
+        '''if (referenceCount == 0) db.delete("songs", "id=? AND source <> 'builtin:public-domain'", arrayOf(id.toString()))''',
+        "public domain delete protection")
+    rep('''                val savedCount=db.replacePdfSongs(uri.toString(),songs)
+''','''                activity.runOnUiThread { if(statusDialog.isShowing) statusText.text="PDF erkannt · " + songs.size + " Songs werden gespeichert…" }
+                val savedCount=db.replacePdfSongs(uri.toString(),songs) { message,current,total ->
                     activity.runOnUiThread {
                         if(!activity.isFinishing && statusDialog.isShowing) {
                             statusText.text=message
@@ -277,90 +270,39 @@ if "SAITENWERK_PDF_IMPORT_PHASES_V2" not in s:
                         }
                     }
                 }
-'''
-    newcb='''                fun reportImportProgress(message:String,current:Int,total:Int) {
-                    activity.runOnUiThread {
-                        if(!activity.isFinishing && statusDialog.isShowing) {
-                            statusText.text=message
-                            statusProgress.max=total.coerceAtLeast(1)
-                            statusProgress.progress=current.coerceIn(0,statusProgress.max)
-                        }
-                    }
-                }
-                val songs=SongbookLayoutImporter.importPdf(
-                    context.applicationContext,uri,uri.toString(), ::reportImportProgress
-                )
-                reportImportProgress("PDF-Analyse abgeschlossen · " + songs.size + " Songs werden geprüft…", 0, songs.size.coerceAtLeast(1))
-'''
-    if oldcb not in s: raise SystemExit("PDF import callback anchor missing")
-    s=s.replace(oldcb,newcb,1)
-    stale='''                activity.runOnUiThread {
-                    if(!activity.isFinishing && statusDialog.isShowing) {
-                        statusText.text="Liedanfänge werden ausgewertet…"
-                        statusProgress.max=100
-                        statusProgress.progress=100
-                    }
-                }
-'''
-    s=s.replace(stale,"",1)
-    s=s.replace('''                val invalidSongs=songs.filter { song ->
-''','''                reportImportProgress("Liedtexte, Titel und Akkorde werden geprüft…", 0, songs.size.coerceAtLeast(1))
-                val invalidSongs=songs.filter { song ->
-''',1)
-    s=s.replace('''                val savedCount=db.replacePdfSongs(uri.toString(),songs)
-''','''                reportImportProgress("Prüfung abgeschlossen · Songs werden in der Datenbank gespeichert…", 0, songs.size.coerceAtLeast(1))
-                val savedCount=db.replacePdfSongs(uri.toString(),songs, ::reportImportProgress)
-                reportImportProgress("Datenbankeinträge werden zurückgelesen und geprüft…", 0, 1)
-''',1)
-    oldmel='''                // SAITENWERK_PERSIST_ALL_IMPORTED_MELODIES_V1
-                val melodyPrefs=context.getSharedPreferences("songbook_melodies_v1",Context.MODE_PRIVATE)
-                val melodyEditor=melodyPrefs.edit()
-                var generatedMelodyCount=0
-                persisted.forEach { importedSong ->
-                    val generated=SongbookMelodyGenerator.generate(importedSong.chords,importedSong.lyrics,importedSong.id)
-                    if(generated.isNotEmpty()) {
-                        val notes=org.json.JSONArray()
-                        generated.forEach { note -> notes.put(org.json.JSONObject().put("s",note.stringIndex).put("f",note.fret).put("b",note.startBeat).put("d",note.durationBeats).put("m",note.midi)) }
-                        melodyEditor.putString("melody_"+importedSong.id,notes.toString())
-                        generatedMelodyCount++
-                    }
-                }
-                melodyEditor.apply()
+''',"database callback")
+    rep('''                val persisted=db.all().filter { it.source==uri.toString() }
+''','''                activity.runOnUiThread { if(statusDialog.isShowing) statusText.text="Datenbankeinträge werden zurückgelesen und geprüft…" }
+                val persisted=db.all().filter { it.source==uri.toString() }
+''',"readback progress")
+    rep('''                db.registerPdf(uri.toString(),displayName,savedCount)
+''','''                activity.runOnUiThread { if(statusDialog.isShowing) statusText.text="Import erfolgreich · Songbook wird aktualisiert…" }
                 db.registerPdf(uri.toString(),displayName,savedCount)
-'''
-    newmel='''                reportImportProgress("Datenbankprüfung erfolgreich · PDF wird abgeschlossen…", 1, 1)
-                // Melodies are generated and cached when a song is opened, not in bulk during PDF import.
-                db.registerPdf(uri.toString(),displayName,savedCount)
-                val generatedMelodyCount = 0
-                // SAITENWERK_PDF_IMPORT_PHASES_V2
-'''
-    if oldmel not in s: raise SystemExit("Bulk melody import block missing")
-    s=s.replace(oldmel,newmel,1)
-    s=s.replace('''"\\n\\n" + generatedMelodyCount + " Gitarrenmelodien wurden offline neu komponiert und gespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''','''"\\n\\nDie Gitarrenmelodien werden beim Öffnen des jeweiligen Songs offline komponiert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''',1)
-    s=s.replace('''        val melodyVersionKey = "melody_version_" + song.id
-        var notes = if (prefs.getInt(melodyVersionKey, 0) < 2) {''','''        val melodyVersionKey = "melody_version_" + song.id
-        var notes = if (prefs.getInt(melodyVersionKey, 0) < 3) {''',1)
-    s=s.replace('''prefs.edit().putInt(melodyVersionKey, 2).apply()''','''prefs.edit().putInt(melodyVersionKey, 3).apply()''',1)
-    s += "\n// SAITENWERK_PDF_IMPORT_PHASES_V2\n"
+''',"register progress")
+    s += "\n// SAITENWERK_PDF_IMPORT_PHASES_V3\n"
 
-# Share one lyric-aware beat map between the generated notes and player transport.
-if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
-    m=m.replace('''    fun generate(chords:List<String>,lyrics:String,seed:Long):List<SongbookMelodyNote> {
-''','''    fun beatsForLine(line:String):Int {
-        val clean=line.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "")
+# Melody note positions and lyric line timing use the same duration map.
+if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V3" not in m:
+    anchor='''    fun generate(chords:List<String>,lyrics:String,seed:Long):List<SongbookMelodyNote> {
+'''
+    if m.count(anchor) != 1:
+        raise SystemExit("melody generator anchor missing")
+    helpers='''    fun beatsForLine(line:String):Int {
+        val clean=line.replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "").trim()
         val words=Regex("\\\\S+").findAll(clean).count()
         val letters=clean.count { it.isLetter() }
-        return if(words>=6 || letters>=38) 8 else 4
+        return if(words >= 10 || letters >= 65) 8 else if(words >= 6 || letters >= 38) 6 else 4
     }
     fun lineStartBeats(lines:List<String>):List<Int> {
         var cursor=0
         return lines.map { line -> cursor.also { cursor += beatsForLine(line) } }
     }
     fun totalBeats(lines:List<String>):Int = lines.sumOf(::beatsForLine)
+    // SAITENWERK_MELODY_LYRIC_BEAT_MAP_V3
 
-    fun generate(chords:List<String>,lyrics:String,seed:Long):List<SongbookMelodyNote> {
-''',1)
-    oldgen='''        val lines=lyrics.lines().map { it.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "").trim() }
+'''
+    m=m.replace(anchor,helpers+anchor,1)
+    old='''        val lines=lyrics.lines().map { it.replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "").trim() }
             .count { it.count(Char::isLetter) >= 2 }.coerceIn(1,256)
         // SAITENWERK_MELODY_FULL_SONG_V2
         repeat(lines) { bar ->
@@ -374,9 +316,9 @@ if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
             }
         }
 '''
-    newgen='''        val lyricLines=lyrics.lines().map { it.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "").trim() }
-            .filter { it.count(Char::isLetter) >= 2 }.take(256)
-        // SAITENWERK_MELODY_FULL_SONG_V2
+    new='''        val lyricLines=lyrics.lines().map { it.replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "").trim() }
+            .filter { it.isNotBlank() }.take(256)
+        // SAITENWERK_MELODY_FULL_SONG_V3
         var beatCursor=0
         lyricLines.forEachIndexed { lineIndex,line ->
             val chord=progression[lineIndex%progression.size]
@@ -390,24 +332,27 @@ if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
             }
             beatCursor+=lineBeats
         }
-        // SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2
+        // SAITENWERK_MELODY_LYRIC_BEAT_MAP_V3
 '''
-    if oldgen not in m: raise SystemExit("Melody generator timeline anchor missing")
-    m=m.replace(oldgen,newgen,1)
+    if m.count(old) != 1:
+        raise SystemExit("melody generator timeline source mismatch")
+    m=m.replace(old,new,1)
 
 p.write_text(s,encoding="utf-8")
 g.write_text(m,encoding="utf-8")
+
 checks={
- "viewport before transport":"SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2" in s and s.find("SAITENWERK_SONGBOOK_VIEWPORT_TOP_V2")<s.find("root.addView(currentChord"),
- "one weighted lyrics viewport":s.count("root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))")==1,
- "offline player owns lyric sync":"localPlaybackActive" in s and "if (!localPlaybackActive) applyVideoTime(seconds)" in s and "applyVideoTime(positionSeconds)" not in s,
- "lyric beat offsets shared":"lineStartBeats(lines)" in s and "indexOfLast { it <= beat }" in s and "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" in m,
- "absolute beat scheduler":"localStartElapsedRealtime + (localBeat * beatMillis).toLong()" in s,
- "final song bounded":"minOf(lastPdfPage + 1, startPage + 13)" in s,
- "progress through database":"Datenbank: Song" in s and "PDF-Analyse abgeschlossen" in s and "Datenbankeinträge werden zurückgelesen" in s,
- "lazy melody generation":"Die Gitarrenmelodien werden beim Öffnen" in s and "SAITENWERK_PERSIST_ALL_IMPORTED_MELODIES_V1" not in s,
- "built-in songs protected":"id=? AND source <> 'builtin:public-domain'" in s,
+ "lyrics above footer": "SAITENWERK_SONGBOOK_LYRICS_VIEWPORT_V3" in s and s.index("SAITENWERK_SONGBOOK_LYRICS_VIEWPORT_V3") < s.index("val footer ="),
+ "footer contains controls": "footer.addView(localPlayerCard)" in s and "root.addView(footer," in s,
+ "YouTube cannot override local time": "if (localPlaybackActive && !localSource) return" in s and "if (!localPlaybackActive) applyVideoTime(seconds)" in s,
+ "shared variable lyric timeline": "lineStartBeats(lines)" in s and "beatsForLine(lines[lineIndex])" in s and "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V3" in m,
+ "absolute beat scheduler": "targetElapsed - android.os.SystemClock.elapsedRealtime()" in s,
+ "last PDF song bounded": "minOf(lastPdfPage + 1, startPage + 13)" in s,
+ "database phases": "Datenbank: Song" in s and "Datenbankeinträge werden zurückgelesen" in s,
+ "no bulk melody generation": "SAITENWERK_PERSIST_ALL_IMPORTED_MELODIES_V1" not in s,
+ "built-in catalog protected": "id=? AND source <> 'builtin:public-domain'" in s,
 }
-failed=[k for k,v in checks.items() if not v]
-if failed: raise SystemExit("Songbook 1154 checks failed: "+", ".join(failed))
-print("SONGBOOK REPAIR 1154: PASS")
+failed=[name for name,ok in checks.items() if not ok]
+if failed:
+    raise SystemExit("Songbook 1156 checks failed: "+", ".join(failed))
+print("SONGBOOK REPAIR 1156: PASS")
