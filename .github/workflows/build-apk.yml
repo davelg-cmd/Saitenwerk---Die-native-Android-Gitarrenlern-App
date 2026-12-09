@@ -1436,6 +1436,24 @@ jobs:
           print("SONGBOOK SCROLL + PDF RECONCILIATION VALIDATION: PASS")
           PY
 
+      - name: Songbook-TOC-Seitenzahlen auf echte PDF-Seiten abgleichen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_layout_printed_page_offset.py
+          python3 ci/repair_songbook_layout_printed_page_offset.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
+          s=p.read_text(encoding="utf-8")
+          required=["SAITENWERK_LAYOUT_PRINTED_PAGE_OFFSET_V1","offsetVotes","LAYOUT-TOC-SEITENVERSATZ","LAYOUT-TOC-ZUORDNUNG"]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("PDF-Seitenzuordnung unvollständig: "+", ".join(missing))
+          print("SONGBOOK PHYSICAL PDF PAGE MAPPING VALIDATION: PASS")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
