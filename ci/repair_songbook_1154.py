@@ -745,57 +745,37 @@ if "SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1" not in ui:
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 # Songbook 1159: preserve valid songs when individual lyric extraction fails.
-# Keep the title/chords, but never invent or retain unreadable lyric fragments.
 # ---------------------------------------------------------------------------
 if "SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1" not in ui:
+    ui = ui.replace(
+        "(song.lyrics.count { it.isLetter() } < 20 && song.chords.isEmpty())",
+        "false",
+        1
+    )
+    if "(song.lyrics.count { it.isLetter() } < 20 && song.chords.isEmpty())" in ui:
+        raise SystemExit("partial import: old all-or-nothing lyric validation still present")
     ui = rpl(ui,
-'''                val invalidSongs=songs.filter { song ->
-                    song.title.count { it.isLetter() } < 3 ||
-                    (song.lyrics.count { it.isLetter() } < 20 && song.chords.isEmpty())
-                }
-                fun hasReadableSongLyrics(song:SongbookSong):Boolean = song.lyrics.lines()
-                    .filterNot { it.trim().equals(song.title.trim(),true) }
-                    .joinToString(" ").count { it.isLetter() } >= 20
-                val songsNeedingTextReview=songs.count { !hasReadableSongLyrics(it) }
-                // SAITENWERK_IMPORT_TEXT_CHORD_COUNTS_V1
-                val songsMissingChords=songs.count { it.chords.isEmpty() }
-                val songsWithText=songs.count(::hasReadableSongLyrics)
-                if(invalidSongs.isNotEmpty()) {
-                    val sample=invalidSongs.take(8).joinToString("\\\\n") { it.title }
-                    error("\${invalidSongs.size} von \${songs.size} Songs enthalten keinen ausreichend lesbaren Liedtext. Es wurde nichts gespeichert. Beispiele:\\\\n"+sample)
-                }
+'''                val songsWithText=songs.count(::hasReadableSongLyrics)
 ''',
-'''                fun hasReadableSongLyrics(song:SongbookSong):Boolean = song.lyrics.lines()
-                    .filterNot { it.trim().equals(song.title.trim(),true) }
-                    .joinToString(" ").count { it.isLetter() } >= 20
-                val invalidTitleSongs=songs.filter { it.title.count { ch -> ch.isLetter() } < 3 }
-                val songsToSave=songs.filter { it.title.count { ch -> ch.isLetter() } >= 3 }.map { song ->
-                    // Keep the song and its chords, but remove fragments that failed text-quality checks.
+'''                val songsWithText=songs.count(::hasReadableSongLyrics)
+                val songsToSave=songs.map { song ->
+                    // Keep the title and chords, but never save unreadable lyric fragments.
                     if(hasReadableSongLyrics(song)) song else song.copy(lyrics="")
                 }
-                if(songsToSave.isEmpty()) error("Keiner der erkannten Songs besitzt einen ausreichend lesbaren Titel. Es wurde nichts gespeichert.")
-                val songsNeedingTextReview=songsToSave.count { !hasReadableSongLyrics(it) }
-                // SAITENWERK_IMPORT_TEXT_CHORD_COUNTS_V2
-                val songsMissingChords=songsToSave.count { it.chords.isEmpty() }
-                val songsWithText=songsToSave.count(::hasReadableSongLyrics)
-''', "allow partial PDF import when individual lyrics are unreadable")
+''', "prepare partial PDF import without unreadable lyric fragments")
     ui = rpl(ui,
 '''                val savedCount=db.replacePdfSongs(uri.toString(),songs) { message,current,total ->
 ''',
 '''                val savedCount=db.replacePdfSongs(uri.toString(),songsToSave) { message,current,total ->
-''', "save only title-valid songs with cleaned lyric text")
+''', "save all title-valid songs with cleaned lyrics")
     ui = rpl(ui,
 '''                val missingAfterSave=songs.filter { expected ->
 ''',
 '''                val missingAfterSave=songsToSave.filter { expected ->
 ''', "validate exact saved song set")
-    ui = rpl(ui,
-'''                        .setMessage("$savedCount Songs erkannt und gespeichert.\\\\n\\\\nLiedtext lesbar: " + songsWithText + "\\\\nLiedtext fehlt/prüfen: " + songsNeedingTextReview + "\\\\nAkkorde erkannt: " + (songs.size-songsMissingChords) + "\\\\nAkkorde fehlen: " + songsMissingChords + "\\\\n\\\\nGitarrenmelodien werden beim Öffnen des jeweiligen Songs offline erzeugt und zwischengespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt.")
-''',
-'''                        .setMessage("$savedCount Songs erkannt und gespeichert.\\\\n\\\\nLiedtext lesbar: " + songsWithText + "\\\\nLiedtext fehlt/prüfen: " + songsNeedingTextReview + "\\\\nAkkorde erkannt: " + (songsToSave.size-songsMissingChords) + "\\\\nAkkorde fehlen: " + songsMissingChords + "\\\\n\\\\nSongs mit fehlendem Text bleiben mit Titel und vorhandenen Akkorden erhalten; unlesbare Textfragmente werden nicht übernommen.\\\\n\\\\nGitarrenmelodien werden beim Öffnen des jeweiligen Songs offline erzeugt und zwischengespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt.")
-''', "report partial PDF import accurately")
-    ui += "\\n// SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1\\n"
+    ui += "\n// SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1\n"
 
 ui_path.write_text(ui,encoding="utf-8")
 main_path.write_text(main,encoding="utf-8")
