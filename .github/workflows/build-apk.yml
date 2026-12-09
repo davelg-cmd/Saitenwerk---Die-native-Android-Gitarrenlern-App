@@ -1273,6 +1273,38 @@ jobs:
           print("GUITAR-MELODY-GENERATOR: PASS – Generator, Tabulatur, Persistenz und Sample-Wiedergabe vorhanden.")
           PY
 
+      - name: Songbook-PDF-Anzeige, gemeinfreien Katalog und Melodie-Start korrigieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_pdf_catalog_display_melody_start.py
+          python3 ci/fix_songbook_pdf_catalog_display_melody_start.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=[
+            "private fun seedPublicDomainSongsIfEmpty()",
+            "seedPublicDomainSongsIfEmpty()",
+            "SAITENWERK_VISIBLE_SONG_CHORDS_V1",
+            "AKKORDE DIESES SONGS",
+            "SAITENWERK_LYRICS_EMPTY_STATE_V1",
+            "LIEDTEXT",
+            "SAITENWERK_MELODY_START_BUTTON_V1",
+            'val start=button("▶ Start")',
+            "start.setOnClickListener { playMelody(false) }"
+          ]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("Songbook-Korrektur unvollständig: "+", ".join(missing))
+          db=s[s.index("class SongbookDb"):s.index("object SongbookParser")]
+          if db.index("seedPublicDomainSongsIfEmpty()") > db.index("fun registerPdf"):
+            raise SystemExit("Gemeinfreier Katalog wird nicht bei DB-Initialisierung ausgeführt.")
+          if db.count("private fun seedPublicDomainSongsIfEmpty()") != 1:
+            raise SystemExit("Katalog-Seed-Methode fehlt oder ist mehrfach vorhanden.")
+          print("SONGBOOK-PDF/KATALOG/MELODIE: PASS – Seed wird beim DB-Start ausgeführt, Songakkorde sichtbar, Liedtext-Leerzustand kenntlich, eigener Start-Button vorhanden.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
