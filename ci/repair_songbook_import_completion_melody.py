@@ -28,7 +28,7 @@ if 'SAITENWERK_SINGLE_PASS_PDF_TEXT_V1' not in s:
                         }
                         override fun writeString(text:String,textPositions:MutableList<TextPosition>) {
                             positionsByPage.getOrPut(activePage){mutableListOf()}.addAll(textPositions)
-                            rawByPage.getOrPut(activePage){StringBuilder()}.append(text).append('\\n')
+                            rawByPage.getOrPut(activePage){StringBuilder()}.append(text).append('\n')
                             super.writeString(text,textPositions)
                         }
                     }
@@ -49,7 +49,7 @@ if 'SAITENWERK_SINGLE_PASS_PDF_TEXT_V1' not in s:
                         }
                         val extractedChars=tokens.sumOf{it.text.length}
                         val extractedMeaningfulChars=tokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
-                        val badGlyphChars=tokens.sumOf { token -> token.text.count { ch -> ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) || Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt() } }
+                        val badGlyphChars=tokens.sumOf { token -> token.text.count { ch -> ch=='\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) || Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt() } }
                         val meaningfulRatio=extractedMeaningfulChars.toFloat()/extractedChars.coerceAtLeast(1)
                         val needsOcr=extractedChars<80 || badGlyphChars>=max(20,(extractedChars*0.04f).toInt()) || (extractedChars>120 && meaningfulRatio<0.42f)
                         if(needsOcr) {
@@ -69,7 +69,7 @@ if 'SAITENWERK_SINGLE_PASS_PDF_TEXT_V1' not in s:
                                 } finally { bitmap.recycle() }
                             } finally { bitmapPage.close() }
                             val ocrMeaningfulChars=ocrTokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
-                            val ocrBadGlyphChars=ocrTokens.sumOf { token -> token.text.count { ch -> ch=='\\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) || Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt() } }
+                            val ocrBadGlyphChars=ocrTokens.sumOf { token -> token.text.count { ch -> ch=='\uFFFD' || (ch.isISOControl() && !ch.isWhitespace()) || Character.getType(ch)==Character.PRIVATE_USE.toInt() || Character.getType(ch)==Character.UNASSIGNED.toInt() || Character.getType(ch)==Character.SURROGATE.toInt() } }
                             val ocrRescuesShortText=extractedMeaningfulChars<20 && ocrMeaningfulChars>=20
                             if((ocrMeaningfulChars>max(20,extractedMeaningfulChars) || ocrRescuesShortText) && ocrBadGlyphChars<max(3,ocrMeaningfulChars/10)) tokens=ocrTokens
                         }
