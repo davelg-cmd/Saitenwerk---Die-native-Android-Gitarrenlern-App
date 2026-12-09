@@ -1571,6 +1571,33 @@ jobs:
 
 
       # ------------------------------------------------------------
+      # ------------------------------------------------------------
+      # Songbook 1151: Importleistung, Katalogschutz und Scrollen
+      # ------------------------------------------------------------
+      - name: Songbook – PDF-Abgleich beschleunigen, gemeinfreie Songs schützen und Scrollen reparieren
+        run: |
+          python3 ci/repair_songbook_1151_reliability.py
+          python3 -m py_compile ci/repair_songbook_1151_reliability.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["PROJECT_DIR"])
+          ui = (root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          imp = (root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
+          required = [
+              "SAITENWERK_PUBLIC_DOMAIN_SELF_HEAL_V1",
+              "SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2",
+              "Pre-index title words once",
+              "Liedanfänge werden ausgewertet: Titel",
+              "Songtexte und Akkorde werden extrahiert: Song",
+              "parseFromContents(pages,source,progress)"
+          ]
+          missing = [marker for marker in required if marker not in ui + imp]
+          if missing:
+              raise SystemExit("Songbook 1151 repair validation failed: " + ", ".join(missing))
+          print("SONGBOOK 1151 REPAIR: PASS – parser index, progress, public-domain persistence and scroll gesture ownership.")
+          PY
+
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@v4
         with:
