@@ -1,0 +1,9 @@
+Product: Saitenwerk
+Track: Beta
+Build number: 1127
+Version name: 3.1.0-beta.1127
+Version code: 2127
+Source commit: 9deea57344de571933e7d22d8050548c20e99dca
+Workflow run: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/actions/runs/48261703882
+Backup created (UTC): 2026-12-09T08:33:57Z
+Contents: Complete project source as built by this workflow.
