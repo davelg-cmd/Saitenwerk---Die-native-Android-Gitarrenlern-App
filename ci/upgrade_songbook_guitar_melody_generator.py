@@ -77,10 +77,12 @@ if "import android.os.Handler" not in s:
 cls="class SongbookFragment : Fragment()"
 if cls not in s: raise SystemExit("SongbookFragment fehlt.")
 if "private val melodyHandler" not in s:
-    s=s.replace(cls,cls+""" {
+    opening=s.find("{",s.find(cls))
+    if opening<0: raise SystemExit("SongbookFragment-Klassenöffnung fehlt.")
+    s=s[:opening+1]+"""
     private val melodyHandler=Handler(Looper.getMainLooper())
     private var melodyToken=0
-""",1)
+"""+s[opening+1:]
 
 show=s.find("private fun showSong(song: SongbookSong)")
 if show<0: raise SystemExit("showSong fehlt.")
