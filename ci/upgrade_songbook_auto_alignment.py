@@ -49,7 +49,7 @@ class_anchor = "class SongbookFragment : Fragment() {"
 if class_anchor not in s:
     raise SystemExit("SongbookFragment class anchor missing for caption diagnostics")
 if "lastCaptionSyncDiagnostic" not in s:
-    s = s.replace(class_anchor, class_anchor + "\\n    @Volatile private var lastCaptionSyncDiagnostic:String = \"YouTube-Untertitel noch nicht geprüft.\"", 1)
+    s = s.replace(class_anchor, class_anchor + "\n    @Volatile private var lastCaptionSyncDiagnostic:String = \"YouTube-Untertitel noch nicht geprüft.\"", 1)
 
 
 if helper_anchor not in s:
