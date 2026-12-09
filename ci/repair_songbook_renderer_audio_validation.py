@@ -107,8 +107,10 @@ if "SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1" not in s:
         // SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1
         scheduled.toList().forEach { handler.removeCallbacks(it) }
         scheduled.clear()
-        val player=pool
-        if(player!=null) activeStreams.toList().forEach { stream -> runCatching { player.stop(stream) } }
+        val saitenwerkStopPool=pool
+        if(saitenwerkStopPool!=null) activeStreams.toList().forEach { saitenwerkActiveStreamId ->
+            runCatching { saitenwerkStopPool.stop(saitenwerkActiveStreamId) }
+        }
         activeStreams.clear()
         pendingActions.clear()
     """
