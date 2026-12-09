@@ -1355,6 +1355,44 @@ jobs:
           print("PDF-TEXT/AKKORDE/MELODIE: PASS – zweite Text-Extraktion, Titelabgleich, Akkord-Merge, Ersatzmelodie und Importprüfung vorhanden.")
           PY
 
+      - name: PDF-Import beschleunigen und jede Gitarrenmelodie beim Import erzeugen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_import_completion_melody.py
+          python3 ci/repair_songbook_import_completion_melody.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          imp=(root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
+          ui=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required_import=[
+              "SAITENWERK_SINGLE_PASS_PDF_TEXT_V1",
+              "positionsByPage",
+              "rawByPage",
+              "stripper.getText(document)",
+              "Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap,0)),15,java.util.concurrent.TimeUnit.SECONDS)",
+              "timedOutOcrPages",
+              "Seite $pageNumber von $totalPages abgeschlossen",
+              "SAITENWERK_IMPORT_PHASE_DIAGNOSTICS_V1",
+          ]
+          missing=[x for x in required_import if x not in imp]
+          if missing: raise SystemExit("PDF-Import-Reparatur unvollständig: "+", ".join(missing))
+          if imp.count("stripper.getText(document)") != 1:
+              raise SystemExit("PDF-Import darf die komplette PDF-Textschicht nicht seitenweise erneut auslesen.")
+          required_ui=[
+              "SAITENWERK_PERSIST_ALL_IMPORTED_MELODIES_V1",
+              "SongbookMelodyGenerator.generate(importedSong.chords,importedSong.lyrics,importedSong.id)",
+              'putString("melody_"+importedSong.id,notes.toString())',
+              "$generatedMelodyCount Gitarrenmelodien",
+          ]
+          missing=[x for x in required_ui if x not in ui]
+          if missing: raise SystemExit("Import-Melodiegenerierung unvollständig: "+", ".join(missing))
+          print("PDF-IMPORT COMPLETION + MELODY: PASS – ein PDF-Textdurchlauf, begrenzte OCR-Wartezeit, Seitenabschlussstatus und persistierte Melodie je importiertem Song.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
