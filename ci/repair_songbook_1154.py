@@ -336,7 +336,7 @@ if "SAITENWERK_PDF_IMPORT_PHASES_V2" not in s:
 '''
     if oldmel not in s: raise SystemExit("Bulk melody import block missing")
     s=s.replace(oldmel,newmel,1)
-    s=s.replace('''"\\\\n\\\\n" + generatedMelodyCount + " Gitarrenmelodien wurden offline neu komponiert und gespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''','''"\\\\n\\\\nDie Gitarrenmelodien werden beim Öffnen des jeweiligen Songs offline komponiert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''',1)
+    s=s.replace('''"\\n\\n" + generatedMelodyCount + " Gitarrenmelodien wurden offline neu komponiert und gespeichert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''','''"\\n\\nDie Gitarrenmelodien werden beim Öffnen des jeweiligen Songs offline komponiert. Fehlende Texte oder Akkorde sind im Diagnosebericht einzeln aufgeführt."''',1)
     s=s.replace('''        val melodyVersionKey = "melody_version_" + song.id
         var notes = if (prefs.getInt(melodyVersionKey, 0) < 2) {''','''        val melodyVersionKey = "melody_version_" + song.id
         var notes = if (prefs.getInt(melodyVersionKey, 0) < 3) {''',1)
@@ -347,8 +347,8 @@ if "SAITENWERK_PDF_IMPORT_PHASES_V2" not in s:
 if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
     m=m.replace('''    fun generate(chords:List<String>,lyrics:String,seed:Long):List<SongbookMelodyNote> {
 ''','''    fun beatsForLine(line:String):Int {
-        val clean=line.replaceFirst(Regex("""^\\\\[\\\\[CHORDS:[^]]+]]"""), "")
-        val words=Regex("\\\\\\\\S+").findAll(clean).count()
+        val clean=line.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "")
+        val words=Regex("\\\\S+").findAll(clean).count()
         val letters=clean.count { it.isLetter() }
         return if(words>=6 || letters>=38) 8 else 4
     }
@@ -360,7 +360,7 @@ if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
 
     fun generate(chords:List<String>,lyrics:String,seed:Long):List<SongbookMelodyNote> {
 ''',1)
-    oldgen='''        val lines=lyrics.lines().map { it.replaceFirst(Regex("""^\\\\[\\\\[CHORDS:[^]]+]]"""), "").trim() }
+    oldgen='''        val lines=lyrics.lines().map { it.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "").trim() }
             .count { it.count(Char::isLetter) >= 2 }.coerceIn(1,256)
         // SAITENWERK_MELODY_FULL_SONG_V2
         repeat(lines) { bar ->
@@ -374,7 +374,7 @@ if "SAITENWERK_MELODY_LYRIC_BEAT_MAP_V2" not in m:
             }
         }
 '''
-    newgen='''        val lyricLines=lyrics.lines().map { it.replaceFirst(Regex("""^\\\\[\\\\[CHORDS:[^]]+]]"""), "").trim() }
+    newgen='''        val lyricLines=lyrics.lines().map { it.replaceFirst(Regex("""^\[\[CHORDS:[^]]+]]"""), "").trim() }
             .filter { it.count(Char::isLetter) >= 2 }.take(256)
         // SAITENWERK_MELODY_FULL_SONG_V2
         var beatCursor=0
