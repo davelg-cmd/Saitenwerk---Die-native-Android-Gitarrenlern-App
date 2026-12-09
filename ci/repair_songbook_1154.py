@@ -356,3 +356,394 @@ failed=[name for name,ok in checks.items() if not ok]
 if failed:
     raise SystemExit("Songbook 1156 checks failed: "+", ".join(failed))
 print("SONGBOOK REPAIR 1156: PASS")
+
+
+# ---------------------------------------------------------------------------
+# Songbook 1157: whole-page scrolling, import phase repair and song rhythms.
+# This block is intentionally idempotent because CI runs this repair twice.
+# ---------------------------------------------------------------------------
+ui_path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+main_path = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+importer_path = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
+rhythm_path = root / "app/src/main/java/de/saitenwerk/app/SongbookRhythmAnalyzer.kt"
+ui = ui_path.read_text(encoding="utf-8")
+main = main_path.read_text(encoding="utf-8")
+imp = importer_path.read_text(encoding="utf-8")
+
+def rpl(text, old, new, label):
+    n = text.count(old)
+    if n != 1:
+        raise SystemExit(label + ": expected one anchor, found " + str(n))
+    return text.replace(old, new, 1)
+
+if "SAITENWERK_SONGBOOK_WHOLE_PAGE_SCROLL_V1" not in ui:
+    ui = rpl(ui,
+'''            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // SAITENWERK_SONGBOOK_FULL_HEIGHT_V1
+        }
+        buildHome()
+        return root
+''',
+'''            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            // SAITENWERK_SONGBOOK_FULL_HEIGHT_V1
+        }
+        val wholePageScroll = ScrollView(requireContext()).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        buildHome()
+        return wholePageScroll
+        // SAITENWERK_SONGBOOK_WHOLE_PAGE_SCROLL_V1
+''', "whole Songbook scroll")
+    ui = rpl(ui, "        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))\n",
+              "        root.addView(scroll, LinearLayout.LayoutParams(-1, dp(420).toInt()))\n",
+              "lyrics panel height")
+
+# PDF-linked readback must include canonical public-domain rows linked to the PDF.
+if "fun songsLinkedToPdf(uri: String)" not in ui:
+    marker = "    fun importedPdfs(): List<ImportedSongbookPdf> {\n"
+    method = '''    fun songsLinkedToPdf(uri: String): List<SongbookSong> {
+        val out = mutableListOf<SongbookSong>()
+        db.rawQuery(
+            "SELECT s.id,s.title,s.artist,s.lyrics,s.chords,s.source,s.youtube_id,s.youtube_confidence " +
+                "FROM songs s INNER JOIN song_pdf_sources p ON p.song_id=s.id WHERE p.pdf_uri=? ORDER BY s.title COLLATE NOCASE",
+            arrayOf(uri)
+        ).use { c ->
+            while (c.moveToNext()) {
+                val chords = mutableListOf<String>()
+                runCatching { val a=JSONArray(c.getString(4)); for(i in 0 until a.length()) chords += a.getString(i) }
+                out += SongbookSong(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),chords,c.getString(5),
+                    if(c.isNull(6)) null else c.getString(6),c.getInt(7))
+            }
+        }
+        return out
+    }
+
+'''
+    ui = rpl(ui, marker, method + marker, "PDF-linked database query")
+ui = ui.replace('val persisted=db.all().filter { it.source==uri.toString() }',
+                'val persisted=db.songsLinkedToPdf(uri.toString())')
+if 'actual.source != "builtin:public-domain"' not in ui:
+    ui = rpl(ui,
+'''                    actual==null ||
+                    actual.lyrics.trim()!=expected.lyrics.trim() ||
+                    (expected.chords.isNotEmpty() && !actual.chords.containsAll(expected.chords))
+''',
+'''                    actual==null || (actual.source != "builtin:public-domain" && (
+                        actual.lyrics.trim()!=expected.lyrics.trim() ||
+                        (expected.chords.isNotEmpty() && !actual.chords.containsAll(expected.chords))
+                    ))
+''', "canonical song readback validation")
+
+if "SAITENWERK_PDF_IMPORT_POST_PARSE_PHASES_V1" not in ui:
+    ui = rpl(ui,
+'''                if(songs.isEmpty()) error("Es konnten keine eindeutig abgrenzbaren Liedseiten erkannt werden. Es wurde nichts gespeichert, damit keine falschen Lieder entstehen.")
+''',
+'''                activity.runOnUiThread { if(statusDialog.isShowing) { statusText.text="PDF-Aufteilung beendet · " + songs.size + " Songs zurückgegeben · Qualitätsprüfung startet…"; statusProgress.max=100; statusProgress.progress=0 } }
+                if(songs.isEmpty()) error("Es konnten keine eindeutig abgrenzbaren Liedseiten erkannt werden. Es wurde nichts gespeichert, damit keine falschen Lieder entstehen.")
+''', "post-parse import stage")
+    ui = rpl(ui,
+'''                val invalidSongs=songs.filter { song ->
+''',
+'''                activity.runOnUiThread { if(statusDialog.isShowing) statusText.text="Qualitätsprüfung: " + songs.size + " Songs werden einzeln kontrolliert…" }
+                val invalidSongs=songs.filter { song ->
+''', "song validation stage")
+    ui = rpl(ui,
+'''                val savedCount=db.replacePdfSongs(uri.toString(),songs) { message,current,total ->
+''',
+'''                activity.runOnUiThread { if(statusDialog.isShowing) { statusText.text="Datenbank: Importtransaktion wird vorbereitet…"; statusProgress.max=songs.size.coerceAtLeast(1); statusProgress.progress=0 } }
+                val savedCount=db.replacePdfSongs(uri.toString(),songs) { message,current,total ->
+''', "database transaction stage")
+    ui += "\n// SAITENWERK_PDF_IMPORT_POST_PARSE_PHASES_V1\n"
+
+# The old import parsed the complete PDF a second time even when the layout parser
+# already returned readable songs. Use the text-layer fallback only when needed.
+if "SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1" not in imp:
+    imp = rpl(imp,
+'''            val layoutSongs=SongbookLayoutParser.parse(pages,source) { message,current,total ->
+                progress(message,current,total)
+            }
+            progress("Liedtexte und Akkorde werden abgeglichen…",0,pages.size.coerceAtLeast(1))
+            val fallbackSongs=runCatching {
+                SongbookParser.parse(rawTextWithPageMarkers,source) { message,current,total ->
+                    progress(message,current,total)
+                }
+            }.getOrDefault(emptyList())
+''',
+'''            val layoutSongs=SongbookLayoutParser.parse(pages,source) { message,current,total ->
+                progress(message,current,total)
+            }
+            progress("Layoutanalyse abgeschlossen: " + layoutSongs.size + " Songs · Textqualität wird bewertet…",0,1)
+            val layoutTextQuality = if(layoutSongs.isEmpty()) 0.0 else
+                layoutSongs.count { it.lyrics.count { ch -> ch.isLetter() } >= 20 }.toDouble() / layoutSongs.size
+            val useLayoutAsPrimary = layoutSongs.size >= 20 && layoutTextQuality >= 0.82
+            progress(
+                if(useLayoutAsPrimary) "Layoutanalyse ausreichend · redundanter Zweitdurchlauf entfällt…"
+                else "Zusätzlicher PDF-Textabgleich wird gestartet…",
+                0,1
+            )
+            val fallbackSongs=if(useLayoutAsPrimary) emptyList() else runCatching {
+                SongbookParser.parse(rawTextWithPageMarkers,source) { message,current,total ->
+                    progress(message,current,total)
+                }
+            }.onFailure { error ->
+                lastDiagnostic += "\\nTEXTLAYER-FALLBACK-FEHLER: " + error.javaClass.simpleName + ": " + (error.message ?: "ohne Meldung")
+            }.getOrDefault(emptyList())
+            progress("PDF-Textabgleich abgeschlossen · Layout=" + layoutSongs.size + " · Textlayer=" + fallbackSongs.size + " · Zusammenführung startet…",0,1)
+''', "skip redundant PDF parser")
+    imp = rpl(imp,
+'''            val rescuedSongs=layoutSongs.map { song ->
+''',
+'''            val rescuedSongs=layoutSongs.mapIndexed { songIndex, song ->
+                if(songIndex % 10 == 0 || songIndex == layoutSongs.lastIndex) progress(
+                    "Zusammenführung: Layout-Song " + (songIndex+1) + " von " + layoutSongs.size,
+                    songIndex+1, layoutSongs.size.coerceAtLeast(1)
+                )
+''', "merge progress")
+    imp = rpl(imp,
+'''            val parsedSongs=if(rescuedSongs.isNotEmpty()) rescuedSongs else fallbackSongs
+''',
+'''            val layoutKeys = layoutSongs.map { songKey(it.title) }.toSet()
+            val fallbackOnly = fallbackSongs.filterNot { songKey(it.title) in layoutKeys }
+            val parsedSongs=if(useLayoutAsPrimary) layoutSongs else (rescuedSongs + fallbackOnly).distinctBy { songKey(it.title) }
+            progress("Zusammenführung abgeschlossen · " + parsedSongs.size + " Songs · Einzelprüfung startet…",0,parsedSongs.size.coerceAtLeast(1))
+''', "preserve fallback-only songs")
+    imp = rpl(imp,
+'''            lastDiagnostic=buildString {
+''',
+'''            progress("Einzelprüfung abgeschlossen · " + songs.size + " Songs · Diagnosebericht wird erstellt…",songs.size,songs.size.coerceAtLeast(1))
+            lastDiagnostic=buildString {
+''', "diagnostic progress")
+    imp = rpl(imp,
+'''            return songs
+        } finally {
+            recognizer.close()
+            renderer.close()
+            descriptor.close()
+''',
+'''            progress("PDF-Analyse vollständig abgeschlossen · " + songs.size + " geprüfte Songs",songs.size,songs.size.coerceAtLeast(1))
+            return songs
+        } finally {
+            runCatching { recognizer.close() }
+            runCatching { renderer.close() }
+            runCatching { descriptor.close() }
+''', "PDF importer cleanup")
+    imp += "\n// SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1\n"
+
+# Preload the six guitar samples before the first offline playback request.
+if "fun prepare(context: android.content.Context, onReady: () -> Unit = {})" not in main:
+    main = rpl(main,
+'''    private fun whenReady(context: android.content.Context, action: () -> Unit) {
+        initialize(context)
+        if (loadedIds.size == 6) action() else pendingActions.add(action)
+    }
+''',
+'''    private fun whenReady(context: android.content.Context, action: () -> Unit) {
+        initialize(context)
+        if (loadedIds.size == 6) action() else pendingActions.add(action)
+    }
+
+    /** Preloads all six guitar samples without starting a note. */
+    fun prepare(context: android.content.Context, onReady: () -> Unit = {}) {
+        whenReady(context.applicationContext, onReady)
+    }
+''', "guitar sample preload")
+
+rhythm_code = r'''package de.saitenwerk.app
+
+data class SongbookStrumHit(val step: Int, val downstroke: Boolean, val accent: Boolean = false)
+data class SongbookRhythmPlan(
+    val name: String, val meterLabel: String, val bpm: Int, val stepsPerBar: Int,
+    val hits: List<SongbookStrumHit>, val confidence: String
+)
+object SongbookRhythmAnalyzer {
+    private fun h(step:Int, down:Boolean, accent:Boolean=false)=SongbookStrumHit(step,down,accent)
+    fun analyze(song:SongbookSong):SongbookRhythmPlan {
+        val text=(song.title+"\n"+song.artist+"\n"+song.lyrics).lowercase(java.util.Locale.ROOT)
+        val meterHit=Regex("(?<!\\d)(2/4|3/4|4/4|6/8)(?!\\d)").find(text)?.groupValues?.get(1)
+        val meter=meterHit ?: if(Regex("\\b(walzer|waltz|dreiviertel)\\b").containsMatchIn(text)) "3/4" else "4/4"
+        val steps=when(meter){"3/4","6/8"->6;"2/4"->4;else->8}
+        val style=when {
+            Regex("\\b(reggae|ska)\\b").containsMatchIn(text)->"reggae"
+            Regex("\\b(shuffle|shuffel|boogie)\\b").containsMatchIn(text)->"shuffle"
+            Regex("\\b(rock|punk|hardrock)\\b").containsMatchIn(text)->"rock"
+            Regex("\\b(ballade|ballad|ruhig|slow)\\b").containsMatchIn(text)->"ballad"
+            else->"pop"
+        }
+        val bpmHit=Regex("(?i)(?:tempo|bpm)\\s*[:=]?\\s*(\\d{2,3})|\\b(\\d{2,3})\\s*bpm\\b").find(text)
+        val bpm=(bpmHit?.groupValues?.get(1)?.toIntOrNull() ?: bpmHit?.groupValues?.get(2)?.toIntOrNull()
+            ?: when(style){"rock"->112;"ballad"->76;"reggae"->82;"shuffle"->96;else->92}).coerceIn(50,180)
+        val explicit=Regex("(?i)(?:schlagmuster|strumming|strum pattern|rhythmus)\\s*[:=–-]\\s*([dduxX\\- /|]{4,32})").find(text)
+        if(explicit!=null) {
+            val chars=explicit.groupValues[1].filter { it.uppercaseChar() in setOf('D','U','X') || it=='-' }.take(steps)
+            val hits=chars.mapIndexedNotNull { i,c -> when(c.uppercaseChar()) {'D'->h(i,true,i==0);'U'->h(i,false);else->null} }
+            if(hits.isNotEmpty()) return SongbookRhythmPlan("PDF-Schlagmuster",meter,bpm,steps,hits,"Hoch")
+        }
+        val hits=when(meter) {
+            "3/4"->listOf(h(0,true,true),h(2,false),h(4,false))
+            "6/8"->listOf(h(0,true,true),h(2,false),h(3,true),h(5,false))
+            "2/4"->listOf(h(0,true,true),h(2,false))
+            else->when(style) {
+                "reggae"->listOf(h(1,false),h(3,false,true),h(5,false),h(7,false,true))
+                "rock"->listOf(h(0,true,true),h(2,true),h(4,true),h(6,true))
+                "ballad"->listOf(h(0,true,true),h(3,false),h(4,true),h(6,false))
+                "shuffle"->listOf(h(0,true,true),h(2,false),h(4,true),h(6,false))
+                else->listOf(h(0,true,true),h(2,true),h(3,false),h(5,false),h(6,true),h(7,false))
+            }
+        }
+        val name=when {meter=="3/4"->"Walzer 3/4";meter=="6/8"->"Sechsachtel";meter=="2/4"->"Gerader 2/4";style=="reggae"->"Reggae-Offbeat";style=="rock"->"Rock-Achtel";style=="ballad"->"Balladen-Strum";style=="shuffle"->"Shuffle";else->"Pop-Achtel"}
+        return SongbookRhythmPlan(name,meter,bpm,steps,hits,if(meterHit!=null || style!="pop") "Mittel" else "Geschätzt")
+    }
+}
+'''
+if not rhythm_path.exists() or "object SongbookRhythmAnalyzer" not in rhythm_path.read_text(encoding="utf-8"):
+    rhythm_path.write_text(rhythm_code,encoding="utf-8")
+
+if "SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1" not in ui:
+    ui = rpl(ui,
+'''        var localBpm = 92
+        var localBeat = 0
+        var localPlaying = false
+        val localLineStartBeats = SongbookMelodyGenerator.lineStartBeats(lines)
+        val totalLocalBeats = SongbookMelodyGenerator.totalBeats(lines)
+        var localStartElapsedRealtime = 0L
+''',
+'''        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)
+        var localBpm = rhythmPlan.bpm
+        var localStep = 0
+        var localPlaying = false
+        val localLineStartBeats = SongbookMelodyGenerator.lineStartBeats(lines)
+        val totalLocalBeats = SongbookMelodyGenerator.totalBeats(lines)
+        val totalLocalSteps = totalLocalBeats * 2
+        var localStartElapsedRealtime = 0L
+        // SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1
+''', "rhythm plan")
+    ui = rpl(ui,
+'''        localPlayerCard.addView(label(
+            if (visibleSongChords.isEmpty()) "Melodie + Vorschlagsbegleitung C–Am–F–G · neu komponiert."
+            else "Melodie + erkannte Song-Akkorde · neu komponiert.",
+            10f, Color.LTGRAY
+        ))
+''',
+'''        localPlayerCard.addView(label(
+            if (visibleSongChords.isEmpty()) "Melodie + Vorschlagsbegleitung C–Am–F–G · neu komponiert."
+            else "Melodie + erkannte Song-Akkorde · neu komponiert.",
+            10f, Color.LTGRAY
+        ))
+        localPlayerCard.addView(label("Schlagmuster: " + rhythmPlan.name + " · " + rhythmPlan.meterLabel + " · " + rhythmPlan.confidence, 11f, Color.rgb(255,205,135)))
+''', "rhythm label")
+    ui = rpl(ui,
+'''        val tempoLabel = label("92 BPM", 11f, Color.rgb(255,205,135)).apply { minWidth = dp(54) }
+        val tempo = android.widget.SeekBar(requireContext()).apply {
+            max = 120
+            progress = 32
+''',
+'''        val tempoLabel = label(localBpm.toString() + " BPM", 11f, Color.rgb(255,205,135)).apply { minWidth = dp(54) }
+        val tempo = android.widget.SeekBar(requireContext()).apply {
+            max = 130
+            progress = (localBpm - 50).coerceIn(0,130)
+''', "song tempo")
+    start=ui.find("        fun scheduleLocalBeat(token: Int) {")
+    end=ui.find("        localPlayButton.setOnClickListener {",start)
+    if start<0 or end<0: raise SystemExit("Songbook scheduler boundaries missing")
+    scheduler='''        fun scheduleLocalBeat(token: Int) {
+            if (!localPlaying || token != localSongPlaybackToken) return
+            if (localStep >= totalLocalSteps) {
+                pauseLocalPlayback(reset = true)
+                status?.text = "Gitarren-Playback abgeschlossen."
+                localPlayButton.text = "↻  Erneut abspielen"
+                return
+            }
+            val beatPosition = localStep / 2.0
+            val wholeBeat = beatPosition.toInt()
+            val lineIndex = localLineStartBeats.indexOfLast { it <= beatPosition }.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+            val beatInLine = beatPosition - localLineStartBeats[lineIndex]
+            val beatsInLine = SongbookMelodyGenerator.beatsForLine(lines[lineIndex])
+            val lineChords = localChordsByLine.getOrNull(lineIndex).orEmpty()
+            val strum = rhythmPlan.hits.firstOrNull { it.step == localStep % rhythmPlan.stepsPerBar }
+            if (strum != null && lineChords.isNotEmpty()) {
+                val chordIndex = (beatInLine * lineChords.size / beatsInLine.coerceAtLeast(1)).toInt().coerceIn(0, lineChords.lastIndex)
+                val shape = ChordLibrary.all.firstOrNull { it.name.equals(lineChords[chordIndex], ignoreCase = true) }
+                if (shape != null) GuitarAudioEngine.playChord(requireContext(), shape, downstroke = strum.downstroke, volume = if(strum.accent) 0.48f else 0.34f)
+            }
+            if (localStep % 2 == 0) notesByBeat[wholeBeat]?.forEach { note ->
+                GuitarAudioEngine.playString(requireContext(), note.stringIndex, note.fret, 0.42f, 130L)
+            }
+            applyVideoTime(beatPosition * 60.0 / localBpm.coerceIn(50,180), localSource = true)
+            status?.text = "Gitarren-Playback · Zeile " + (lineIndex+1) + "/" + lines.size + " · " + localBpm + " BPM · " + rhythmPlan.name
+            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)
+                scroll.post { if(localPlaying) scroll.smoothScrollTo(0,(rows[lineIndex].top-scroll.height/3).coerceAtLeast(0)) }
+            localStep++
+            val next=Runnable { scheduleLocalBeat(token) }
+            localSongPlaybackTask=next
+            val target=localStartElapsedRealtime+(localStep*30000.0/localBpm.coerceIn(50,180)).toLong()
+            localSongPlaybackHandler.postDelayed(next,(target-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+        }
+'''
+    ui=ui[:start]+scheduler+ui[end:]
+    ui = rpl(ui,
+'''            if (localPlaying) {
+                pauseLocalPlayback(reset = false)
+            } else {
+                if (localBeat >= totalLocalBeats) localBeat = 0
+                installLocalTimeline()
+                localPlaybackActive = true
+                localPlaying = true
+                web?.evaluateJavascript("if(window.pauseVideo){window.pauseVideo();} else if(window.player && player.pauseVideo){player.pauseVideo();}", null)
+                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localBeat * 60000.0 / localBpm.coerceIn(60, 180)).toLong()
+                localSongPlaybackToken++
+                val token = localSongPlaybackToken
+                localPlayButton.text = "Ⅱ  Pause"
+                scheduleLocalBeat(token)
+            }
+''',
+'''            if (localPlaying) {
+                pauseLocalPlayback(reset = false)
+            } else {
+                if (localStep >= totalLocalSteps) localStep = 0
+                installLocalTimeline()
+                localPlaybackActive = true
+                localPlaying = true
+                localPlayButton.isEnabled = false
+                status?.text = "Gitarrensamples werden vorbereitet…"
+                web?.evaluateJavascript("if(window.pauseVideo){window.pauseVideo();} else if(window.player && player.pauseVideo){player.pauseVideo();}", null)
+                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+                localSongPlaybackToken++
+                val token = localSongPlaybackToken
+                localPlayButton.text = "…  Bereite vor"
+                GuitarAudioEngine.prepare(requireContext()) {
+                    if(isAdded && localPlaying && token==localSongPlaybackToken) {
+                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+                        localPlayButton.isEnabled = true
+                        localPlayButton.text = "Ⅱ  Pause"
+                        status?.text = "Gitarren-Playback · " + rhythmPlan.name + " · " + localBpm + " BPM"
+                        scheduleLocalBeat(token)
+                    }
+                }
+            }
+''', "preloaded rhythm playback")
+    ui = rpl(ui, "            if (reset) localBeat = 0\n", "            if (reset) localStep = 0\n", "reset rhythm step")
+    ui = ui.replace('localPlayButton.text = if (reset) "▶  Start" else "▶  Fortsetzen"',
+                    'localPlayButton.isEnabled = true\n            localPlayButton.text = if (reset) "▶  Start" else "▶  Fortsetzen"')
+    ui = rpl(ui,
+'''                localBpm = (progress + 60).coerceIn(60, 180)
+                tempoLabel.text = "$localBpm BPM"
+                if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localBeat * 60000.0 / localBpm).toLong()
+''',
+'''                localBpm = (progress + 50).coerceIn(50, 180)
+                tempoLabel.text = "$localBpm BPM"
+                if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localStep * 30000.0 / localBpm).toLong()
+''', "rhythm tempo resync")
+    ui = ui.replace("localBpm.coerceIn(60, 180)", "localBpm.coerceIn(50, 180)")
+    ui = ui.replace("        // SAITENWERK_SONGBOOK_OFFLINE_PLAYER_V1\n",
+                    "        // SAITENWERK_SONGBOOK_OFFLINE_PLAYER_V1\n        GuitarAudioEngine.prepare(requireContext()) { }\n",1)
+    ui += "\n// SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1\n"
+
+ui_path.write_text(ui,encoding="utf-8")
+main_path.write_text(main,encoding="utf-8")
+importer_path.write_text(imp,encoding="utf-8")
+print("SONGBOOK 1157: whole-page scroll, staged PDF import, SoundPool preload and per-song strumming pattern integrated.")
