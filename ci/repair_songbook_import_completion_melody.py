@@ -45,7 +45,7 @@ if 'SAITENWERK_SINGLE_PASS_PDF_TEXT_V1' not in s:
                         val pageHeight=page.mediaBox.height.coerceAtLeast(1f)
                         var tokens=(positionsByPage[pageNumber]?: emptyList()).mapNotNull { p ->
                             val value=p.unicode?.replace(Regex("\\s+"),"") ?: ""
-                            if(value.isBlank()) null else LayoutToken(value,p.xDirAdj.coerceAtLeast(0f),p.yDirAdj.coerceAtLeast(0f),p.widthDirAdj.coerceAtLeast(0.1f),p.heightDirAdj.coerceAtLeast(1f),p.fontSizeInPt.coerceAtLeast(1f),p.font?.name.orEmpty())
+                            if(value.isBlank()) null else LayoutToken(value,p.xDirAdj.coerceAtLeast(0f),p.yDirAdj.coerceAtLeast(0f),p.widthDirAdj.coerceAtLeast(0.1f),p.heightDir.coerceAtLeast(1f),p.fontSizeInPt.coerceAtLeast(1f),p.font?.name.orEmpty())
                         }
                         val extractedChars=tokens.sumOf{it.text.length}
                         val extractedMeaningfulChars=tokens.sumOf { token -> token.text.count { it.isLetterOrDigit() } }
