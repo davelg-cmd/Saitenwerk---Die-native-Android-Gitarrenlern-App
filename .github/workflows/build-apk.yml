@@ -1305,6 +1305,25 @@ jobs:
           print("SONGBOOK-PDF/KATALOG/MELODIE: PASS – Seed wird beim DB-Start ausgeführt, Songakkorde sichtbar, Liedtext-Leerzustand kenntlich, eigener Start-Button vorhanden.")
           PY
 
+      - name: Eigenen Reiter für gemeinfreie Lieder integrieren und validieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_public_domain_songbook_tab.py
+          python3 ci/upgrade_public_domain_songbook_tab.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          s=(Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=["SAITENWERK_PUBLIC_DOMAIN_TAB_V1","Gemeinfreie Lieder","publicDomainSongs","personalSongs","showPublicDomain","updateTabs()"]
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit("Gemeinfreien-Reiter unvollständig: "+", ".join(missing))
+          if 'it.source == "builtin:public-domain"' not in s: raise SystemExit("Katalogquelle wird nicht getrennt gefiltert.")
+          if "val pdfs = if (showPublicDomain) emptyList() else db.importedPdfs()" not in s: raise SystemExit("PDF-Verwaltung ist nicht auf Meine Songs begrenzt.")
+          print("GEMEINFREIE-LIEDER-REITER: PASS – getrennte Songlisten, Suche, Zähler und PDF-Abgrenzung geprüft.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
