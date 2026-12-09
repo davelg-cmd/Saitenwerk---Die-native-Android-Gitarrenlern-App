@@ -90,14 +90,20 @@ else:
     ui.write_text(s,encoding="utf-8")
 s=main.read_text(encoding="utf-8")
 if "SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1" not in s:
-    old='''    fun stopAll() {
-        progressionTask?.let { handler.removeCallbacks(it) }
-        progressionTask = null
-    }
-'''
-    new='''    fun stopAll() {
-        progressionTask?.let { handler.removeCallbacks(it) }
-        progressionTask = null
+    engine=s.index("object GuitarAudioEngine")
+    method=s.index("fun stopAll()",engine)
+    opening=s.index("{",method)
+    depth=0
+    closing=-1
+    for i in range(opening,len(s)):
+        if s[i]=="{": depth+=1
+        elif s[i]=="}":
+            depth-=1
+            if depth==0:
+                closing=i
+                break
+    if closing<0: raise SystemExit("GuitarAudioEngine.stopAll() konnte nicht abgegrenzt werden.")
+    audio_cleanup="""
         // SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1
         scheduled.toList().forEach { handler.removeCallbacks(it) }
         scheduled.clear()
@@ -105,11 +111,10 @@ if "SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1" not in s:
         if(player!=null) activeStreams.toList().forEach { stream -> runCatching { player.stop(stream) } }
         activeStreams.clear()
         pendingActions.clear()
-    }
-'''
-    if old not in s: raise SystemExit("GuitarAudioEngine.stopAll anchor missing")
-    s=s.replace(old,new,1)
+    """
+    s=s[:closing]+audio_cleanup+s[closing:]
     main.write_text(s,encoding="utf-8")
+
 s=ui.read_text(encoding="utf-8")
 if "SAITENWERK_MELODY_STOP_SHARED_ENGINE_V1" not in s:
     old="        fun stopPlayback(){melodyToken++;melodyHandler.removeCallbacksAndMessages(null)}"
