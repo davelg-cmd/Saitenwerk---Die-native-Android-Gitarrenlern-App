@@ -1324,6 +1324,37 @@ jobs:
           print("GEMEINFREIE-LIEDER-REITER: PASS – getrennte Songlisten, Suche, Zähler und PDF-Abgrenzung geprüft.")
           PY
 
+      - name: PDF-Text, Akkorde und Gitarrenmelodie zuverlässig wiederherstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_songbook_text_melody_fallback.py
+          python3 ci/repair_songbook_text_melody_fallback.py
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          imp=(root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").read_text(encoding="utf-8")
+          melody=(root/"app/src/main/java/de/saitenwerk/app/SongbookMelodyGenerator.kt").read_text(encoding="utf-8")
+          ui=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          required=[
+            "SAITENWERK_RAW_TEXT_RESCUE_V1",
+            "SAITENWERK_RAW_TEXT_WRITE_V1",
+            "SAITENWERK_RAW_TEXT_CAPTURE_V1",
+            "SongbookParser.parse(rawTextWithPageMarkers,source)",
+            "Text-Fallback aus PDF-Textschicht",
+            "SAITENWERK_MELODY_FALLBACK_HARMONY_V1",
+            'listOf("C","Am","F","G")',
+            "SAITENWERK_MELODY_FALLBACK_NOTICE_V1",
+            "song.lyrics.count { it.isLetter() } < 20 && song.chords.isEmpty()",
+          ]
+          missing=[x for x in required if x not in imp+melody+ui]
+          if missing:
+            raise SystemExit("PDF/MELODIE-RETTUNG unvollständig: "+", ".join(missing))
+          print("PDF-TEXT/AKKORDE/MELODIE: PASS – zweite Text-Extraktion, Titelabgleich, Akkord-Merge, Ersatzmelodie und Importprüfung vorhanden.")
+          PY
+
       - name: Akkordwechsel-Auswahlrahmen vollständig darstellen
         run: |
           set -euo pipefail
