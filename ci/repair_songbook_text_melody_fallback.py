@@ -68,8 +68,8 @@ patch(imp,"SAITENWERK_RAW_TEXT_RESCUE_V1",
             // Validate every detected song independently. Keep each song's own line breaks,
 ''')
 patch(imp,"SAITENWERK_RAW_TEXT_DIAGNOSTICS_V1",
-'''                appendLine("Erkannte Songs: " + songs.size)
-                appendLine("Auswertung der ersten " + min(10,pages.size) + " Seiten:")
+'''                appendLine("Erkannte Songs: ${songs.size}")
+                appendLine("Auswertung der ersten ${min(10,pages.size)} Seiten:")
 ''',
 '''                // SAITENWERK_RAW_TEXT_DIAGNOSTICS_V1
                 appendLine("Erkannte Songs: " + songs.size)
