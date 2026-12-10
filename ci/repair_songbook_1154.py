@@ -932,3 +932,284 @@ ui_path.write_text(ui,encoding="utf-8")
 main_path.write_text(main,encoding="utf-8")
 importer_path.write_text(imp,encoding="utf-8")
 print("SONGBOOK 1157: whole-page scroll, staged PDF import, SoundPool preload and per-song strumming pattern integrated.")
+
+
+# ---------------------------------------------------------------------------
+# Songbook 1163: prevent clipped controls and stabilize offline guitar playback.
+# ---------------------------------------------------------------------------
+ui_path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+main_path = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+melody_path = root / "app/src/main/java/de/saitenwerk/app/SongbookMelodyGenerator.kt"
+ui = ui_path.read_text(encoding="utf-8")
+main = main_path.read_text(encoding="utf-8")
+melody = melody_path.read_text(encoding="utf-8")
+
+def rpl1163(source, old, new, label):
+    n = source.count(old)
+    if n != 1:
+        raise SystemExit(label + ": expected one anchor, found " + str(n))
+    return source.replace(old, new, 1)
+
+if "SAITENWERK_SONGBOOK_LAYOUT_CONTROLS_1163" not in ui:
+    ui = rpl1163(ui,
+'''            youtubeActions.addView(searchVideo, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
+            youtubeActions.addView(editVideoLink, LinearLayout.LayoutParams(0, dp(44), 1f))
+            playerCard.addView(youtubeActions, LinearLayout.LayoutParams(-1, dp(36)))
+''',
+'''            youtubeActions.addView(searchVideo, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+            youtubeActions.addView(editVideoLink, LinearLayout.LayoutParams(0, dp(48), 1f))
+            playerCard.addView(youtubeActions, LinearLayout.LayoutParams(-1, dp(52)))
+''', "YouTube action row height")
+    ui = rpl1163(ui,
+'''            actions.addView(searchVideo, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(5) })
+            actions.addView(addLink, LinearLayout.LayoutParams(0, dp(44), 1f))
+''',
+'''            actions.addView(searchVideo, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+            actions.addView(addLink, LinearLayout.LayoutParams(0, dp(48), 1f))
+''', "unlinked YouTube action heights")
+    ui = rpl1163(ui,
+'''        footer.addView(currentChord, LinearLayout.LayoutParams(-1, dp(30).toInt()).apply { topMargin = dp(2); bottomMargin = dp(2) })
+''',
+'''        footer.addView(currentChord, LinearLayout.LayoutParams(-1, dp(48).toInt()).apply { topMargin = dp(3); bottomMargin = dp(3) })
+''', "current chord height")
+    ui = rpl1163(ui,
+'''        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(36).toInt(), 1f))
+        controls.addView(scrollToggle, LinearLayout.LayoutParams(0, dp(36).toInt(), 1f))
+''',
+'''        controls.addView(playPauseButton, LinearLayout.LayoutParams(0, dp(48).toInt(), 1f))
+        controls.addView(scrollToggle, LinearLayout.LayoutParams(0, dp(48).toInt(), 1f))
+''', "YouTube control heights")
+    ui = rpl1163(ui,
+'''        localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(36), 1f).apply { rightMargin = dp(5) })
+        localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(36), 1f))
+''',
+'''        localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+        localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+''', "offline player button heights")
+    ui = rpl1163(ui,
+'''        tempoRow.addView(tempo, LinearLayout.LayoutParams(0, dp(28), 1f))
+''',
+'''        tempoRow.addView(tempo, LinearLayout.LayoutParams(0, dp(48), 1f))
+''', "tempo slider touch height")
+    ui += "\n// SAITENWERK_SONGBOOK_LAYOUT_CONTROLS_1163\n"
+
+# Use the chord assigned to each lyric line, rather than rotating through a global chord list.
+if "SAITENWERK_MELODY_LINE_CHORDS_1163" not in melody:
+    melody = rpl1163(melody,
+'''            val chord=progression[lineIndex%progression.size]
+''',
+'''            val chord = chords.getOrNull(lineIndex)?.let { name ->
+                root(name)?.let { Triple(name, it, tones(name)) }
+            } ?: progression[lineIndex % progression.size]
+''', "line-specific melody harmony")
+    melody = rpl1163(melody,
+'''            if(fret in 0..15) {
+''',
+'''            if(fret in 0..12) {
+''', "guitar sample pitch range")
+    melody = rpl1163(melody,
+'''                val midi=(60+chord.second+interval+(if(beat==lineBeats-1 && lineIndex%2==1) 12 else 0)).coerceIn(55,79)
+''',
+'''                // SoundPool sample playback is reliable up to one octave above the open string.
+                val midi=(60+chord.second+interval+(if(beat==lineBeats-1 && lineIndex%2==1) 12 else 0)).coerceIn(55,76)
+''', "avoid out-of-range melody pitches")
+    melody += "\n// SAITENWERK_MELODY_LINE_CHORDS_1163\n"
+
+# Fade songbook notes and strummed chord samples naturally instead of abruptly cutting long samples.
+if "SAITENWERK_AUDIO_SONGBOOK_FADE_1163" not in main:
+    main = rpl1163(main,
+'''        volume: Float = 0.72f,
+        replace: Boolean = false
+    ) {
+''',
+'''        volume: Float = 0.72f,
+        replace: Boolean = false,
+        fadeMs: Long = 0L
+    ) {
+''', "chord fade parameter")
+    main = rpl1163(main,
+'''                        playStringNow(stringIndex, fret, volume * if (stringIndex == 0 || stringIndex == 5) 0.88f else 1f)
+''',
+'''                        playStringNow(stringIndex, fret, volume * if (stringIndex == 0 || stringIndex == 5) 0.88f else 1f, fadeMs)
+''', "apply chord fade")
+    main += "\n// SAITENWERK_AUDIO_SONGBOOK_FADE_1163\n"
+
+# Build a per-line timeline from saved YouTube/manual marks when available.
+# Without marks, use a clearly estimated beat timeline from the song tempo.
+if "SAITENWERK_SONGBOOK_AUDIO_SYNC_1163" not in ui:
+    old_block = '''        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)
+        var localBpm = rhythmPlan.bpm
+        var localStep = 0
+        var localPlaying = false
+        val localLineStartBeats = SongbookMelodyGenerator.lineStartBeats(lines)
+        val totalLocalBeats = SongbookMelodyGenerator.totalBeats(lines)
+        val totalLocalSteps = totalLocalBeats * 2
+        var localStartElapsedRealtime = 0L
+        // SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1
+        val generatedNotes = SongbookMelodyGenerator.generate(visibleSongChords, lines.joinToString("\n"), song.id)
+        val notesByBeat = generatedNotes.groupBy { it.startBeat.toInt() }
+        val localChordsByLine = lines.mapIndexed { lineIndex, line ->
+            val positioned = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)
+                ?.split(",")?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
+            val fallback = chordMap.optString(lineIndex.toString(), "").split("·")
+                .map { it.trim() }.filter { it.isNotBlank() }
+            when {
+                positioned.isNotEmpty() -> positioned
+                fallback.isNotEmpty() -> fallback
+                song.chords.isNotEmpty() -> listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)])
+                else -> listOf(listOf("C", "Am", "F", "G")[lineIndex % 4])
+            }
+        }
+'''
+    new_block = '''        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)
+        var localStep = 0
+        var localPlaying = false
+        val localLineStartBeats = SongbookMelodyGenerator.lineStartBeats(lines)
+        val totalLocalBeats = SongbookMelodyGenerator.totalBeats(lines)
+        val totalLocalSteps = totalLocalBeats * 2
+        val savedLineTimes = lines.indices.map { index ->
+            times.optDouble(index.toString(), Double.NaN).takeIf { it.isFinite() && it >= 0.0 }
+        }
+        val knownTimeIndices = savedLineTimes.indices.filter { savedLineTimes[it] != null }
+            .filter { index -> index == 0 || savedLineTimes[index]!! > (savedLineTimes.take(index).filterNotNull().lastOrNull() ?: -1.0) }
+        val fallbackLineSeconds = localLineStartBeats.map { it * 60.0 / rhythmPlan.bpm }
+        val localLineStartSeconds = fallbackLineSeconds.toMutableList()
+        if (knownTimeIndices.isNotEmpty()) {
+            knownTimeIndices.forEach { localLineStartSeconds[it] = savedLineTimes[it]!! }
+            val firstKnown = knownTimeIndices.first()
+            for (i in firstKnown - 1 downTo 0) {
+                val beats = localLineStartBeats[i + 1] - localLineStartBeats[i]
+                localLineStartSeconds[i] = localLineStartSeconds[i + 1] - beats * 60.0 / rhythmPlan.bpm
+            }
+            knownTimeIndices.zipWithNext().forEach { (left, right) ->
+                val beatSpan = (localLineStartBeats[right] - localLineStartBeats[left]).coerceAtLeast(1)
+                for (i in left + 1 until right) {
+                    val fraction = (localLineStartBeats[i] - localLineStartBeats[left]).toDouble() / beatSpan
+                    localLineStartSeconds[i] = localLineStartSeconds[left] +
+                        (localLineStartSeconds[right] - localLineStartSeconds[left]) * fraction
+                }
+            }
+            val lastKnown = knownTimeIndices.last()
+            for (i in lastKnown + 1 until lines.size) {
+                val beats = localLineStartBeats[i] - localLineStartBeats[i - 1]
+                localLineStartSeconds[i] = localLineStartSeconds[i - 1] + beats * 60.0 / rhythmPlan.bpm
+            }
+            val zero = localLineStartSeconds.firstOrNull() ?: 0.0
+            for (i in localLineStartSeconds.indices) localLineStartSeconds[i] -= zero
+        }
+        val measuredBpm = if (knownTimeIndices.size >= 2) {
+            val first = knownTimeIndices.first()
+            val last = knownTimeIndices.last()
+            val seconds = localLineStartSeconds[last] - localLineStartSeconds[first]
+            val beats = localLineStartBeats[last] - localLineStartBeats[first]
+            if (seconds > 0.5 && beats > 0) (beats * 60.0 / seconds).toInt().coerceIn(50, 180) else null
+        } else null
+        val referenceBpm = measuredBpm ?: rhythmPlan.bpm
+        var localBpm = referenceBpm
+        var localStartElapsedRealtime = 0L
+        // SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1
+        val localChordsByLine = lines.mapIndexed { lineIndex, line ->
+            val positioned = Regex("""^\[\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)
+                ?.split(",")?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
+            val fallback = chordMap.optString(lineIndex.toString(), "").split("·")
+                .map { it.trim() }.filter { it.isNotBlank() }
+            when {
+                positioned.isNotEmpty() -> positioned
+                fallback.isNotEmpty() -> fallback
+                song.chords.isNotEmpty() -> listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)])
+                else -> listOf(listOf("C", "Am", "F", "G")[lineIndex % 4])
+            }
+        }
+        val generatedNotes = SongbookMelodyGenerator.generate(
+            localChordsByLine.map { it.firstOrNull().orEmpty() }, lines.joinToString("\\n"), song.id
+        )
+        val notesByBeat = generatedNotes.groupBy { it.startBeat.toInt() }
+        fun localSongSecondsAtBeat(beatPosition: Double): Double {
+            val lineIndex = localLineStartBeats.indexOfLast { it <= beatPosition }
+                .coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+            val beatInLine = (beatPosition - localLineStartBeats[lineIndex]).coerceAtLeast(0.0)
+            val beatsInLine = SongbookMelodyGenerator.beatsForLine(lines[lineIndex]).coerceAtLeast(1)
+            val lineStart = localLineStartSeconds[lineIndex]
+            val lineEnd = if (lineIndex + 1 < lines.size) localLineStartSeconds[lineIndex + 1]
+                else lineStart + beatsInLine * 60.0 / referenceBpm
+            val fraction = (beatInLine / beatsInLine).coerceIn(0.0, 1.0)
+            return (lineStart + (lineEnd - lineStart) * fraction) * referenceBpm / localBpm.coerceIn(50, 180)
+        }
+        fun localSongSecondsAtStep(step: Int): Double =
+            localSongSecondsAtBeat((step / 2.0).coerceAtMost(totalLocalBeats.toDouble()))
+'''
+    ui = rpl1163(ui, old_block, new_block, "replace fixed BPM timeline with saved lyric timestamps")
+    ui = rpl1163(ui,
+'''            localLineStartBeats.forEachIndexed { index, beat -> playbackTimes.put(index.toString(), beat * secondsPerBeat) }
+            playbackTimes.put(lines.size.toString(), totalLocalBeats * secondsPerBeat)
+''',
+'''            localLineStartBeats.forEachIndexed { index, beat ->
+                playbackTimes.put(index.toString(), localSongSecondsAtBeat(beat.toDouble()))
+            }
+            playbackTimes.put(lines.size.toString(), localSongSecondsAtBeat(totalLocalBeats.toDouble()))
+''', "install timestamp-aware line timeline")
+    ui = rpl1163(ui,
+'''            val beatPosition = localStep / 2.0
+            val wholeBeat = beatPosition.toInt()
+''',
+'''            val beatPosition = localStep / 2.0
+            val wholeBeat = beatPosition.toInt()
+            val songPositionSeconds = localSongSecondsAtBeat(beatPosition)
+''', "timestamp-aware beat position")
+    ui = rpl1163(ui,
+'''                if (shape != null) GuitarAudioEngine.playChord(requireContext(), shape, downstroke = strum.downstroke, volume = if(strum.accent) 0.48f else 0.34f)
+''',
+'''                if (shape != null) GuitarAudioEngine.playChord(
+                    requireContext(), shape, downstroke = strum.downstroke,
+                    volume = if (strum.accent) 0.42f else 0.30f, fadeMs = 650L
+                )
+''', "fade strummed guitar chord samples")
+    ui = rpl1163(ui,
+'''                GuitarAudioEngine.playString(requireContext(), note.stringIndex, note.fret, 0.42f, 130L)
+''',
+'''                GuitarAudioEngine.playString(requireContext(), note.stringIndex, note.fret, 0.32f, 650L)
+''', "remove abrupt melody note cutoff")
+    ui = rpl1163(ui,
+'''            applyVideoTime(beatPosition * 60.0 / localBpm.coerceIn(50,180), localSource = true)
+''',
+'''            applyVideoTime(songPositionSeconds, localSource = true)
+''', "sync lyric scroll to saved line timing")
+    ui = rpl1163(ui,
+'''            val targetElapsed = localStartElapsedRealtime + (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+            localSongPlaybackHandler.postDelayed(next,(targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+''',
+'''            val targetElapsed = localStartElapsedRealtime + (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+            localSongPlaybackHandler.postDelayed(next, (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+''', "schedule using line timestamp clock")
+    ui = rpl1163(ui,
+'''                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+''',
+'''                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+''', "start playback at saved timeline position")
+    ui = rpl1163(ui,
+'''                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
+''',
+'''                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                            (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+''', "resume playback at saved timeline position")
+    ui = rpl1163(ui,
+'''                if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localStep * 30000.0 / localBpm).toLong()
+''',
+'''                if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+''', "tempo change keeps timeline aligned")
+    ui = rpl1163(ui,
+'''            status?.text = "Gitarren-Playback · Zeile " + (lineIndex+1) + "/" + lines.size + " · " + localBpm + " BPM · " + rhythmPlan.name
+''',
+'''            status?.text = "Gitarren-Playback · Zeile " + (lineIndex+1) + "/" + lines.size + " · " +
+                localBpm + " BPM · " + rhythmPlan.name +
+                if (knownTimeIndices.size >= 2) " · PDF/YouTube-Zeitmarken" else " · geschätzter Zeilenlauf"
+''', "show actual or estimated sync status")
+    ui += "\n// SAITENWERK_SONGBOOK_AUDIO_SYNC_1163\n"
+
+ui_path.write_text(ui, encoding="utf-8")
+main_path.write_text(main, encoding="utf-8")
+melody_path.write_text(melody, encoding="utf-8")
+print("SONGBOOK 1163: unclipped controls, line-specific harmony, gentle guitar envelopes and timestamp-aware playback applied.")
