@@ -1186,7 +1186,7 @@ if "SAITENWERK_SONGBOOK_AUDIO_SYNC_1163" not in ui:
             localSongPlaybackHandler.postDelayed(next, (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
 ''', "schedule using line timestamp clock")
     old_elapsed = "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()"
-    new_elapsed = "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -\\n                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()"
+    new_elapsed = "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -\n                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()"
     if ui.count(old_elapsed) != 2:
         raise SystemExit("Songbook 1163 start/resume timing anchors mismatch: " + str(ui.count(old_elapsed)))
     ui = ui.replace(old_elapsed, new_elapsed)
