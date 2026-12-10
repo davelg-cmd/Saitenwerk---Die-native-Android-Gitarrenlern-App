@@ -1185,18 +1185,11 @@ if "SAITENWERK_SONGBOOK_AUDIO_SYNC_1163" not in ui:
 '''            val targetElapsed = localStartElapsedRealtime + (localSongSecondsAtStep(localStep) * 1000.0).toLong()
             localSongPlaybackHandler.postDelayed(next, (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
 ''', "schedule using line timestamp clock")
-    ui = rpl1163(ui,
-'''                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
-''',
-'''                localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
-                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()
-''', "start playback at saved timeline position")
-    ui = rpl1163(ui,
-'''                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()
-''',
-'''                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
-                            (localSongSecondsAtStep(localStep) * 1000.0).toLong()
-''', "resume playback at saved timeline position")
+    old_elapsed = "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() - (localStep * 30000.0 / localBpm.coerceIn(50,180)).toLong()"
+    new_elapsed = "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -\\n                    (localSongSecondsAtStep(localStep) * 1000.0).toLong()"
+    if ui.count(old_elapsed) != 2:
+        raise SystemExit("Songbook 1163 start/resume timing anchors mismatch: " + str(ui.count(old_elapsed)))
+    ui = ui.replace(old_elapsed, new_elapsed)
     ui = rpl1163(ui,
 '''                if (localPlaying) localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
                     (localStep * 30000.0 / localBpm).toLong()
