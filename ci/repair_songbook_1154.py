@@ -1037,7 +1037,7 @@ if "SAITENWERK_AUDIO_SONGBOOK_FADE_1163" not in main:
 # Build a per-line timeline from saved YouTube/manual marks when available.
 # Without marks, use a clearly estimated beat timeline from the song tempo.
 if "SAITENWERK_SONGBOOK_AUDIO_SYNC_1163" not in ui:
-    old_block = '''        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)
+    old_block = r'''        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)
         var localBpm = rhythmPlan.bpm
         var localStep = 0
         var localPlaying = false
