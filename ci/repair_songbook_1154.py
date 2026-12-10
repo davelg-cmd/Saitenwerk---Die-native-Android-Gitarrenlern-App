@@ -1138,7 +1138,11 @@ if "SAITENWERK_SONGBOOK_AUDIO_SYNC_1163" not in ui:
         fun localSongSecondsAtStep(step: Int): Double =
             localSongSecondsAtBeat((step / 2.0).coerceAtMost(totalLocalBeats.toDouble()))
 '''
-    ui = rpl1163(ui, old_block, new_block, "replace fixed BPM timeline with saved lyric timestamps")
+    block_start = ui.find("        val rhythmPlan = SongbookRhythmAnalyzer.analyze(song)")
+    block_end = ui.find("        val localPlayerCard = card()", block_start)
+    if block_start < 0 or block_end < 0:
+        raise SystemExit("Songbook 1163 player block boundaries missing")
+    ui = ui[:block_start] + new_block + ui[block_end:]
     ui = rpl1163(ui,
 '''            localLineStartBeats.forEachIndexed { index, beat -> playbackTimes.put(index.toString(), beat * secondsPerBeat) }
             playbackTimes.put(lines.size.toString(), totalLocalBeats * secondsPerBeat)
