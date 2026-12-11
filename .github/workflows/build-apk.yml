@@ -1969,6 +1969,12 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_overlay_stop_control.py
           python3 ci/upgrade_songbook_overlay_stop_control.py
 
+      - name: Songbook – Video-Play und Akkordbegleitung eindeutig beschriften
+        env:
+          PROJECT_DIR: ${{ github.workspace }}/saitenwerk
+        run: |
+          python3 -m py_compile ci/fix_songbook_play_button_labels.py
+          python3 ci/fix_songbook_play_button_labels.py
       - name: Songbook – Stoppquadrat im Kupferton und BPM auf Originaltempo zurücksetzen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
