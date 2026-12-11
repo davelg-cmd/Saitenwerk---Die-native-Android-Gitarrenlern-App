@@ -1,0 +1,234 @@
+from pathlib import Path
+import os
+
+root = Path(os.environ["PROJECT_DIR"])
+app = root / "app/src/main/java/de/saitenwerk/app"
+rhythm_path = app / "SongbookRhythmAnalyzer.kt"
+ui_path = app / "IntelligentSongbook.kt"
+engine_path = app / "MainActivity.kt"
+for path in (rhythm_path, ui_path, engine_path):
+    if not path.is_file():
+        raise SystemExit(f"Missing required source file: {path}")
+
+rhythm = rhythm_path.read_text(encoding="utf-8")
+old_header = "data class SongbookStrumHit(val step: Int, val downstroke: Boolean, val accent: Boolean = false)"
+new_header = "data class SongbookStrumHit(val step: Int, val downstroke: Boolean, val accent: Boolean = false, val bassOnly: Boolean = false)"
+if old_header in rhythm:
+    rhythm = rhythm.replace(old_header, new_header, 1)
+elif new_header not in rhythm:
+    raise SystemExit("SongbookStrumHit anchor mismatch")
+
+start = rhythm.index("object SongbookRhythmAnalyzer {")
+replacement = r'''object SongbookRhythmAnalyzer {
+    private fun h(step: Int, down: Boolean, accent: Boolean = false, bassOnly: Boolean = false) =
+        SongbookStrumHit(step, down, accent, bassOnly)
+
+    /*
+     * Historical meter is taken from published score sources for these public-domain songs.
+     * The bass/chord pattern below is a Saitenwerk practice arrangement, NOT a claim that an
+     * original guitar strumming pattern survives in the historical source.
+     */
+    private data class FolkSource(val meter: String, val bpm: Int)
+    private val folkSources = mapOf(
+        "am brunnen vor dem tore" to FolkSource("3/4", 84),
+        "die gedanken sind frei" to FolkSource("3/4", 96),
+        "der mond ist aufgegangen" to FolkSource("4/4", 84),
+        "das wandern ist des mullers lust" to FolkSource("2/4", 104),
+        "muss i denn zum stadtele hinaus" to FolkSource("2/4", 104),
+        "der mai ist gekommen" to FolkSource("3/4", 100),
+        "ein jager aus kurpfalz" to FolkSource("2/4", 112)
+    )
+
+    private fun normalize(value: String): String = value.lowercase(java.util.Locale.ROOT)
+        .replace('ä', 'a').replace('ö', 'o').replace('ü', 'u').replace('ß', 's')
+        .replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+
+    private fun folkHits(meter: String): List<SongbookStrumHit> = when (meter) {
+        "3/4" -> listOf(
+            h(0, true, true, true), // bass on beat 1
+            h(2, true),             // chord on beat 2
+            h(4, false)             // light upstroke on beat 3
+        )
+        "2/4" -> listOf(
+            h(0, true, true, true),
+            h(2, true)
+        )
+        "6/8" -> listOf(
+            h(0, true, true, true),
+            h(2, false),
+            h(3, true, true, true),
+            h(5, false)
+        )
+        else -> listOf(
+            h(0, true, true, true),
+            h(2, false),
+            h(4, true, true, true),
+            h(6, false)
+        )
+    }
+
+    fun analyze(song: SongbookSong): SongbookRhythmPlan {
+        val explicitMeter = Regex("(?<!\\d)(2/4|3/4|4/4|6/8)(?!\\d)")
+            .find(song.lyrics)?.groupValues?.get(1)
+        val source = folkSources[normalize(song.title)]
+        val meter = source?.meter ?: explicitMeter ?: "4/4"
+        val steps = when (meter) { "3/4", "6/8" -> 6; "2/4" -> 4; else -> 8 }
+        val bpmHit = Regex("(?i)(?:tempo|bpm)\\s*[:=]?\\s*(\\d{2,3})|\\b(\\d{2,3})\\s*bpm\\b")
+            .find(song.lyrics)
+        val bpm = (bpmHit?.groupValues?.get(1)?.toIntOrNull()
+            ?: bpmHit?.groupValues?.get(2)?.toIntOrNull()
+            ?: source?.bpm ?: 88).coerceIn(50, 180)
+
+        val explicit = Regex("(?i)(?:schlagmuster|strumming|strum pattern|rhythmus)\\s*[:=–-]\\s*([dduxX\\- /|]{4,32})")
+            .find(song.lyrics)
+        if (explicit != null) {
+            val chars = explicit.groupValues[1].filter {
+                it.uppercaseChar() in setOf('D', 'U', 'X') || it == '-'
+            }.take(steps)
+            val hits = chars.mapIndexedNotNull { i, c ->
+                when (c.uppercaseChar()) {
+                    'D' -> h(i, true, i == 0)
+                    'U' -> h(i, false)
+                    else -> null
+                }
+            }
+            if (hits.isNotEmpty()) return SongbookRhythmPlan(
+                "PDF-Schlagmuster", meter, bpm, steps, hits, "Im PDF angegeben"
+            )
+        }
+
+        return SongbookRhythmPlan(
+            if (source != null) "Volkslied · Bass/Akkord" else "Einfaches Übungsmuster · Bass/Akkord",
+            meter,
+            bpm,
+            steps,
+            folkHits(meter),
+            when {
+                source != null -> "Takt aus Notenquelle · Tempo als Übungswert"
+                explicitMeter != null -> "Takt aus PDF · Begleitung geschätzt"
+                else -> "Geschätzt · keine Originalbegleitung belegt"
+            }
+        )
+    }
+}
+'''
+rhythm = rhythm[:start] + replacement
+rhythm_path.write_text(rhythm, encoding="utf-8")
+
+ui = ui_path.read_text(encoding="utf-8")
+old_call = '''if (shape != null) GuitarAudioEngine.playChord(
+                    requireContext(), shape, downstroke = strum.downstroke,
+                    volume = if (strum.accent) 0.42f else 0.30f, fadeMs = 650L
+                )'''
+new_call = '''if (shape != null) GuitarAudioEngine.playBassOrChord(
+                    requireContext(), shape, bassOnly = strum.bassOnly,
+                    downstroke = strum.downstroke,
+                    volume = if (strum.accent) 0.42f else 0.30f, fadeMs = 650L
+                )'''
+if old_call in ui:
+    ui = ui.replace(old_call, new_call, 1)
+elif new_call not in ui:
+    raise SystemExit("Local player strum call anchor mismatch")
+
+marker = "        footer.addView(localPlayerCard)"
+melody_hook = "        // Keep the score-backed melody panel visible; it must not remain an unused helper.\n        showGeneratedMelody(song, footer, visibleSongChords)"
+if melody_hook not in ui:
+    if ui.count(marker) != 1:
+        raise SystemExit("Songbook footer insertion anchor mismatch")
+    ui = ui.replace(marker, marker + "\n" + melody_hook, 1)
+
+old_accomp = "GuitarAudioEngine.playProgression(requireContext(), chordNames, score.tempoBpm)"
+new_accomp = "GuitarAudioEngine.playSongArrangement(requireContext(), chordNames, score.tempoBpm, score.timeSignature)"
+if old_accomp in ui:
+    ui = ui.replace(old_accomp, new_accomp, 1)
+elif new_accomp not in ui:
+    raise SystemExit("Melody accompaniment call anchor mismatch")
+ui_path.write_text(ui, encoding="utf-8")
+
+engine = engine_path.read_text(encoding="utf-8")
+engine_anchor = '''    /** Spielt eine Song-Akkordfolge mit vier gleichmäßigen Schlägen pro Akkord. */
+    fun playProgression(context: android.content.Context, chordNames: List<String>, bpm: Int = 80, onFinished: (() -> Unit)? = null) {'''
+engine_insert = '''    /** Plays a low bass note on strong beats and a lighter chord on the remaining beats. */
+    fun playBassOrChord(
+        context: android.content.Context,
+        shape: ChordShape,
+        bassOnly: Boolean,
+        downstroke: Boolean = true,
+        volume: Float = 0.62f,
+        fadeMs: Long = 0L
+    ) {
+        if (!bassOnly) {
+            playChord(context, shape, downstroke, volume, replace = false, fadeMs = fadeMs)
+            return
+        }
+        whenReady(context) {
+            val bassIndex = shape.frets.indexOfFirst { it >= 0 }
+            if (bassIndex >= 0) {
+                playStringNow(bassIndex, shape.frets[bassIndex], volume, fadeMs)
+            }
+        }
+    }
+
+    /** Song practice arrangement: bass on strong beats, chord strokes between them. */
+    fun playSongArrangement(
+        context: android.content.Context,
+        chordNames: List<String>,
+        bpm: Int = 80,
+        meter: String = "4/4",
+        onFinished: (() -> Unit)? = null
+    ) {
+        val shapes = chordNames.mapNotNull { name -> ChordLibrary.all.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } }
+        if (shapes.isEmpty()) return
+        stopAll()
+        whenReady(context) {
+            val beatsPerBar = meter.substringBefore('/').toIntOrNull()?.coerceIn(2, 6) ?: 4
+            val interval = (60000L / bpm.coerceIn(40, 180)).coerceAtLeast(250L)
+            val pattern = when (beatsPerBar) {
+                2 -> listOf(true, false)
+                3 -> listOf(true, false, false)
+                6 -> listOf(true, false, true, false, false, false)
+                else -> listOf(true, false, true, false)
+            }
+            var chordIndex = 0
+            var beatIndex = 0
+            val task = object : Runnable {
+                override fun run() {
+                    if (chordIndex >= shapes.size) {
+                        progressionTask = null
+                        onFinished?.invoke()
+                        return
+                    }
+                    val bass = pattern[beatIndex % pattern.size]
+                    playBassOrChord(
+                        context, shapes[chordIndex], bassOnly = bass,
+                        downstroke = beatIndex % 2 == 1,
+                        volume = if (bass) 0.72f else 0.48f,
+                        fadeMs = 560L
+                    )
+                    beatIndex++
+                    if (beatIndex % pattern.size == 0) chordIndex++
+                    handler.postDelayed(this, interval)
+                }
+            }
+            progressionTask = task
+            handler.post(task)
+        }
+    }
+
+    /** Spielt eine Song-Akkordfolge mit vier gleichmäßigen Schlägen pro Akkord. */
+    fun playProgression(context: android.content.Context, chordNames: List<String>, bpm: Int = 80, onFinished: (() -> Unit)? = null) {'''
+if engine_anchor in engine:
+    engine = engine.replace(engine_anchor, engine_insert, 1)
+elif "fun playSongArrangement(" not in engine or "fun playBassOrChord(" not in engine:
+    raise SystemExit("Audio engine insertion anchor mismatch")
+engine_path.write_text(engine, encoding="utf-8")
+
+check = rhythm_path.read_text(encoding="utf-8")
+if "rock|punk|hardrock" in check or "shuffle|shuffel|boogie" in check:
+    raise SystemExit("Legacy lyric-keyword style guessing remains")
+if "Takt aus Notenquelle" not in check or "bassOnly" not in check:
+    raise SystemExit("Source-backed rhythm or bass/chord arrangement missing")
+ui = ui_path.read_text(encoding="utf-8")
+if melody_hook not in ui or new_accomp not in ui:
+    raise SystemExit("Score-backed melody UI or accompaniment is not wired")
+print("SONGBOOK FOLK ARRANGEMENT: PASS")
