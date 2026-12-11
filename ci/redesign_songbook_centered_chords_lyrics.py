@@ -626,7 +626,7 @@ replace_regex_once(
 )
 
 replace_regex_once(
-    r"        fun scheduleSingAlongStep\(token: Int\) \{.*?(?=        localSingAlongButton\?\.setOnClickListener singAlongClick@\\{)",
+    r"        fun scheduleSingAlongStep\(token: Int\) \{.*?(?=        localSingAlongButton\?\.setOnClickListener singAlongClick@\{)",
     "        fun scheduleSingAlongStep(token: Int) = scheduleLocalBeat(token)\n",
     "route sing-along through shared scheduler"
 )
