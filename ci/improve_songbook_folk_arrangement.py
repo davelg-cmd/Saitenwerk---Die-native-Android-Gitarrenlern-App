@@ -374,20 +374,21 @@ stop_replacement = '''        localStopButton.setOnClickListener {
             GuitarAudioEngine.stopAll()
             localMelodyButton?.text = "♪  Melodie"
         }
-        localMelodyButton?.setOnClickListener {
-            val score = localMelodyScore ?: return@setOnClickListener
+        localMelodyButton?.setOnClickListener melodyClick@{
+            val melodyButton = localMelodyButton ?: return@melodyClick
+            val score = localMelodyScore ?: return@melodyClick
             pauseLocalPlayback(reset = false)
             melodyToken++
             melodyHandler.removeCallbacksAndMessages(null)
             GuitarAudioEngine.stopAll()
             val token = melodyToken
             val melodyBpm = if (localTempoWasAdjusted) localBpm.coerceIn(50, 180) else score.tempoBpm
-            localMelodyButton.isEnabled = false
+            melodyButton.isEnabled = false
             status?.text = "Gitarrenmelodie wird vorbereitet…"
             GuitarAudioEngine.prepare(requireContext()) {
                 if (isAdded && token == melodyToken) {
-                    localMelodyButton.isEnabled = true
-                    localMelodyButton.text = "Ⅱ  Melodie"
+                    melodyButton.isEnabled = true
+                    melodyButton.text = "Ⅱ  Melodie"
                     status?.text = "Melodie läuft · $melodyBpm BPM"
                     score.notes.forEach { note ->
                         val startMs = (note.startBeat * 60000.0 / melodyBpm).toLong()
@@ -405,7 +406,7 @@ stop_replacement = '''        localStopButton.setOnClickListener {
                     } ?: 0L
                     melodyHandler.postDelayed({
                         if (token == melodyToken) {
-                            localMelodyButton.text = "♪  Melodie"
+                            melodyButton.text = "♪  Melodie"
                             status?.text = "Gitarrenmelodie abgeschlossen."
                         }
                     }, totalMs + 250L)
