@@ -97,7 +97,7 @@ old_controls = '''        val localControls = LinearLayout(requireContext()).app
         addSongControl(localStopButton, false)'''
 new_controls = '''        // SAITENWERK_SONGBOOK_CLEAR_CONTROL_LABELS_V1
         val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        val localPlayButton = button("▶  Akkord-Rhythmus")
+        val localPlayButton = button("▶  Akkordbegleitung")
         val localStopButton = button("■  Stopp")
         val hasSingAlongChords = song.chords.isNotEmpty() || visibleSongChords.isNotEmpty()
         val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
@@ -144,7 +144,7 @@ checks = {
     "E7 and Am transitions": 'listOf("E7", "Am")' in s,
     "final C cadence": 'listOf("C", "G7", "C")' in s,
     "correct chord set, no F7": 'listOf("C", "G7", "E7", "Am", "F")' in s,
-    "clear rhythm label": 'button("▶  Akkord-Rhythmus")' in s,
+    "clear rhythm label": 'button("▶  Akkordbegleitung")' in s,
     "clear original melody label": 'button("♪  Originalmelodie zupfen")' in s,
     "clear sing-along label": 'button("♪  Gesang mit Akkorden")' in s,
     "two-row phone layout": "songControlButtons.chunked(2)" in s,
