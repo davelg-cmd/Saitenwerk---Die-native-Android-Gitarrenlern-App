@@ -213,6 +213,150 @@ replace_once(
             } else if (playbackOverlay.isShowing) {''',
 "request safe-area insets after popup display")
 
+
+replace_once(
+'''        val overlayLyricViews = mutableListOf<TextView>()
+        var lastOverlayLyricIndex = -1 // SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1''',
+'''        val overlayLyricViews = mutableListOf<TextView>()
+        var lastOverlayLyricIndex = -1 // SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1
+        var overlayLyricScrollAnimator: android.animation.ValueAnimator? = null''',
+"prepare interruptible smooth lyric scrolling")
+
+replace_once(
+'''                chordView.setPadding(dp(4), dp(4), dp(4), dp(4))
+                overlayChordCarousel.addView(this, FrameLayout.LayoutParams(if (slot == 2) dp(164) else dp(126), dp(72), android.view.Gravity.CENTER))''',
+'''                setPadding(dp(7), dp(5), dp(7), dp(5))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.argb(10, 255, 145, 55))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.argb(75, 255, 145, 55))
+                }
+                overlayChordCarousel.addView(this, FrameLayout.LayoutParams(if (slot == 2) dp(164) else dp(126), dp(72), android.view.Gravity.CENTER))''',
+"add soft copper outline to chord cards")
+
+replace_once(
+'''                    chordView.setTextColor(if (offset == 0) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
+                    chordView.textSize = when (distance) { 0 -> 30f; 1 -> 22f; else -> 17f }''',
+'''                    chordView.setTextColor(if (offset == 0) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
+                    chordView.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.argb(if (offset == 0) 24 else 9, 255, 145, 55))
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(if (offset == 0) 2 else 1), Color.argb(if (offset == 0) 145 else 58, 255, 145, 55))
+                    }
+                    chordView.textSize = when (distance) { 0 -> 30f; 1 -> 22f; else -> 17f }''',
+"highlight current chord with a soft glowing border")
+
+replace_once(
+'''                        chordView.animate().translationX(targetX).alpha(targetAlpha).setDuration(320L).start()''',
+'''                        chordView.animate().translationX(targetX).alpha(targetAlpha)
+                            .setDuration(560L)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                            .start()''',
+"soften chord carousel motion")
+
+replace_once(
+'''            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
+                val distance = kotlin.math.abs(lineIndex - index)
+                if (lineIndex == index) {
+                    lineView.setTextColor(Color.rgb(255, 151, 65))
+                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.BOLD)
+                    lineView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))
+                    lineView.alpha = 1f
+                } else {
+                    lineView.setTextColor(Color.rgb(255, 190, 130))
+                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.NORMAL)
+                    lineView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+                    lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
+                        else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
+                }
+                if (lineIndex == index && lastOverlayLyricIndex != index) {
+                    lineView.translationY = dp(24).toFloat()
+                    lineView.animate().alpha(1f).translationY(0f).setDuration(420L).start()
+                }
+            }
+            if (lastOverlayLyricIndex != index) {
+                lastOverlayLyricIndex = index
+                overlayLyricScroller.post {
+                    val current = overlayLyricViews.getOrNull(index)
+                    if (current != null) {
+                        val targetY = (current.top - (overlayLyricScroller.height - current.height) / 2)
+                            .coerceAtLeast(0)
+                        overlayLyricScroller.smoothScrollTo(0, targetY)
+                    }
+                }
+            }''',
+'''            val lyricLineChanged = lastOverlayLyricIndex != index
+            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
+                val distance = kotlin.math.abs(lineIndex - index)
+                val isCurrent = lineIndex == index
+                val targetAlpha = if (isCurrent) 1f else if (lineIndex < index)
+                    (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
+                else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
+                lineView.setTextColor(if (isCurrent) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
+                lineView.setTypeface(lineView.typeface, if (isCurrent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                lineView.setShadowLayer(if (isCurrent) dp(13).toFloat() else 0f, 0f, 0f,
+                    if (isCurrent) Color.rgb(255, 105, 24) else Color.TRANSPARENT)
+                lineView.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.argb(if (isCurrent) 20 else 5, 255, 145, 55))
+                    cornerRadius = dp(11).toFloat()
+                    setStroke(dp(if (isCurrent) 2 else 1),
+                        Color.argb(if (isCurrent) 135 else 34, 255, 145, 55))
+                }
+                if (lyricLineChanged) {
+                    lineView.animate().cancel()
+                    if (isCurrent) lineView.translationY = dp(18).toFloat()
+                    lineView.animate().alpha(targetAlpha)
+                        .translationY(if (isCurrent) 0f else lineView.translationY)
+                        .setDuration(560L)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.4f))
+                        .start()
+                } else {
+                    lineView.alpha = targetAlpha
+                }
+            }
+            if (lyricLineChanged) {
+                lastOverlayLyricIndex = index
+                overlayLyricScroller.post {
+                    val current = overlayLyricViews.getOrNull(index)
+                    if (current != null) {
+                        val targetY = (current.top - (overlayLyricScroller.height - current.height) / 2)
+                            .coerceAtLeast(0)
+                        overlayLyricScrollAnimator?.cancel()
+                        val startY = overlayLyricScroller.scrollY
+                        overlayLyricScrollAnimator = android.animation.ValueAnimator.ofInt(startY, targetY).apply {
+                            duration = 620L
+                            interpolator = android.view.animation.DecelerateInterpolator(1.5f)
+                            addUpdateListener { animation ->
+                                overlayLyricScroller.scrollTo(0, animation.animatedValue as Int)
+                            }
+                            start()
+                        }
+                    }
+                }
+            }''',
+"animate lyric fades and smoothly scroll the active line")
+
+replace_once(
+'''        val overlayStopButton = label("■", 24f, Color.rgb(255, 145, 55)).apply {''',
+'''        val overlayStopButton = label("■", 30f, Color.rgb(255, 145, 55)).apply {''',
+"enlarge stop symbol")
+replace_once(
+'''            minWidth = dp(48)
+            minHeight = dp(48)''',
+'''            minWidth = dp(64)
+            minHeight = dp(64)''',
+"enlarge stop touch target")
+replace_once(
+'''        overlayCard.addView(overlayStopButton, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(4)
+        })''',
+'''        overlayCard.addView(overlayStopButton, LinearLayout.LayoutParams(dp(70), dp(70)).apply {
+            topMargin = dp(5)
+            bottomMargin = dp(22)
+        })''',
+"make stop button larger and lift it above navigation area")
+
 checks = {
     "no chord diagram": "val overlayChordDiagram = SongbookChordDiagram(requireContext())" not in src and "overlayChordDiagram.setChord" not in src and "val overlayChordText = label" not in src,
     "five-slot chord timeline": "val overlayChordTimeline = buildList<KaraokeChord>" in src and "overlayChordViews = (0 until 5)" in src and "val activeChordIndex = playerMatchedChord" in src,
