@@ -1945,6 +1945,14 @@ jobs:
           python3 -m py_compile ci/fix_songbook_labels_and_thoughts_chords.py
           python3 ci/fix_songbook_labels_and_thoughts_chords.py
 
+      - name: Songbook – Fingerpicking für alle Lieder und synchrones Akkord-/Liedtext-Overlay
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_global_fingerpicking_overlay.py
+          python3 ci/upgrade_songbook_global_fingerpicking_overlay.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -1962,7 +1970,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'Mitsingen') && 'Songbook: Mitsingen-Modus spielt volle Song-Akkorde mit natürlichem Down-/Up-Strumming, zeilenweisen Akkordwechseln und gemeinsamer Text-/Video-Zeitachse statt einer einstimmigen Solo-Notenfolge.' || contains(github.event.head_commit.message, 'fingerpicking') && 'Songbook: natürliche 4/4-Fingerpicking-Begleitung für Der Mond ist aufgegangen mit 96 BPM und natürlich ausklingenden Gitarrensaiten.' || contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Songbook') && 'Songbook: großes Liedtextfenster direkt unter dem Videoplayer; PDF-Import mit begrenzter letzter Songseite, klaren Abschluss-/Datenbankphasen und Melodiegenerierung bei Bedarf; Offline-Player mit gemeinsamer zeilenabhängiger Beat-Zeitachse und ohne YouTube-Zeitmarken-Konflikt.' || (contains(github.event.head_commit.message, 'Originalmelodie') || contains(github.event.head_commit.message, 'original melody')) && 'Originalmelodien: zufallsbasierte Akkord-/Textgenerierung entfernt; belegte gemeinfreie Noten werden über die gemeinsame Gitarren-SoundEngine wiedergegeben; nicht geprüfte Titel bleiben ausdrücklich nicht verfügbar.' || 'Stabilitätskorrektur: YouTube-Suche und Untertitelabruf erhalten begrenzte Wiederholungen bei vorübergehenden Netzwerkfehlern; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'global fingerpicking') && 'Songbook: natürliche, taktangepasste Fingerpicking-Begleitung für alle Lieder; beim Abspielen blendet ein nicht blockierendes Overlay den aktuellen Akkord und die synchronisierte Liedtextzeile direkt in der Songbook-Ansicht ein.' || contains(github.event.head_commit.message, 'Mitsingen') && 'Songbook: Mitsingen-Modus spielt volle Song-Akkorde mit natürlichem Down-/Up-Strumming, zeilenweisen Akkordwechseln und gemeinsamer Text-/Video-Zeitachse statt einer einstimmigen Solo-Notenfolge.' || contains(github.event.head_commit.message, 'fingerpicking') && 'Songbook: natürliche 4/4-Fingerpicking-Begleitung für Der Mond ist aufgegangen mit 96 BPM und natürlich ausklingenden Gitarrensaiten.' || contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Songbook') && 'Songbook: großes Liedtextfenster direkt unter dem Videoplayer; PDF-Import mit begrenzter letzter Songseite, klaren Abschluss-/Datenbankphasen und Melodiegenerierung bei Bedarf; Offline-Player mit gemeinsamer zeilenabhängiger Beat-Zeitachse und ohne YouTube-Zeitmarken-Konflikt.' || (contains(github.event.head_commit.message, 'Originalmelodie') || contains(github.event.head_commit.message, 'original melody')) && 'Originalmelodien: zufallsbasierte Akkord-/Textgenerierung entfernt; belegte gemeinfreie Noten werden über die gemeinsame Gitarren-SoundEngine wiedergegeben; nicht geprüfte Titel bleiben ausdrücklich nicht verfügbar.' || 'Stabilitätskorrektur: YouTube-Suche und Untertitelabruf erhalten begrenzte Wiederholungen bei vorübergehenden Netzwerkfehlern; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
