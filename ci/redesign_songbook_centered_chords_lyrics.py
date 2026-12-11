@@ -388,7 +388,8 @@ checks = {
     "first and last lyric centering": "overlayLyricScroller.height / 2 - overlayLyricViews.first().height / 2" in src and "overlayLyricViews.last().height / 2" in src and "SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1" in src,
     "lyric refresh on song change": "val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size" in src,
     "system bar insets": "WindowInsets.Type.systemBars()" in src and "safeTopBottom.first, 0, safeTopBottom.second" in src,
-    "full activity navigation blur": "val activityDecor = requireActivity().window.decorView" in src and "activityDecor.setRenderEffect" in src,\n    "original melody mode separate": "overlayFretboard.setNote" in src and "overlayChordCarousel.visibility = View.GONE" in src,
+    "full activity navigation blur": "val activityDecor = requireActivity().window.decorView" in src and "activityDecor.setRenderEffect" in src,
+    "original melody mode separate": "overlayFretboard.setNote" in src and "overlayChordCarousel.visibility = View.GONE" in src,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed: raise SystemExit("CENTERED SONGBOOK OVERLAY VALIDATION FAILED: " + ", ".join(failed))
