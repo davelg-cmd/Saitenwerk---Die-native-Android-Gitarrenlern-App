@@ -217,10 +217,16 @@ engine_insert = '''    /** Plays a low bass note on strong beats and a lighter c
 
     /** Spielt eine Song-Akkordfolge mit vier gleichmäßigen Schlägen pro Akkord. */
     fun playProgression(context: android.content.Context, chordNames: List<String>, bpm: Int = 80, onFinished: (() -> Unit)? = null) {'''
-if engine_anchor in engine:
+has_bass_method = "fun playBassOrChord(" in engine
+has_song_method = "fun playSongArrangement(" in engine
+if has_bass_method != has_song_method:
+    raise SystemExit("Audio engine patch is only partially present")
+if not has_bass_method:
+    if engine_anchor not in engine:
+        raise SystemExit("Audio engine insertion anchor mismatch")
     engine = engine.replace(engine_anchor, engine_insert, 1)
-elif "fun playSongArrangement(" not in engine or "fun playBassOrChord(" not in engine:
-    raise SystemExit("Audio engine insertion anchor mismatch")
+if engine.count("fun playBassOrChord(") != 1 or engine.count("fun playSongArrangement(") != 1:
+    raise SystemExit("Duplicate audio engine methods detected")
 engine_path.write_text(engine, encoding="utf-8")
 
 check = rhythm_path.read_text(encoding="utf-8")
