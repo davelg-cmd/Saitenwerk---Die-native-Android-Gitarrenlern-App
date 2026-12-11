@@ -238,3 +238,195 @@ ui = ui_path.read_text(encoding="utf-8")
 if melody_hook not in ui or new_accomp not in ui:
     raise SystemExit("Score-backed melody UI or accompaniment is not wired")
 print("SONGBOOK FOLK ARRANGEMENT: PASS")
+
+
+# ---------------------------------------------------------------------------
+# Verified Schulz melody correction + compact playback control.
+# This runs after the original-melody engine patch and is intentionally
+# idempotent so rebuilding the same source cannot duplicate controls.
+# ---------------------------------------------------------------------------
+score_path = app / "SongbookMelodyGenerator.kt"
+if not score_path.is_file():
+    raise SystemExit(f"Missing melody score source: {score_path}")
+score = score_path.read_text(encoding="utf-8")
+
+old_moon = '''    private val moonAbc = """
+        X:1
+        T:Der Mond ist aufgegangen
+        M:4/4
+        L:1/4
+        K:G
+        G | AGcB | A2GB | BBed | c2BB |
+        BBcB | A2zG | AGcB | A2GB |
+        BBed | c2BB | BBcB | AAG |]
+    """.trimIndent()'''
+new_moon = '''    private val moonAbc = """
+        X:1
+        T:Der Mond ist aufgegangen
+        M:4/4
+        L:1/4
+        Q:1/4=100
+        K:F
+        F | G F B A | G2 F A | A A D C | B2 A A | A A B A | G3 |
+        G F B A | G2 F A | A A D C | B2 A A | A A B A | G G F |]
+    """.trimIndent()'''
+if old_moon in score:
+    score = score.replace(old_moon, new_moon, 1)
+elif new_moon not in score:
+    raise SystemExit("Schulz-ABC anchor mismatch: neither old nor corrected score found")
+
+score_replacements = [
+    (
+        'source = "Historische ABC-Transkription der überlieferten Schulz-Melodie; Schulz, Lieder im Volkston III (1790), S. 52",',
+        'source = "Schulz, Lieder im Volkston III (1790), S. 52; Notenabgleich mit frei lizenziertem CC0-Notensatz in F-Dur",'
+    ),
+    (
+        'rights = "Gemeinfreie Melodie (Schulz †1800); CC0-Notensatz der Zieltonart F-Dur als Abgleichquelle",',
+        'rights = "Melodie gemeinfrei (Schulz †1800); CC0-Notensatz als Abgleichquelle",'
+    ),
+    (
+        '            transposeSemitones = -2',
+        '            transposeSemitones = 0'
+    )
+]
+for old, new in score_replacements:
+    if old in score:
+        score = score.replace(old, new, 1)
+    elif new not in score:
+        raise SystemExit("Schulz score metadata/transpose anchor mismatch")
+if 'Q:1/4=100' not in score or 'K:F' not in score:
+    raise SystemExit("Corrected Schulz key or practice tempo missing")
+score_path.write_text(score, encoding="utf-8")
+
+ui = ui_path.read_text(encoding="utf-8")
+
+def replace_once(source, old, new, label):
+    count = source.count(old)
+    if count == 1:
+        return source.replace(old, new, 1)
+    if count == 0 and new in source:
+        return source
+    raise SystemExit(f"{label} anchor mismatch or duplicate: {count}")
+
+# Remove the full visible source/tab card, not the score-backed playback.
+visible_call = '''        // Keep the score-backed melody panel visible; it must not remain an unused helper.
+        showGeneratedMelody(song, footer, visibleSongChords)'''
+if visible_call in ui:
+    ui = ui.replace(visible_call, "", 1)
+elif "showGeneratedMelody(song, footer, visibleSongChords)" in ui:
+    raise SystemExit("Unexpected visible melody panel call")
+start_panel = ui.find("    // SAITENWERK_ORIGINAL_MELODY_SCORE_UI_V1")
+if start_panel >= 0:
+    end_panel = ui.find("\n    private fun openYoutube(song: SongbookSong)", start_panel)
+    if end_panel < 0:
+        raise SystemExit("Could not locate end of visible melody panel function")
+    ui = ui[:start_panel] + ui[end_panel:]
+elif "private fun showGeneratedMelody(" in ui:
+    raise SystemExit("Unexpected unmarked melody panel function")
+
+old_controls = '''        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        val localPlayButton = button("▶  Start")
+        val localStopButton = button("■  Stopp")
+        localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+        localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f))'''
+new_controls = '''        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        val localPlayButton = button("▶  Begleitung")
+        val localStopButton = button("■  Stopp")
+        val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
+        val localMelodyButton = localMelodyScore?.let { button("♪  Melodie") }
+        if (localMelodyButton == null) {
+            localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+            localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        } else {
+            localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(4) })
+            localControls.addView(localMelodyButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                leftMargin = dp(4); rightMargin = dp(4)
+            })
+            localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4) })
+        }'''
+ui = replace_once(ui, old_controls, new_controls, "compact melody controls")
+
+ui = replace_once(
+    ui,
+    "        var localBpm = referenceBpm\n",
+    "        var localBpm = referenceBpm\n        var localTempoWasAdjusted = false\n",
+    "manual melody tempo state"
+)
+
+# When accompaniment is started after a melody, cancel queued melody notes first.
+accomp_anchor = '''            } else {
+                if (localStep >= totalLocalSteps) localStep = 0
+                installLocalTimeline()'''
+accomp_replacement = '''            } else {
+                melodyToken++
+                melodyHandler.removeCallbacksAndMessages(null)
+                localMelodyButton?.text = "♪  Melodie"
+                if (localStep >= totalLocalSteps) localStep = 0
+                installLocalTimeline()'''
+ui = replace_once(ui, accomp_anchor, accomp_replacement, "accompaniment/melody handoff")
+
+stop_anchor = '''        localStopButton.setOnClickListener { pauseLocalPlayback(reset = true) }
+        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {'''
+stop_replacement = '''        localStopButton.setOnClickListener {
+            pauseLocalPlayback(reset = true)
+            melodyToken++
+            melodyHandler.removeCallbacksAndMessages(null)
+            GuitarAudioEngine.stopAll()
+            localMelodyButton?.text = "♪  Melodie"
+        }
+        localMelodyButton?.setOnClickListener {
+            val score = localMelodyScore ?: return@setOnClickListener
+            pauseLocalPlayback(reset = false)
+            melodyToken++
+            melodyHandler.removeCallbacksAndMessages(null)
+            GuitarAudioEngine.stopAll()
+            val token = melodyToken
+            val melodyBpm = if (localTempoWasAdjusted) localBpm.coerceIn(50, 180) else score.tempoBpm
+            localMelodyButton.isEnabled = false
+            status?.text = "Gitarrenmelodie wird vorbereitet…"
+            GuitarAudioEngine.prepare(requireContext()) {
+                if (isAdded && token == melodyToken) {
+                    localMelodyButton.isEnabled = true
+                    localMelodyButton.text = "Ⅱ  Melodie"
+                    status?.text = "Melodie läuft · $melodyBpm BPM"
+                    score.notes.forEach { note ->
+                        val startMs = (note.startBeat * 60000.0 / melodyBpm).toLong()
+                        val durationMs = (note.durationBeats * 60000.0 / melodyBpm).toLong().coerceAtLeast(70L)
+                        melodyHandler.postDelayed({
+                            if (token == melodyToken && isAdded) {
+                                GuitarAudioEngine.playStringForDuration(
+                                    requireContext(), note.stringIndex, note.fret, 0.66f, durationMs
+                                )
+                            }
+                        }, startMs)
+                    }
+                    val totalMs = score.notes.maxOfOrNull {
+                        ((it.startBeat + it.durationBeats) * 60000.0 / melodyBpm).toLong()
+                    } ?: 0L
+                    melodyHandler.postDelayed({
+                        if (token == melodyToken) {
+                            localMelodyButton.text = "♪  Melodie"
+                            status?.text = "Gitarrenmelodie abgeschlossen."
+                        }
+                    }, totalMs + 250L)
+                }
+            }
+        }
+        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {'''
+ui = replace_once(ui, stop_anchor, stop_replacement, "melody playback control")
+
+tempo_anchor = '''            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                localBpm = (progress + 50).coerceIn(50, 180)'''
+tempo_replacement = '''            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) localTempoWasAdjusted = true
+                localBpm = (progress + 50).coerceIn(50, 180)'''
+ui = replace_once(ui, tempo_anchor, tempo_replacement, "melody tempo slider")
+if "showGeneratedMelody(song, footer, visibleSongChords)" in ui or "ORIGINAL-GITARRENMELODIE" in ui:
+    raise SystemExit("Visible original melody source/tab panel was not fully removed")
+if 'button("♪  Melodie")' not in ui or "localMelodyScore.notes.forEach" in ui:
+    # The score is accessed through the local score variable inside the click callback.
+    if 'score.notes.forEach { note ->' not in ui or 'button("♪  Melodie")' not in ui:
+        raise SystemExit("Compact score-backed melody control is missing")
+ui_path.write_text(ui, encoding="utf-8")
+
+print("ORIGINAL GUITAR MELODY: PASS – Schulz melody corrected to F major and playable guitar register; practice tempo 100 BPM; source/tab panel hidden; compact playback control retained.")
