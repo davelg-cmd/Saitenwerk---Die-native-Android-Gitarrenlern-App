@@ -49,11 +49,8 @@ replace_once(
         }''',
 "orange glowing lyrics")
 
-# The stop square uses the same copper-orange glow, not a red filled button.
-replace_once(
-'''        val overlayStopButton = label("■", 24f, Color.rgb(224, 157, 91)).apply {''',
-'''        val overlayStopButton = label("■", 22f, Color.rgb(255, 145, 55)).apply {''',
-"orange glowing stop square text")
+# The preceding stop-control polish already uses a transparent background;
+# keep that established single-square treatment and only add the orange glow.
 replace_once(
 '''            gravity = android.view.Gravity.CENTER
             contentDescription = "Wiedergabe stoppen"''',
@@ -61,12 +58,6 @@ replace_once(
             setShadowLayer(dp(12).toFloat(), 0f, 0f, Color.rgb(255, 104, 24))
             contentDescription = "Wiedergabe stoppen"''',
 "orange stop square glow")
-replace_once(
-'''                setColor(Color.rgb(151, 66, 54))
-                setStroke(dp(1), Color.rgb(224, 157, 91))''',
-'''                setColor(Color.argb(72, 255, 132, 48))
-                setStroke(dp(1), Color.rgb(255, 153, 72))''',
-"copper stop button surface")
 
 # Blur the actual Songbook root behind the floating playback overlay.
 blur_function = '''        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {
