@@ -332,7 +332,7 @@ replace_once(
             isFillViewport = true
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            addView(overlayLyricStack, android.widget.ScrollView.LayoutParams(
+            addView(overlayLyricStack, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
@@ -414,7 +414,7 @@ replace_once(
                 } else {
                     lineView.setTextColor(Color.rgb(255, 190, 130))
                     lineView.setTypeface(lineView.typeface, android.graphics.Typeface.NORMAL)
-                    lineView.clearShadowLayer()
+                    lineView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
                     lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
                         else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
                 }
