@@ -1912,6 +1912,14 @@ jobs:
           python3 -m py_compile ci/improve_songbook_folk_arrangement.py
           python3 ci/improve_songbook_folk_arrangement.py
 
+      - name: Gemeinfreie Song-Akkorde und Heidenröslein-Takt aus Notenquellen korrigieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/verify_public_domain_song_chords.py
+          python3 ci/verify_public_domain_song_chords.py
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
