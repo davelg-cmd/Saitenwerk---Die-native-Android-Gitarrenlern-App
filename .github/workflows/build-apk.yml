@@ -2061,7 +2061,7 @@ jobs:
       # 12. GitHub Release aktualisieren
       # ------------------------------------------------------------
       - name: Aktuelles Beta-Update als GitHub-Release veröffentlichen
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/original-guitar-melodies'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
