@@ -25,7 +25,20 @@ if start < 0 or end < 0:
         raise SystemExit(0)
     raise SystemExit("Original melody click-handler anchors not found")
 
-replacement = r'''        fun scheduleSingAlongStep(token: Int) {
+replacement = r'''        // Resolve German and international chord spellings to the canonical ChordLibrary names.
+        fun normalizeSingAlongChord(raw: String): String {
+            return raw.trim()
+                .replace("♯", "#").replace("♭", "b")
+                .replace(" ", "").replace("-", "")
+                .replace("MAJOR", "").replace("major", "")
+                .replace("DUR", "").replace("Dur", "").replace("dur", "")
+                .replace("MOLL", "m").replace("Moll", "m").replace("moll", "m")
+                .replace("MINOR", "m").replace("minor", "m")
+                .replace("MAJ", "maj").replace("Maj", "maj")
+                .lowercase()
+                .replaceFirstChar { it.uppercase() }
+        }
+        fun scheduleSingAlongStep(token: Int) {
             if (!singAlongActive || !localPlaying || token != localSongPlaybackToken) return
             if (localStep >= totalLocalSteps) {
                 pauseLocalPlayback(reset = true)
@@ -48,8 +61,9 @@ replacement = r'''        fun scheduleSingAlongStep(token: Int) {
             if (downstroke != null && lineChords.isNotEmpty()) {
                 val chordIndex = (beatInLine * lineChords.size / beatsInLine)
                     .toInt().coerceIn(0, lineChords.lastIndex)
+                val requestedChord = normalizeSingAlongChord(lineChords[chordIndex])
                 val shape = ChordLibrary.all.firstOrNull {
-                    it.name.equals(lineChords[chordIndex], ignoreCase = true)
+                    normalizeSingAlongChord(it.name) == requestedChord
                 }
                 if (shape != null) {
                     // Full chord strokes, with natural sample decay, like a singer's guitar accompaniment.
@@ -95,12 +109,15 @@ replacement = r'''        fun scheduleSingAlongStep(token: Int) {
             singAlongButton.isEnabled = false
             status?.text = "Gitarrenakkorde für das Mitsingen werden vorbereitet…"
             web?.evaluateJavascript("if(window.pauseVideo){window.pauseVideo();} else if(window.player && player.pauseVideo){player.pauseVideo();}", null)
-            localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime()
+            // The musical clock starts only after the audio engine is ready; preparation
+            // latency must never compress the first bars or desync lyrics/video.
+            localSongPlaybackHandler.removeCallbacksAndMessages(null)
             localSongPlaybackToken++
             val token = localSongPlaybackToken
             singAlongButton.text = "…  Mitsingen"
             GuitarAudioEngine.prepare(requireContext()) {
                 if (isAdded && singAlongActive && token == localSongPlaybackToken) {
+                    localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime()
                     singAlongButton.isEnabled = true
                     singAlongButton.text = "Ⅱ  Mitsingen"
                     status?.text = "Sing-along · Akkordbegleitung · " + localBpm + " BPM"
@@ -132,6 +149,8 @@ checks = {
     "chord playback": "GuitarAudioEngine.playChord(" in replacement,
     "down/up strumming": "val downstroke: Boolean?" in replacement,
     "song chord changes": "localChordsByLine.getOrNull(lineIndex)" in replacement,
+    "German chord aliases": "normalizeSingAlongChord(lineChords[chordIndex])" in replacement,
+    "audio-ready clock start": "localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime()" in replacement,
     "lyric/video timeline": "localSongSecondsAtBeat(beatPosition)" in replacement and "applyVideoTime(songPositionSeconds, localSource = true)" in replacement,
     "separate existing accompaniment": "GuitarAudioEngine.playBassOrChord(" in s,
     "no solo-note playback": "score.notes.forEach" not in replacement,
