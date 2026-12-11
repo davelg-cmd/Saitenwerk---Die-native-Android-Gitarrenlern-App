@@ -37,7 +37,12 @@ replace_once(
             label("", if (slot == 2) 30f else if (kotlin.math.abs(slot - 2) == 1) 22f else 17f, Color.rgb(255, 190, 130)).apply {
                 gravity = android.view.Gravity.CENTER; maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(4), dp(4), dp(4), dp(4))
+                setPadding(dp(7), dp(5), dp(7), dp(5))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.argb(10, 255, 145, 55))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.argb(75, 255, 145, 55))
+                }
                 overlayChordCarousel.addView(this, FrameLayout.LayoutParams(if (slot == 2) dp(164) else dp(126), dp(72), android.view.Gravity.CENTER))
             }
         }
@@ -222,17 +227,6 @@ replace_once(
         var overlayLyricScrollAnimator: android.animation.ValueAnimator? = null''',
 "prepare interruptible smooth lyric scrolling")
 
-replace_once(
-'''                chordView.setPadding(dp(4), dp(4), dp(4), dp(4))
-                overlayChordCarousel.addView(this, FrameLayout.LayoutParams(if (slot == 2) dp(164) else dp(126), dp(72), android.view.Gravity.CENTER))''',
-'''                setPadding(dp(7), dp(5), dp(7), dp(5))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.argb(10, 255, 145, 55))
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.argb(75, 255, 145, 55))
-                }
-                overlayChordCarousel.addView(this, FrameLayout.LayoutParams(if (slot == 2) dp(164) else dp(126), dp(72), android.view.Gravity.CENTER))''',
-"add soft copper outline to chord cards")
 
 replace_once(
 '''                    chordView.setTextColor(if (offset == 0) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
