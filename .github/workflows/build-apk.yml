@@ -1937,6 +1937,14 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_singalong_arrangement.py
           python3 ci/upgrade_songbook_singalong_arrangement.py
 
+      - name: Songbook – Button-Beschriftungen und Akkordfolge für Die Gedanken sind frei korrigieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_labels_and_thoughts_chords.py
+          python3 ci/fix_songbook_labels_and_thoughts_chords.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
