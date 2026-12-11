@@ -1999,7 +1999,7 @@ jobs:
           python3 -m py_compile ci/fix_songbook_control_label_layout.py
           python3 ci/fix_songbook_control_label_layout.py
 
-      - name: Songbook – App-Hintergrund weichzeichnen und Akkord, Liedtext sowie Stopp orange leuchten lassen
+      - name: Songbook – App-Hintergrund weichzeichnen und Akkord, Liedtext sowie Stopp orange leuchten lassen (korrigierte Stoppbutton-Verankerung)
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
