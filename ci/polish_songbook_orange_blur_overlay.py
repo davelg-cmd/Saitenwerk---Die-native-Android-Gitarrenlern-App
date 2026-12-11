@@ -49,15 +49,36 @@ replace_once(
         }''',
 "orange glowing lyrics")
 
-# The preceding stop-control polish already uses a transparent background;
-# keep that established single-square treatment and only add the orange glow.
+# The previous stop-control step creates a transparent copper square.
+# Shift the glyph itself to the requested brighter orange and strengthen its halo.
 replace_once(
-'''            gravity = android.view.Gravity.CENTER
-            contentDescription = "Wiedergabe stoppen"''',
-'''            gravity = android.view.Gravity.CENTER
+'''        val overlayStopButton = label("■", 24f, Color.rgb(224, 157, 91)).apply {
+            gravity = android.view.Gravity.CENTER
+            contentDescription = "Wiedergabe stoppen"
+            isClickable = true
+            isFocusable = true
+            minWidth = dp(48)
+            minHeight = dp(48)
+            // Keep a generous touch target, but show only the copper stop square.
+            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            setShadowLayer(9f, 0f, 0f, Color.argb(190, 224, 157, 91))
+            alpha = 0.96f
+            visibility = View.GONE
+        }''',
+'''        val overlayStopButton = label("■", 24f, Color.rgb(255, 145, 55)).apply {
+            gravity = android.view.Gravity.CENTER
+            contentDescription = "Wiedergabe stoppen"
+            isClickable = true
+            isFocusable = true
+            minWidth = dp(48)
+            minHeight = dp(48)
+            // Keep a generous touch target, but show only the orange stop square.
+            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             setShadowLayer(dp(12).toFloat(), 0f, 0f, Color.rgb(255, 104, 24))
-            contentDescription = "Wiedergabe stoppen"''',
-"orange stop square glow")
+            alpha = 0.96f
+            visibility = View.GONE
+        }''',
+"orange stop square and glow")
 
 # Blur the actual Songbook root behind the floating playback overlay.
 blur_function = '''        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {
@@ -97,8 +118,8 @@ blur_function + '''        fun showPlaybackOverlay() {''',
 checks = {
     "current chord orange glow": "setShadowLayer(dp(13).toFloat()" in src and "Color.rgb(255, 157, 70)" in src,
     "lyrics orange glow": "Color.rgb(255, 177, 105)" in src and "setShadowLayer(dp(9).toFloat()" in src,
-    "stop square orange glow": 'label("■", 22f, Color.rgb(255, 145, 55))' in src and "setShadowLayer(dp(12).toFloat()" in src,
-    "stop surface copper not red": "Color.argb(72, 255, 132, 48)" in src,
+    "stop square orange glow": 'label("■", 24f, Color.rgb(255, 145, 55))' in src and "setShadowLayer(dp(12).toFloat()" in src,
+    "stop surface remains transparent": "ColorDrawable(Color.TRANSPARENT)" in src and "GradientDrawable.OVAL" not in src,
     "background blur enabled": "setSongbookPlaybackBackgroundBlur(true)" in src,
     "background blur cleared": "setSongbookPlaybackBackgroundBlur(false)" in src,
     "Android 12+ render blur": "RenderEffect.createBlurEffect" in src and "Build.VERSION_CODES.S" in src,
