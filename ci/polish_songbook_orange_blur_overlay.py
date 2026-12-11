@@ -51,7 +51,7 @@ replace_once(
 
 # The stop square uses the same copper-orange glow, not a red filled button.
 replace_once(
-'''        val overlayStopButton = label("■", 22f, Color.WHITE).apply {''',
+'''        val overlayStopButton = label("■", 24f, Color.rgb(224, 157, 91)).apply {''',
 '''        val overlayStopButton = label("■", 22f, Color.rgb(255, 145, 55)).apply {''',
 "orange glowing stop square text")
 replace_once(
