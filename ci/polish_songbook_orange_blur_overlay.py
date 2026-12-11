@@ -51,12 +51,16 @@ replace_once(
 
 # The stop square uses the same copper-orange glow, not a red filled button.
 replace_once(
-'''        val overlayStopButton = label("■", 22f, Color.WHITE).apply {
-            gravity = android.view.Gravity.CENTER''',
-'''        val overlayStopButton = label("■", 22f, Color.rgb(255, 145, 55)).apply {
-            gravity = android.view.Gravity.CENTER
-            setShadowLayer(dp(12).toFloat(), 0f, 0f, Color.rgb(255, 104, 24))''',
-"orange glowing stop square")
+'''        val overlayStopButton = label("■", 22f, Color.WHITE).apply {''',
+'''        val overlayStopButton = label("■", 22f, Color.rgb(255, 145, 55)).apply {''',
+"orange glowing stop square text")
+replace_once(
+'''            gravity = android.view.Gravity.CENTER
+            contentDescription = "Wiedergabe stoppen"''',
+'''            gravity = android.view.Gravity.CENTER
+            setShadowLayer(dp(12).toFloat(), 0f, 0f, Color.rgb(255, 104, 24))
+            contentDescription = "Wiedergabe stoppen"''',
+"orange stop square glow")
 replace_once(
 '''                setColor(Color.rgb(151, 66, 54))
                 setStroke(dp(1), Color.rgb(224, 157, 91))''',
