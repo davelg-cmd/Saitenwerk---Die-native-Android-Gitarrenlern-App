@@ -61,9 +61,13 @@ replace_once(old_layout, new_layout, "full-width accompaniment control layout")
 
 # Keep the video toggle short enough for its half-width slot, and reflect
 # the actual player state instead of always displaying the start action.
-replace_once('playPauseButton?.text = "▶  Video starten / pausieren"',
-             'playPauseButton?.text = if (state == 1) "Ⅱ  Video pausieren" else "▶  Video starten"',
-             "video state-dependent label")
+old_video_label = 'playPauseButton?.text = "▶  Video starten / pausieren"'
+video_label_count = src.count(old_video_label)
+if video_label_count != 2:
+    raise SystemExit(f"video state labels: expected exactly two old labels, found {video_label_count}")
+src = src.replace(old_video_label,
+                  'playPauseButton?.text = if (state == 1) "Ⅱ  Video pausieren" else "▶  Video starten"',
+                  1)
 replace_once('playPauseButton = button("▶  Video starten / pausieren")',
              'playPauseButton = button("▶  Video starten")',
              "compact video start label")
