@@ -2015,6 +2015,14 @@ jobs:
           python3 -m py_compile ci/redesign_songbook_centered_chords_lyrics.py
           python3 ci/redesign_songbook_centered_chords_lyrics.py
 
+      - name: Songbook-Wiedergabe nach Ende und Stopp zuverlässig erneut starten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_repeat_playback.py
+          python3 ci/fix_songbook_repeat_playback.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
