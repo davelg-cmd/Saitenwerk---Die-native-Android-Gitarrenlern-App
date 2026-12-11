@@ -27,7 +27,7 @@ rhythm = replace_once(
 # Use the exact normalized title; the arrangement is not applied to arbitrary PDF songs.
 method = '''    /** True only for the title whose calm 4/4 folk setting is arranged as fingerpicking. */
     fun usesMoonFingerpicking(song: SongbookSong): Boolean =
-        normalize(song.title) == "der mond ist opgegangen"
+        normalize(song.title) == "der mond ist aufgegangen"
 
     /** Eighth-note arpeggio: bass, G, B, high-e, D, B, G, B. */
     fun fingerpickStringIndex(shape: ChordShape, step: Int): Int? {
