@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Center the live chord and lyric line in the full-screen Songbook playback overlay."""
 import os
+import re
 from pathlib import Path
 root = Path(os.environ["PROJECT_DIR"])
 path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
@@ -527,6 +528,216 @@ replace_once(
 ''',
 "show each chord above its matching lyric line")
 
+
+def replace_regex_once(pattern: str, replacement: str, label: str) -> None:
+    global src
+    updated, count = re.subn(pattern, lambda _match: replacement, src, count=1, flags=re.S)
+    if count == 1:
+        src = updated
+    elif replacement.strip() in src:
+        return
+    else:
+        raise SystemExit(f"{label}: expected exactly one matching block, found {count}")
+
+# One shared musical clock for chord accompaniment and sing-along accompaniment.
+replace_regex_once(
+    r"        fun scheduleLocalBeat\(token: Int\) \{.*?(?=        localPlayButton\.setOnClickListener \{)",
+    r'''        fun scheduleLocalBeat(token: Int) {
+            if (!localPlaying || token != localSongPlaybackToken) return
+            if (localStep >= totalLocalSteps) {
+                val wasSingAlong = singAlongActive
+                pauseLocalPlayback(reset = true)
+                status?.text = if (wasSingAlong) "Gesangsbegleitung abgeschlossen." else "Gitarren-Playback abgeschlossen."
+                if (!wasSingAlong) localPlayButton.text = "↻  Akkordbegleitung erneut spielen"
+                return
+            }
+            val beatPosition = localStep / 2.0
+            val songPositionSeconds = localSongSecondsAtBeat(beatPosition)
+            val lineIndex = localLineStartBeats.indexOfLast { it <= beatPosition }
+                .coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+            val beatInLine = (beatPosition - localLineStartBeats[lineIndex]).coerceAtLeast(0.0)
+            val beatsInLine = SongbookMelodyGenerator.beatsForLine(lines[lineIndex]).coerceAtLeast(1)
+            val lineChords = localChordsByLine.getOrNull(lineIndex).orEmpty()
+            val stepInBar = localStep % rhythmPlan.stepsPerBar
+
+            if (lineChords.isNotEmpty()) {
+                val chordIndex = (beatInLine * lineChords.size / beatsInLine)
+                    .toInt().coerceIn(0, lineChords.lastIndex)
+                val canonicalChord = SongbookRhythmAnalyzer.canonicalChordName(lineChords[chordIndex])
+                currentChord.text = "AKKORD JETZT: " + canonicalChord
+                chordDiagram.setChord(canonicalChord)
+                if (playbackOverlay.isShowing) refreshPlaybackOverlay()
+
+                if (singAlongActive) {
+                    val downstroke = SongbookRhythmAnalyzer.singAlongStrokeAt(rhythmPlan.meterLabel, stepInBar)
+                    if (downstroke != null) {
+                        val shape = ChordLibrary.all.firstOrNull {
+                            SongbookRhythmAnalyzer.canonicalChordName(it.name) == canonicalChord
+                        }
+                        if (shape != null) {
+                            GuitarAudioEngine.playChord(
+                                requireContext(), shape, downstroke = downstroke,
+                                volume = if (stepInBar == 0) 0.48f else 0.39f,
+                                replace = false, fadeMs = 0L
+                            )
+                        }
+                    }
+                } else {
+                    val shape = ChordLibrary.all.firstOrNull { it.name.equals(canonicalChord, ignoreCase = true) }
+                    if (shape != null && SongbookRhythmAnalyzer.usesFingerpicking(song)) {
+                        val stringIndex = SongbookRhythmAnalyzer.fingerpickStringIndex(shape, stepInBar, rhythmPlan.stepsPerBar)
+                        if (stringIndex != null) {
+                            val bassAccent = stepInBar == 0 || stepInBar == 4
+                            GuitarAudioEngine.playString(
+                                requireContext(), stringIndex, shape.frets[stringIndex],
+                                if (bassAccent) 0.44f else 0.27f
+                            )
+                        }
+                    } else {
+                        val strum = rhythmPlan.hits.firstOrNull { it.step == stepInBar }
+                        if (strum != null && shape != null) GuitarAudioEngine.playBassOrChord(
+                            requireContext(), shape, bassOnly = strum.bassOnly,
+                            downstroke = strum.downstroke,
+                            volume = if (strum.accent) 0.42f else 0.30f, fadeMs = 650L
+                        )
+                    }
+                }
+            }
+
+            applyVideoTime(songPositionSeconds, localSource = true)
+            status?.text = (if (singAlongActive) "Gesangsbegleitung" else "Gitarren-Playback") +
+                " · Zeile " + (lineIndex + 1) + "/" + lines.size + " · " +
+                localBpm + " BPM · " + rhythmPlan.name +
+                if (knownTimeIndices.size >= 2) " · PDF/YouTube-Zeitmarken" else " · geschätzter Zeilenlauf"
+            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)
+                scrollToSongLine(lineIndex)
+
+            localStep++
+            val next = Runnable { scheduleLocalBeat(token) }
+            localSongPlaybackTask = next
+            val targetElapsed = localStartElapsedRealtime +
+                (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+            localSongPlaybackHandler.postDelayed(
+                next, (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            )
+        }
+''',
+    "replace separate accompaniment scheduler with shared musical clock"
+)
+
+replace_regex_once(
+    r"        fun scheduleSingAlongStep\(token: Int\) \{.*?(?=        localSingAlongButton\?\.setOnClickListener singAlongClick@\\{)",
+    "        fun scheduleSingAlongStep(token: Int) = scheduleLocalBeat(token)\n",
+    "route sing-along through shared scheduler"
+)
+
+# Wait for the overlay and every lyric row to be laid out and drawn before starting the clock.
+replace_once(
+    "        localPlayButton.setOnClickListener {",
+    '''        fun beginPlaybackAfterPresentation(token: Int, onReady: () -> Unit) {
+            val deadline = android.os.SystemClock.elapsedRealtime() + 5000L
+            val waitForLayout = object : Runnable {
+                override fun run() {
+                    if (!isAdded || !localPlaying || token != localSongPlaybackToken) return
+                    val lyricRowsReady = overlayLyricViews.isNotEmpty() &&
+                        overlayLyricViews.all { it.isLaidOut && it.height > 0 }
+                    val presentationReady = playbackOverlay.isShowing &&
+                        overlayFrame.isLaidOut && overlayFrame.width > 0 && overlayFrame.height > 0 &&
+                        overlayLyricScroller.isLaidOut && overlayLyricScroller.height > 0 &&
+                        lyricRowsReady
+                    if (presentationReady) {
+                        // Allow two display frames after layout so the first lyric/chord frame
+                        // is actually presented before any guitar sample is triggered.
+                        overlayFrame.postOnAnimation {
+                            if (isAdded && localPlaying && token == localSongPlaybackToken) {
+                                overlayFrame.postOnAnimation {
+                                    if (isAdded && localPlaying && token == localSongPlaybackToken &&
+                                        playbackOverlay.isShowing) onReady()
+                                }
+                            }
+                        }
+                    } else if (android.os.SystemClock.elapsedRealtime() < deadline) {
+                        overlayFrame.postDelayed(this, 16L)
+                    } else {
+                        status?.text = "Wiedergabe nicht gestartet: Liedtext und Anzeige wurden nicht vollständig aufgebaut."
+                        pauseLocalPlayback(reset = true)
+                    }
+                }
+            }
+            overlayFrame.post(waitForLayout)
+        }
+
+        localPlayButton.setOnClickListener {''',
+    "gate playback on complete overlay presentation"
+)
+
+# Render the first lyric line before opening the overlay, not on the first audible beat.
+replace_once(
+    '''                overlayTabScore = null
+                showPlaybackOverlay()
+                localPlayButton.isEnabled = false''',
+    '''                overlayTabScore = null
+                applyVideoTime(localSongSecondsAtStep(localStep), localSource = true)
+                showPlaybackOverlay()
+                localPlayButton.isEnabled = false''',
+    "prepare first lyric frame before chord accompaniment"
+)
+replace_once(
+    '''            overlayTabScore = null
+            showPlaybackOverlay()
+            localPlayButton.isEnabled = false
+            singAlongButton.isEnabled = false''',
+    '''            overlayTabScore = null
+            applyVideoTime(localSongSecondsAtStep(localStep), localSource = true)
+            showPlaybackOverlay()
+            localPlayButton.isEnabled = false
+            singAlongButton.isEnabled = false''',
+    "prepare first lyric frame before sing-along accompaniment"
+)
+
+# Start the elapsed-realtime clock only after both audio preparation and UI presentation.
+replace_regex_once(
+    r'''                GuitarAudioEngine\.prepare\(requireContext\(\)\) \{\s*if\(isAdded && localPlaying && token==localSongPlaybackToken\) \{.*?scheduleLocalBeat\(token\)\s*\}\s*\}''',
+    '''                GuitarAudioEngine.prepare(requireContext()) {
+                    if (isAdded && localPlaying && token == localSongPlaybackToken) {
+                        beginPlaybackAfterPresentation(token) {
+                            localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                                (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+                            localPlayButton.isEnabled = true
+                            localPlayButton.text = "Ⅱ  Akkordbegleitung pausieren"
+                            status?.text = "Gitarren-Playback · " + rhythmPlan.name + " · " + localBpm + " BPM"
+                            scheduleLocalBeat(token)
+                        }
+                    }
+                }''',
+    "start chord accompaniment only after audio and display are ready"
+)
+
+replace_regex_once(
+    r'''            GuitarAudioEngine\.prepare\(requireContext\(\)\) \{\s*if \(isAdded && singAlongActive && token == localSongPlaybackToken\) \{.*?scheduleSingAlongStep\(token\)\s*\}\s*\}''',
+    '''            GuitarAudioEngine.prepare(requireContext()) {
+                if (isAdded && singAlongActive && token == localSongPlaybackToken) {
+                    beginPlaybackAfterPresentation(token) {
+                        localStartElapsedRealtime = android.os.SystemClock.elapsedRealtime() -
+                            (localSongSecondsAtStep(localStep) * 1000.0).toLong()
+                        singAlongButton.isEnabled = true
+                        singAlongButton.text = "Ⅱ  Pause"
+                        status?.text = "Gesangsbegleitung · Akkorde · " + localBpm + " BPM"
+                        scheduleLocalBeat(token)
+                    }
+                }
+            }''',
+    "start sing-along only after audio and display are ready"
+)
+
+# Let the lyric stream move for the complete measured line interval instead of stopping at 2.8s.
+replace_once(
+    "val secondsToNextLine = (nextLineStart - lineStart).coerceIn(0.9, 2.8)",
+    "val secondsToNextLine = (nextLineStart - lineStart).coerceIn(0.9, 30.0)",
+    "scroll lyrics smoothly for the complete line interval"
+)
+
+
 checks = {
     "no chord diagram": "val overlayChordDiagram = SongbookChordDiagram(requireContext())" not in src and "overlayChordDiagram.setChord" not in src and "val overlayChordText = label" not in src,
     "per-line chord rows": "val rowChords = overlayChordTimeline.indices.filter { overlayChordTimeline[it].line == lineIndex }" in src and "rowText.append(\"\\n\")" in src and "overlayCard.addView(overlayChordCarousel" not in src,
@@ -535,6 +746,10 @@ checks = {
     "centered lyric scrolling": "ValueAnimator.ofInt(startY, targetY)" in src and "overlayLyricScrollAnimator?.cancel()" in src and "lastOverlayLyricIndex != index" in src and "secondsToNextLine * 1000.0" in src,
     "first and last lyric centering": "overlayLyricScroller.height / 2 - overlayLyricViews.first().height / 2" in src and "overlayLyricViews.last().height / 2" in src and "SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1" in src,
     "lyric refresh on song change": "val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size" in src,
+    "shared accompaniment scheduler": "if (singAlongActive) {" in src and "fun scheduleSingAlongStep(token: Int) = scheduleLocalBeat(token)" in src,
+    "playback waits for audio and rendered lyrics": "fun beginPlaybackAfterPresentation(token: Int, onReady: () -> Unit)" in src and "overlayLyricViews.all { it.isLaidOut && it.height > 0 }" in src and "overlayFrame.postOnAnimation" in src,
+    "both modes start after presentation": src.count("beginPlaybackAfterPresentation(token) {") >= 2,
+    "continuous lyric interval": "coerceIn(0.9, 30.0)" in src,
     "system bar insets": "WindowInsets.Type.systemBars()" in src and "safeTopBottom.first, 0, safeTopBottom.second" in src,
     "full activity navigation blur": "val activityDecor = requireActivity().window.decorView" in src and "activityDecor.setRenderEffect" in src,
     "original melody mode separate": "overlayFretboard.setNote" in src and "overlayChordCarousel.visibility = View.GONE" in src,
@@ -542,4 +757,4 @@ checks = {
 failed = [name for name, ok in checks.items() if not ok]
 if failed: raise SystemExit("CENTERED SONGBOOK OVERLAY VALIDATION FAILED: " + ", ".join(failed))
 path.write_text(src, encoding="utf-8")
-print("CENTERED SONGBOOK OVERLAY: PASS – full app/navigation blur; no large chord header; chords are shown above their matching lyric lines with synchronized orange highlighting; smooth lyric scrolling; safe areas respected.")
+print("CENTERED SONGBOOK OVERLAY: PASS – playback waits for prepared audio and fully rendered lyrics; chord and sing-along modes share one clock; chords stay above matching lyric lines; continuous smooth scrolling; full app blur and safe areas respected.")
