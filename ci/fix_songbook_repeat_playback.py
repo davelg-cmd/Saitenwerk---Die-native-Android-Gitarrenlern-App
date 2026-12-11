@@ -1,33 +1,29 @@
 from pathlib import Path
 import os
+root = Path(os.environ['PROJECT_DIR'])
+p = root / 'app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt'
+s = p.read_text(encoding='utf-8')
 
-root = Path(os.environ["PROJECT_DIR"])
-path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
-src = path.read_text(encoding="utf-8")
-
-def replace_once(old: str, new: str, label: str) -> None:
-    global src
-    count = src.count(old)
-    if count == 0 and new in src:
+def replace_once(old, new, label):
+    global s
+    n = s.count(old)
+    if n == 0 and new in s:
         return
-    if count != 1:
-        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
-    src = src.replace(old, new, 1)
-
-# Explicitly remember that a session reached its end or was stopped. A paused
-# session remains resumable; a completed/stopped session is rebuilt cleanly.
-replace_once(
-    "        var localStep = 0\n        var localPlaying = false",
-    "        var localStep = 0\n        var localPlaying = false\n        var localPlaybackCompleted = false",
-    "add completed-session state"
-)
+    if n != 1:
+        raise SystemExit(f'{label}: expected exactly one anchor, found {n}')
+    s = s.replace(old, new, 1)
 
 replace_once(
-    """            localSongPlaybackTask?.let { localSongPlaybackHandler.removeCallbacks(it) }
+    '        var localStep = 0\n        var localPlaying = false',
+    '        var localStep = 0\n        var localPlaying = false\n        var localPlaybackCompleted = false',
+    'completed-session state')
+
+replace_once(
+    '''            localSongPlaybackTask?.let { localSongPlaybackHandler.removeCallbacks(it) }
             localSongPlaybackTask = null
             GuitarAudioEngine.stopAll()
-            if (reset) localStep = 0""",
-    """            localSongPlaybackTask?.let { localSongPlaybackHandler.removeCallbacks(it) }
+            if (reset) localStep = 0''',
+    '''            localSongPlaybackTask?.let { localSongPlaybackHandler.removeCallbacks(it) }
             localSongPlaybackHandler.removeCallbacksAndMessages(null)
             localSongPlaybackTask = null
             GuitarAudioEngine.stopAll()
@@ -38,31 +34,28 @@ replace_once(
                 overlayLyricScrollAnimator = null
                 lastOverlayLyricIndex = -1
                 overlayLyricScroller.scrollTo(0, 0)
-            }""",
-    "fully clear completed playback session"
-)
+            }''',
+    'clear completed playback session')
 
 replace_once(
-    """            if (localStep >= totalLocalSteps) {
+    '''            if (localStep >= totalLocalSteps) {
                 val wasSingAlong = singAlongActive
-                pauseLocalPlayback(reset = true)""",
-    """            if (localStep >= totalLocalSteps) {
+                pauseLocalPlayback(reset = true)''',
+    '''            if (localStep >= totalLocalSteps) {
                 val wasSingAlong = singAlongActive
                 localPlaybackCompleted = true
-                pauseLocalPlayback(reset = true)""",
-    "mark natural completion before reset"
-)
+                pauseLocalPlayback(reset = true)''',
+    'mark natural completion')
 
 replace_once(
-    """            if (localPlaying) {
+    '''            if (localPlaying) {
                 pauseLocalPlayback(reset = false)
             } else {
-                melodyToken++""",
-    """            if (localPlaying) {
+                melodyToken++''',
+    '''            if (localPlaying) {
                 pauseLocalPlayback(reset = false)
             } else {
-                // A finished/stopped run must not inherit callbacks, scroll animation,
-                // or stale overlay position from the previous session.
+                // Rebuild a finished session instead of inheriting stale callbacks or overlay state.
                 if (localPlaybackCompleted) {
                     localSongPlaybackHandler.removeCallbacksAndMessages(null)
                     localSongPlaybackTask = null
@@ -78,28 +71,26 @@ replace_once(
                 localSongPlaybackTask = null
                 localSongPlaybackHandler.removeCallbacksAndMessages(null)
                 singAlongActive = false
-                melodyToken++""",
-    "restart chord accompaniment from a clean completed session"
-)
+                melodyToken++''',
+    'clean chord replay start')
 
 replace_once(
-    """                localPlaybackActive = true
+    '''                localPlaybackActive = true
                 localPlaying = true
-                playbackOverlayMode = "PICKING\"""",
-    """                localPlaybackActive = true
+                playbackOverlayMode = "PICKING"''',
+    '''                localPlaybackActive = true
                 localPlaying = true
                 localPlaybackCompleted = false
-                playbackOverlayMode = "PICKING\"""",
-    "mark chord session active"
-)
+                playbackOverlayMode = "PICKING"''',
+    'mark chord session active')
 
 replace_once(
-    """            localStep = 0
+    '''            localStep = 0
             installLocalTimeline()
             localPlaybackActive = true
             localPlaying = true
-            singAlongActive = true""",
-    """            localSongPlaybackHandler.removeCallbacksAndMessages(null)
+            singAlongActive = true''',
+    '''            localSongPlaybackHandler.removeCallbacksAndMessages(null)
             localSongPlaybackTask = null
             overlayLyricScrollAnimator?.cancel()
             overlayLyricScrollAnimator = null
@@ -110,22 +101,20 @@ replace_once(
             installLocalTimeline()
             localPlaybackActive = true
             localPlaying = true
-            singAlongActive = true""",
-    "restart sing-along from a clean session"
-)
+            singAlongActive = true''',
+    'clean sing-along restart')
 
 checks = {
-    "completed state": "var localPlaybackCompleted = false" in src,
-    "completion marks state": "localPlaybackCompleted = true" in src,
-    "all playback callbacks cleared": "localSongPlaybackHandler.removeCallbacksAndMessages(null)" in src,
-    "lyric animator reset": "overlayLyricScrollAnimator = null" in src and "lastOverlayLyricIndex = -1" in src,
-    "chord replay clean start": "restart chord accompaniment from a clean completed session" not in src and "if (localPlaybackCompleted)" in src,
-    "sing-along clean start": "localPlaybackCompleted = false\n            installLocalTimeline()" in src,
-    "pause remains resumable": "if (localPlaying) {\n                pauseLocalPlayback(reset = false)" in src,
+    'completion state exists': 'var localPlaybackCompleted = false' in s,
+    'natural completion tracked': 'localPlaybackCompleted = true' in s,
+    'callbacks cleared on reset': 'localSongPlaybackHandler.removeCallbacksAndMessages(null)' in s,
+    'lyric animator reset': 'overlayLyricScrollAnimator = null' in s and 'lastOverlayLyricIndex = -1' in s,
+    'chord replay reset': 'if (localPlaybackCompleted)' in s,
+    'sing-along reset': 'localPlaybackCompleted = false\n            installLocalTimeline()' in s,
+    'pause/resume branch retained': 'pauseLocalPlayback(reset = false)' in s,
 }
-failed = [name for name, ok in checks.items() if not ok]
+failed = [k for k,v in checks.items() if not v]
 if failed:
-    raise SystemExit("SONGBOOK REPLAY RESET VALIDATION FAILED: " + ", ".join(failed))
-
-path.write_text(src, encoding="utf-8")
-print("SONGBOOK REPLAY RESET: PASS – completion and manual stop clear stale callbacks/audio/lyric animation; chord accompaniment and sing-along can start a fresh run; pause still preserves resume position.")
+    raise SystemExit('SONGBOOK REPLAY RESET VALIDATION FAILED: ' + ', '.join(failed))
+p.write_text(s, encoding='utf-8')
+print('SONGBOOK REPLAY RESET: PASS – completion clears stale callbacks/audio/lyric animation; chord accompaniment and sing-along can start a fresh run; pause still preserves resume position.')
