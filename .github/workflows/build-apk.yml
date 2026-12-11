@@ -1961,6 +1961,14 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_tab_overlay_and_patterns.py
           python3 ci/upgrade_songbook_tab_overlay_and_patterns.py
 
+      - name: Songbook – Stopp-Symbol ins Overlay verlegen und Wiedergabe-Buttons eindeutig benennen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_overlay_stop_control.py
+          python3 ci/upgrade_songbook_overlay_stop_control.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
