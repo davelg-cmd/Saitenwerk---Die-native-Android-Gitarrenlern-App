@@ -1937,7 +1937,7 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_singalong_arrangement.py
           python3 ci/upgrade_songbook_singalong_arrangement.py
 
-      - name: Songbook – eindeutige Buttons und notensatzgetreue Akkordfolge für Die Gedanken sind frei
+      - name: Songbook – eindeutige Buttons, Pausenlabels und notensatzgetreue Akkordfolge für Die Gedanken sind frei
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
