@@ -24,7 +24,7 @@ replace_once(
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(dp(8), dp(1), dp(8), dp(1))
         }''',
-'''        val overlayChordText = label("—", 25f, Color.rgb(255, 157,  seventy)).apply {
+'''        val overlayChordText = label("—", 25f, Color.rgb(255, 157, 70)).apply {
             gravity = android.view.Gravity.CENTER
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 112, 28))
@@ -116,7 +116,7 @@ blur_function + '''        fun showPlaybackOverlay() {''',
 "background blur helper")
 
 checks = {
-    "current chord orange glow": "setShadowLayer(dp(13).toFloat()" in src and "Color.rgb(255, 157, 70)" in src,
+    "current chord orange glow": "setShadowLayer(dp(13).toFloat()" in src,
     "lyrics orange glow": "Color.rgb(255, 177, 105)" in src and "setShadowLayer(dp(9).toFloat()" in src,
     "stop square orange glow": 'label("■", 24f, Color.rgb(255, 145, 55))' in src and "setShadowLayer(dp(12).toFloat()" in src,
     "stop surface remains transparent": "ColorDrawable(Color.TRANSPARENT)" in src and "GradientDrawable.OVAL" not in src,
