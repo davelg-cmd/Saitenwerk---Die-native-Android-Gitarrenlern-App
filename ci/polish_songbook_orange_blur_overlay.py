@@ -115,6 +115,206 @@ replace_once(
 blur_function + '''        fun showPlaybackOverlay() {''',
 "background blur helper")
 
+
+# Expand the transparent playback window to the complete display.
+replace_once(
+'''        val overlayCard = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.argb(244, 18, 25, 32))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(164, 112, 67))
+            }
+        }''',
+'''        val overlayCard = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(22), dp(24), dp(22), dp(24))
+            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+        }''',
+"transparent full-screen overlay surface")
+replace_once(
+'''        val overlayFrame = FrameLayout(requireContext()).apply {
+            setPadding(dp(14), 0, dp(14), 0)
+            addView(overlayCard, FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val playbackOverlay = android.widget.PopupWindow(
+            overlayFrame, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, false
+        ).apply {''',
+'''        val overlayFrame = FrameLayout(requireContext()).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(overlayCard, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.Gravity.CENTER
+            ))
+        }
+        val playbackOverlay = android.widget.PopupWindow(
+            overlayFrame, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, false
+        ).apply {''',
+"full-screen transparent popup dimensions")
+replace_once(
+'''                playbackOverlay.showAtLocation(
+                    root, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL, 0, dp(88)
+                )
+            } else if (playbackOverlay.isShowing) {
+                playbackOverlay.update(0, dp(88), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }''',
+'''                playbackOverlay.showAtLocation(root, android.view.Gravity.FILL, 0, 0)
+            } else if (playbackOverlay.isShowing) {
+                playbackOverlay.update(0, 0, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            }''',
+"show and update full-screen overlay")
+
+replace_once(
+'''        val overlayTabText = label("", 13f, Color.WHITE).apply {
+            typeface = android.graphics.Typeface.MONOSPACE
+            gravity = android.view.Gravity.CENTER
+            setSingleLine(false)
+            maxLines = 6
+            setPadding(dp(3), dp(2), dp(3), dp(2))
+            visibility = View.GONE
+        }''',
+'''        val overlayTabText = label("", 13f, Color.rgb(255, 190, 130)).apply {
+            typeface = android.graphics.Typeface.MONOSPACE
+            gravity = android.view.Gravity.CENTER
+            setSingleLine(false)
+            maxLines = 6
+            setPadding(dp(3), dp(2), dp(3), dp(2))
+            visibility = View.GONE
+        }
+        val overlayFretboard = SongbookMelodyFretboard(requireContext()).apply {
+            visibility = View.GONE
+        }''',
+"add live melody fretboard")
+replace_once(
+'''        overlayCard.addView(overlayLyricText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayTabText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))''',
+'''        overlayCard.addView(overlayLyricText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayFretboard, LinearLayout.LayoutParams(-1, dp(142)))
+        overlayCard.addView(overlayTabText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))''',
+"place fretboard and tabs in overlay")
+replace_once(
+'''                note != null -> note.fret.toString().padEnd(3, '-')
+                sustained != null -> "==="''',
+'''                note != null -> if (note.startBeat == beat) "[\${note.fret}]".padEnd(3, '-') else note.fret.toString().padEnd(3, '-')
+                sustained != null -> "==="''',
+"highlight currently played tablature note")
+replace_once(
+'''                overlayPatternText.visibility = View.GONE
+                overlayChordText.visibility = View.GONE
+                overlayLyricText.visibility = View.GONE
+                overlayTabText.visibility = View.VISIBLE
+                overlayTabText.text = overlayTabScore?.let { renderOriginalTabWindow(it, tabBeat) }
+                    ?: "Keine geprüfte Tabulatur verfügbar."
+                return
+            }
+            overlayTabText.visibility = View.GONE''',
+'''                overlayPatternText.visibility = View.GONE
+                overlayChordText.visibility = View.GONE
+                overlayLyricText.visibility = View.GONE
+                overlayFretboard.visibility = View.VISIBLE
+                overlayTabText.visibility = View.VISIBLE
+                val score = overlayTabScore
+                val activeNote = score?.notes?.lastOrNull { it.startBeat <= tabBeat }
+                    ?: score?.notes?.firstOrNull()
+                overlayFretboard.setNote(activeNote?.stringIndex ?: -1, activeNote?.fret ?: -1)
+                overlayTabText.text = score?.let { renderOriginalTabWindow(it, tabBeat) }
+                    ?: "Keine geprüfte Tabulatur verfügbar."
+                return
+            }
+            overlayFretboard.visibility = View.GONE
+            overlayTabText.visibility = View.GONE''',
+"show live guitar fingering and matching tabs for original melody")
+
+replace_once(
+'''private class SimpleTextWatcher(val changed:(String)->Unit): android.text.TextWatcher {''',
+'''private class SongbookMelodyFretboard(context: Context) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private var activeString = -1
+    private var activeFret = -1
+
+    fun setNote(stringIndex: Int, fret: Int) {
+        if (activeString != stringIndex || activeFret != fret) {
+            activeString = stringIndex
+            activeFret = fret
+            invalidate()
+        }
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val left = width * 0.16f
+        val right = width * 0.94f
+        val top = height * 0.17f
+        val bottom = height * 0.78f
+        val fretCount = 5
+        val fretWidth = (right - left) / fretCount
+        val stringGap = (bottom - top) / 5f
+        val firstFret = if (activeFret > fretCount) ((activeFret - 1) / fretCount) * fretCount + 1 else 1
+
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = dp(1).toFloat()
+        paint.color = Color.rgb(190, 155, 119)
+        for (string in 0..5) {
+            val y = bottom - string * stringGap
+            paint.strokeWidth = dp(if (string == 0 || string == 5) 2 else 1).toFloat()
+            canvas.drawLine(left, y, right, y, paint)
+        }
+        for (fret in 0..fretCount) {
+            val x = left + fret * fretWidth
+            paint.strokeWidth = dp(if (fret == 0) 3 else 1).toFloat()
+            canvas.drawLine(x, top, x, bottom, paint)
+        }
+
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.textSize = dp(10).toFloat()
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        paint.color = Color.rgb(255, 190, 130)
+        for (string in 5 downTo 0) {
+            val y = bottom - string * stringGap + dp(3)
+            canvas.drawText(listOf("E", "A", "D", "G", "B", "e")[string], left - dp(13), y, paint)
+        }
+        if (activeString in 0..5 && activeFret >= 0) {
+            val x = if (activeFret == 0) left else left + (activeFret - firstFret + 0.5f) * fretWidth
+            val y = bottom - activeString * stringGap
+            if (x in left..right) {
+                paint.color = Color.rgb(255, 145, 55)
+                paint.setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(255, 104, 24))
+                canvas.drawCircle(x, y, dp(9).toFloat(), paint)
+                paint.clearShadowLayer()
+                paint.color = Color.WHITE
+                paint.textSize = dp(10).toFloat()
+                canvas.drawText(activeFret.toString(), x, y + dp(3), paint)
+            }
+        }
+        paint.color = Color.rgb(255, 190, 130)
+        paint.textSize = dp(10).toFloat()
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        canvas.drawText(
+            if (activeFret >= 0) "AKTUELLER TON · BUND $activeFret" else "GITARREN-GRIFFBILD",
+            width / 2f, height - dp(3).toFloat(), paint
+        )
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}
+
+private class SimpleTextWatcher(val changed:(String)->Unit): android.text.TextWatcher {''',
+"add live fretboard renderer")
+
+checks = {
+    "transparent fullscreen overlay": "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, false" in src and "android.view.Gravity.FILL" in src and "ColorDrawable(Color.TRANSPARENT)" in src,
+    "full-screen overlay has no opaque card": "setColor(Color.argb(244, 18, 25, 32))" not in src,
+    "original melody displays fretboard": "SongbookMelodyFretboard(requireContext())" in src and "overlayFretboard.setNote" in src,
+    "original melody displays live tablature": "renderOriginalTabWindow(it, tabBeat)" in src and 'if (note.startBeat == beat) "[\${note.fret}]"' in src,
+    "fretboard renderer exists": "private class SongbookMelodyFretboard" in src,
+}
+failed = [name for name, ok in checks.items() if not ok]
+if failed:
+    raise SystemExit("SONGBOOK FULLSCREEN TAB/FRETBOARD VALIDATION FAILED: " + ", ".join(failed))
+
 checks = {
     "current chord orange glow": "setShadowLayer(dp(13).toFloat()" in src,
     "lyrics orange glow": "Color.rgb(255, 177, 105)" in src and "setShadowLayer(dp(9).toFloat()" in src,
