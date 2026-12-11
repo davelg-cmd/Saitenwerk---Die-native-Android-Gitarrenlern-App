@@ -379,11 +379,159 @@ replace_once(
         }''',
 "blur the complete app including bottom navigation")
 
+
+replace_once(
+'''        overlayCard.addView(overlayChordCarousel, LinearLayout.LayoutParams(-1, dp(104)))
+''',
+'''        // Chords are rendered directly above their matching lyric rows.
+''',
+"remove large chord display above lyrics")
+
+replace_once(
+'''            val lineChordIndices = overlayChordTimeline.indices.filter { overlayChordTimeline[it].line == index }
+            val progressedChord = lineChordIndices.lastOrNull { overlayChordTimeline[it].position <= lineProgress + 0.015f }
+            val playerMatchedChord = lineChordIndices.lastOrNull {
+                overlayChordTimeline[it].position <= lineProgress + 0.015f && overlayChordTimeline[it].name.equals(chordName, ignoreCase = true)
+            }
+            val fallbackChordIndex = overlayChordTimeline.indexOfLast { it.line <= index }
+            val activeChordIndex = playerMatchedChord ?: progressedChord ?: fallbackChordIndex.takeIf { it >= 0 } ?: 0
+            val activeTimelineChord = overlayChordTimeline.getOrNull(activeChordIndex)?.name?.takeIf { it.isNotBlank() } ?: chordName
+            val chordIndexChanged = activeChordIndex != lastOverlayChordIndex
+            val chordShift = if (lastOverlayChordIndex >= 0) activeChordIndex - lastOverlayChordIndex else 0
+            overlayChordViews.forEachIndexed { slot, chordView ->
+                val offset = slot - 2
+                val item = overlayChordTimeline.getOrNull(activeChordIndex + offset)
+                val itemName = item?.name ?: if (offset == 0 && chordName.isNotBlank() && chordName != "—") chordName else null
+                if (itemName == null) chordView.visibility = View.INVISIBLE else {
+                    chordView.visibility = View.VISIBLE; chordView.text = itemName
+                    val distance = kotlin.math.abs(offset)
+                    val targetAlpha = when (distance) { 0 -> 1f; 1 -> 0.48f; else -> 0.16f }
+                    val targetScale = when (distance) { 0 -> 1.08f; 1 -> 0.90f; else -> 0.76f }
+                    chordView.setTextColor(if (offset == 0) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
+                    chordView.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.argb(if (offset == 0) 24 else 9, 255, 145, 55))
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(if (offset == 0) 2 else 1), Color.argb(if (offset == 0) 145 else 58, 255, 145, 55))
+                    }
+                    chordView.textSize = when (distance) { 0 -> 30f; 1 -> 22f; else -> 17f }
+                    chordView.setTypeface(chordView.typeface, if (offset == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    if (offset == 0) chordView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))
+                    else chordView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+                    chordView.scaleX = targetScale; chordView.scaleY = targetScale
+                    val width = overlayChordCarousel.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                    val spacing = (width * 0.285f).coerceAtMost(dp(138).toFloat())
+                    val targetX = offset * spacing
+                    if (lastOverlayChordIndex < 0) {
+                        chordView.translationX = targetX
+                        chordView.alpha = targetAlpha
+                    } else if (chordIndexChanged) {
+                        // Animate from the actual current position; do not jump to a synthetic slot.
+                        chordView.animate().cancel()
+                        chordView.animate().translationX(targetX).alpha(targetAlpha)
+                            .setDuration(420L)
+                            .setInterpolator(android.view.animation.LinearInterpolator())
+                            .start()
+                    }
+                    // Keep the current animated position on unchanged 250ms playback polls.
+                }
+            }
+            if (chordIndexChanged) lastOverlayChordIndex = activeChordIndex
+            if (activeTimelineChord.isNotBlank())
+                overlayChordViews.getOrNull(2)?.contentDescription = "Aktueller Akkord: $activeTimelineChord"
+''',
+'''            val lineChordIndices = overlayChordTimeline.indices.filter { overlayChordTimeline[it].line == index }
+            val progressedChord = lineChordIndices.lastOrNull { overlayChordTimeline[it].position <= lineProgress + 0.015f }
+            val playerMatchedChord = lineChordIndices.lastOrNull {
+                overlayChordTimeline[it].position <= lineProgress + 0.015f && overlayChordTimeline[it].name.equals(chordName, ignoreCase = true)
+            }
+            val fallbackChordIndex = overlayChordTimeline.indexOfLast { it.line <= index }
+            val activeChordIndex = playerMatchedChord ?: progressedChord ?: fallbackChordIndex.takeIf { it >= 0 } ?: 0
+            val activeTimelineChord = overlayChordTimeline.getOrNull(activeChordIndex)?.name?.takeIf { it.isNotBlank() } ?: chordName
+            val chordIndexChanged = activeChordIndex != lastOverlayChordIndex
+            if (chordIndexChanged) lastOverlayChordIndex = activeChordIndex
+''',
+"replace top chord carousel with active chord tracking")
+
+replace_once(
+'''            val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size ||
+                cleanOverlayLines.indices.any { i -> overlayLyricViews.getOrNull(i)?.text?.toString() != cleanOverlayLines[i] }
+            if (lyricsChanged) {
+                overlayLyricStack.removeAllViews()
+                overlayLyricViews.clear()
+                lastOverlayLyricIndex = -1
+                cleanOverlayLines.forEach { cleanLine ->
+                    val lineView = label(cleanLine, 20f, Color.rgb(255, 190, 130)).apply {
+                        gravity = android.view.Gravity.CENTER
+                        maxLines = 3
+                        setPadding(dp(8), dp(12), dp(8), dp(12))
+                        setTypeface(typeface, android.graphics.Typeface.NORMAL)
+                    }
+                    overlayLyricViews.add(lineView)
+                    overlayLyricStack.addView(lineView, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ))
+                }
+            }
+            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
+                val distance = kotlin.math.abs(lineIndex - index)
+''',
+'''            val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size ||
+                cleanOverlayLines.indices.any { i -> overlayLyricViews.getOrNull(i)?.contentDescription?.toString() != cleanOverlayLines[i] }
+            if (lyricsChanged) {
+                overlayLyricStack.removeAllViews()
+                overlayLyricViews.clear()
+                lastOverlayLyricIndex = -1
+                cleanOverlayLines.forEach { cleanLine ->
+                    val lineView = label("", 20f, Color.rgb(255, 190, 130)).apply {
+                        gravity = android.view.Gravity.CENTER
+                        maxLines = 4
+                        setPadding(dp(8), dp(12), dp(8), dp(12))
+                        setTypeface(typeface, android.graphics.Typeface.NORMAL)
+                        contentDescription = cleanLine
+                    }
+                    overlayLyricViews.add(lineView)
+                    overlayLyricStack.addView(lineView, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ))
+                }
+            }
+            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
+                val rowChords = overlayChordTimeline.indices.filter { overlayChordTimeline[it].line == lineIndex }
+                val activeRowChord = activeChordIndex.takeIf { it in rowChords }
+                val chordSignature = rowChords.joinToString("|") { overlayChordTimeline[it].name } + ":" + (activeRowChord ?: -1)
+                if (lineView.tag != chordSignature) {
+                    val rowText = android.text.SpannableStringBuilder()
+                    rowChords.forEachIndexed { chordPosition, chordTimelineIndex ->
+                        val chord = overlayChordTimeline[chordTimelineIndex].name
+                        val start = rowText.length
+                        rowText.append(chord)
+                        val end = rowText.length
+                        val isCurrentChord = chordTimelineIndex == activeRowChord
+                        rowText.setSpan(android.text.style.ForegroundColorSpan(
+                            if (isCurrentChord) Color.rgb(255, 145, 55) else Color.rgb(224, 153, 99)
+                        ), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        rowText.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                            start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        rowText.setSpan(android.text.style.RelativeSizeSpan(0.82f),
+                            start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        if (isCurrentChord) rowText.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(255, 145, 55)),
+                            start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        if (chordPosition < rowChords.lastIndex) rowText.append("     ")
+                    }
+                    if (rowChords.isNotEmpty()) rowText.append("\\n")
+                    rowText.append(cleanOverlayLines[lineIndex])
+                    lineView.text = rowText
+                    lineView.tag = chordSignature
+                }
+                val distance = kotlin.math.abs(lineIndex - index)
+''',
+"show each chord above its matching lyric line")
+
 checks = {
     "no chord diagram": "val overlayChordDiagram = SongbookChordDiagram(requireContext())" not in src and "overlayChordDiagram.setChord" not in src and "val overlayChordText = label" not in src,
-    "five-slot chord timeline": "val overlayChordTimeline = buildList<KaraokeChord>" in src and "overlayChordViews = (0 until 5)" in src and "val activeChordIndex = playerMatchedChord" in src,
-    "center chord glow": "offset == 0) Color.rgb(255, 151, 65)" in src and "targetX = offset * spacing" in src,
-    "right-to-left chord motion": "chordView.animate().translationX(targetX)" in src and "Keep the current animated position on unchanged 250ms playback polls" in src and "LinearInterpolator()" in src,
+    "per-line chord rows": "val rowChords = overlayChordTimeline.indices.filter { overlayChordTimeline[it].line == lineIndex }" in src and "rowText.append(\"\\n\")" in src and "overlayCard.addView(overlayChordCarousel" not in src,
+    "inline chord highlighting": "val isCurrentChord = chordTimelineIndex == activeRowChord" in src and "Color.rgb(255, 145, 55)" in src,
+    "no large chord carousel": "overlayCard.addView(overlayChordCarousel" not in src and "overlayChordDiagram" not in src,
     "centered lyric scrolling": "ValueAnimator.ofInt(startY, targetY)" in src and "overlayLyricScrollAnimator?.cancel()" in src and "lastOverlayLyricIndex != index" in src and "secondsToNextLine * 1000.0" in src,
     "first and last lyric centering": "overlayLyricScroller.height / 2 - overlayLyricViews.first().height / 2" in src and "overlayLyricViews.last().height / 2" in src and "SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1" in src,
     "lyric refresh on song change": "val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size" in src,
@@ -394,4 +542,4 @@ checks = {
 failed = [name for name, ok in checks.items() if not ok]
 if failed: raise SystemExit("CENTERED SONGBOOK OVERLAY VALIDATION FAILED: " + ", ".join(failed))
 path.write_text(src, encoding="utf-8")
-print("CENTERED SONGBOOK OVERLAY: PASS – complete app/navigation blur; chord carousel no longer snaps on 250ms polls; lyrics scroll linearly across their timed interval; safe areas respected.")
+print("CENTERED SONGBOOK OVERLAY: PASS – full app/navigation blur; no large chord header; chords are shown above their matching lyric lines with synchronized orange highlighting; smooth lyric scrolling; safe areas respected.")
