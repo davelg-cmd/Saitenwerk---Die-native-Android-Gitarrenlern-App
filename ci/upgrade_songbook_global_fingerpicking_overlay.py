@@ -119,7 +119,7 @@ overlay_code = '''        val rows = mutableListOf<View>()
         fun refreshPlaybackOverlay() {
             val index = activeLine.takeIf { it in lines.indices } ?: 0
             val lyric = lines.getOrNull(index).orEmpty()
-                .replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "").trim()
+                .let { line -> if (line.startsWith("[[CHORDS:")) line.substringAfter("]]") else line }.trim()
             val chordFromPlayer = currentChord.text.toString().substringAfter(":").trim()
             val chordFromMap = chordMap.optString(index.toString(), "").split("·")
                 .firstOrNull()?.trim().orEmpty()
