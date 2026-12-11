@@ -316,7 +316,7 @@ checks = {
     "five-slot chord timeline": "val overlayChordTimeline = buildList<KaraokeChord>" in src and "overlayChordViews = (0 until 5)" in src and "val activeChordIndex = playerMatchedChord" in src,
     "center chord glow": "offset == 0) Color.rgb(255, 151, 65)" in src and "targetX = offset * spacing" in src,
     "right-to-left chord motion": "(offset + chordShift) * spacing" in src and "chordView.animate().translationX(targetX)" in src,
-    "centered lyric scrolling": "overlayLyricScroller.smoothScrollTo(0, targetY)" in src and "lastOverlayLyricIndex != index" in src,
+    "centered lyric scrolling": "ValueAnimator.ofInt(startY, targetY)" in src and "overlayLyricScrollAnimator?.cancel()" in src and "lastOverlayLyricIndex != index" in src,
     "first and last lyric centering": "overlayLyricScroller.height / 2 - overlayLyricViews.first().height / 2" in src and "overlayLyricViews.last().height / 2" in src and "SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1" in src,
     "lyric refresh on song change": "val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size" in src,
     "system bar insets": "WindowInsets.Type.systemBars()" in src and "safeTopBottom.first, 0, safeTopBottom.second" in src,
