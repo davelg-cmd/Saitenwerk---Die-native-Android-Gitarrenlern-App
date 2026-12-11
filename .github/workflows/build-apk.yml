@@ -2031,6 +2031,14 @@ jobs:
           python3 -m py_compile ci/fix_songbook_overlay_lifecycle.py
           python3 ci/fix_songbook_overlay_lifecycle.py
 
+      - name: Gemeinsame Gitarren-Audio-Engine gegen Start-Stopp-Rennen absichern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_guitar_audio_engine_restart.py
+          python3 ci/fix_guitar_audio_engine_restart.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
