@@ -311,18 +311,86 @@ replace_once(
         })''',
 "make stop button larger and lift it above navigation area")
 
+replace_once(
+'''                    if (chordIndexChanged && lastOverlayChordIndex >= 0) {
+                        chordView.animate().cancel()
+                        chordView.translationX = (offset + chordShift) * spacing
+                        chordView.alpha = targetAlpha * 0.70f
+                        chordView.animate().translationX(targetX).alpha(targetAlpha)
+                            .setDuration(560L)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                            .start()
+                    } else { chordView.translationX = targetX; chordView.alpha = targetAlpha }''',
+'''                    if (lastOverlayChordIndex < 0) {
+                        chordView.translationX = targetX
+                        chordView.alpha = targetAlpha
+                    } else if (chordIndexChanged) {
+                        // Animate from the actual current position; do not jump to a synthetic slot.
+                        chordView.animate().cancel()
+                        chordView.animate().translationX(targetX).alpha(targetAlpha)
+                            .setDuration(420L)
+                            .setInterpolator(android.view.animation.LinearInterpolator())
+                            .start()
+                    }
+                    // Keep the current animated position on unchanged 250ms playback polls.''',
+"prevent chord carousel snapping between playback polls")
+
+replace_once(
+'''                        overlayLyricScrollAnimator = android.animation.ValueAnimator.ofInt(startY, targetY).apply {
+                            duration = 620L
+                            interpolator = android.view.animation.DecelerateInterpolator(1.5f)
+                            addUpdateListener { animation ->
+                                overlayLyricScroller.scrollTo(0, animation.animatedValue as Int)
+                            }
+                            start()
+                        }''',
+'''                        val secondsToNextLine = (nextLineStart - lineStart).coerceIn(0.9, 2.8)
+                        overlayLyricScrollAnimator = android.animation.ValueAnimator.ofInt(startY, targetY).apply {
+                            // Scroll linearly across the complete lyric interval, not as a short jump.
+                            duration = (secondsToNextLine * 1000.0).toLong()
+                            interpolator = android.view.animation.LinearInterpolator()
+                            addUpdateListener { animation ->
+                                overlayLyricScroller.scrollTo(0, animation.animatedValue as Int)
+                            }
+                            start()
+                        }''',
+"make lyric movement continuous across timed line interval")
+
+replace_once(
+'''        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                root.setRenderEffect(
+                    if (enabled) android.graphics.RenderEffect.createBlurEffect(
+                        dp(15).toFloat(), dp(15).toFloat(), android.graphics.Shader.TileMode.CLAMP
+                    ) else null
+                )
+            }
+        }''',
+'''        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                // Activity decor includes the bottom navigation and sibling app content.
+                val activityDecor = requireActivity().window.decorView
+                activityDecor.setRenderEffect(
+                    if (enabled) android.graphics.RenderEffect.createBlurEffect(
+                        dp(18).toFloat(), dp(18).toFloat(), android.graphics.Shader.TileMode.CLAMP
+                    ) else null
+                )
+            }
+        }''',
+"blur the complete app including bottom navigation")
+
 checks = {
     "no chord diagram": "val overlayChordDiagram = SongbookChordDiagram(requireContext())" not in src and "overlayChordDiagram.setChord" not in src and "val overlayChordText = label" not in src,
     "five-slot chord timeline": "val overlayChordTimeline = buildList<KaraokeChord>" in src and "overlayChordViews = (0 until 5)" in src and "val activeChordIndex = playerMatchedChord" in src,
     "center chord glow": "offset == 0) Color.rgb(255, 151, 65)" in src and "targetX = offset * spacing" in src,
-    "right-to-left chord motion": "(offset + chordShift) * spacing" in src and "chordView.animate().translationX(targetX)" in src,
-    "centered lyric scrolling": "ValueAnimator.ofInt(startY, targetY)" in src and "overlayLyricScrollAnimator?.cancel()" in src and "lastOverlayLyricIndex != index" in src,
+    "right-to-left chord motion": "chordView.animate().translationX(targetX)" in src and "Keep the current animated position on unchanged 250ms playback polls" in src and "LinearInterpolator()" in src,
+    "centered lyric scrolling": "ValueAnimator.ofInt(startY, targetY)" in src and "overlayLyricScrollAnimator?.cancel()" in src and "lastOverlayLyricIndex != index" in src and "secondsToNextLine * 1000.0" in src,
     "first and last lyric centering": "overlayLyricScroller.height / 2 - overlayLyricViews.first().height / 2" in src and "overlayLyricViews.last().height / 2" in src and "SAITENWERK_CENTERED_LYRIC_SAFE_PADDING_V1" in src,
     "lyric refresh on song change": "val lyricsChanged = overlayLyricViews.size != cleanOverlayLines.size" in src,
     "system bar insets": "WindowInsets.Type.systemBars()" in src and "safeTopBottom.first, 0, safeTopBottom.second" in src,
-    "original melody mode separate": "overlayFretboard.setNote" in src and "overlayChordCarousel.visibility = View.GONE" in src,
+    "full activity navigation blur": "val activityDecor = requireActivity().window.decorView" in src and "activityDecor.setRenderEffect" in src,\n    "original melody mode separate": "overlayFretboard.setNote" in src and "overlayChordCarousel.visibility = View.GONE" in src,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed: raise SystemExit("CENTERED SONGBOOK OVERLAY VALIDATION FAILED: " + ", ".join(failed))
 path.write_text(src, encoding="utf-8")
-print("CENTERED SONGBOOK OVERLAY: PASS – current chord centered and glowing; upcoming chords move right-to-left and fade; current lyric line centered; system bars respected.")
+print("CENTERED SONGBOOK OVERLAY: PASS – complete app/navigation blur; chord carousel no longer snaps on 250ms polls; lyrics scroll linearly across their timed interval; safe areas respected.")
