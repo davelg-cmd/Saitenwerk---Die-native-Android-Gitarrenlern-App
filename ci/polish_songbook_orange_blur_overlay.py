@@ -72,16 +72,15 @@ blur_function = '''        fun setSongbookPlaybackBackgroundBlur(enabled: Boolea
 
 '''
 replace_once(
-'''        fun showPlaybackOverlay() {
-            refreshPlaybackOverlay()
+'''            refreshPlaybackOverlay()
             overlayStopButton.visibility = View.VISIBLE''',
-'''        fun showPlaybackOverlay() {
-            refreshPlaybackOverlay()
+'''            refreshPlaybackOverlay()
             setSongbookPlaybackBackgroundBlur(true)
             overlayStopButton.visibility = View.VISIBLE''',
 "activate full app background blur")
 replace_once(
 '''        fun hidePlaybackOverlay() {
+            setSongbookPlaybackBackgroundBlur(false)
             overlayStopButton.visibility = View.GONE
             if (playbackOverlay.isShowing) playbackOverlay.dismiss()
         }''',
