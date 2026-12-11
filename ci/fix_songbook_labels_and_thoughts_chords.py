@@ -35,16 +35,12 @@ new_map = '''        val chordMap = org.json.JSONObject().apply {
         }
         val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)
         val gedankenChordProgression = listOf(
-            // First stanza follows the CC0 C-major score chord changes line by line.
-            listOf("C", "G7", "C"), listOf("C"),
-            listOf("G7", "C"), listOf("C"),
-            listOf("E7", "Am"), listOf("G7", "C"),
-            listOf("F", "C", "G7"), listOf("C"),
-            // Repeat the same harmony for the second stanza and resolve to C.
-            listOf("C", "G7", "C"), listOf("C"),
-            listOf("G7", "C"), listOf("C"),
-            listOf("E7", "Am"), listOf("G7", "C"),
-            listOf("F", "C", "G7", "C")
+            // CC0 C-major score: C | G7 | C | C-G7-C | E7-Am | G7-C | F | C-G7-C.
+            listOf("C"), listOf("G7"), listOf("C"), listOf("C", "G7", "C"),
+            listOf("E7", "Am"), listOf("G7", "C"), listOf("F"), listOf("C", "G7", "C"),
+            // The same eight-line melody/harmony is repeated for stanza two.
+            listOf("C"), listOf("G7"), listOf("C"), listOf("C", "G7", "C"),
+            listOf("E7", "Am"), listOf("G7", "C"), listOf("F"), listOf("C", "G7", "C")
         )
         if (isGedankenSindFrei) {
             chordMap.keys().asSequence().toList().forEach { chordMap.remove(it) }
@@ -101,12 +97,12 @@ old_controls = '''        val localControls = LinearLayout(requireContext()).app
         addSongControl(localStopButton, false)'''
 new_controls = '''        // SAITENWERK_SONGBOOK_CLEAR_CONTROL_LABELS_V1
         val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        val localPlayButton = button("▶  Rhythmus-Begleitung")
+        val localPlayButton = button("▶  Akkord-Rhythmus")
         val localStopButton = button("■  Stopp")
         val hasSingAlongChords = song.chords.isNotEmpty() || visibleSongChords.isNotEmpty()
         val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
-        val localMelodyButton = localMelodyScore?.let { button("♪  Original zupfen") }
-        val localSingAlongButton = if (hasSingAlongChords) button("♪  Akkorde zum Gesang") else null
+        val localMelodyButton = localMelodyScore?.let { button("♪  Originalmelodie zupfen") }
+        val localSingAlongButton = if (hasSingAlongChords) button("♪  Gesang mit Akkorden") else null
         val songControlButtons = listOfNotNull(localPlayButton, localMelodyButton, localSingAlongButton, localStopButton)
         songControlButtons.chunked(2).forEachIndexed { rowIndex, rowButtons ->
             val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
@@ -142,11 +138,11 @@ for old, new in [
 checks = {
     "line chord progression": "gedankenChordProgression.forEachIndexed" in s,
     "E7 and Am transitions": 'listOf("E7", "Am")' in s,
-    "final C cadence": 'listOf("F", "C", "G7", "C")' in s,
+    "final C cadence": 'listOf("C", "G7", "C")' in s,
     "correct chord set, no F7": 'listOf("C", "G7", "E7", "Am", "F")' in s,
-    "clear rhythm label": 'button("▶  Rhythmus-Begleitung")' in s,
-    "clear original melody label": 'button("♪  Original zupfen")' in s,
-    "clear sing-along label": 'button("♪  Akkorde zum Gesang")' in s,
+    "clear rhythm label": 'button("▶  Akkord-Rhythmus")' in s,
+    "clear original melody label": 'button("♪  Originalmelodie zupfen")' in s,
+    "clear sing-along label": 'button("♪  Gesang mit Akkorden")' in s,
     "two-row phone layout": "songControlButtons.chunked(2)" in s,
     "original note score retained": "score.notes.forEach" in s,
     "chordal sing-along retained": "GuitarAudioEngine.playChord(" in s
