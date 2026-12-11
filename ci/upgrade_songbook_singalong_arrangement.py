@@ -10,15 +10,17 @@ old_button = '''        val localMelodyScore = SongbookMelodyGenerator.findOrigi
         val localMelodyButton = localMelodyScore?.let { button("♪  Melodie") }'''
 new_button = '''        // Sing-along playback is a chordal guitar accompaniment, not a solo-note score.
         val hasSingAlongChords = song.chords.isNotEmpty() || visibleSongChords.isNotEmpty()
-        val localMelodyButton = if (hasSingAlongChords) button("♪  Mitsingen") else null'''
+        val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
+        val localMelodyButton = localMelodyScore?.let { button("♪  Zupfmelodie") }
+        val localSingAlongButton = if (hasSingAlongChords) button("♪  Mitsingen") else null'''
 if old_button in s:
     s = s.replace(old_button, new_button, 1)
 elif new_button not in s:
     raise SystemExit("Sing-along button anchor mismatch")
 
-s = s.replace('localMelodyButton?.text = "♪  Melodie"', 'localMelodyButton?.text = "♪  Mitsingen"')
-start = s.find("        localMelodyButton?.setOnClickListener melodyClick@{")
-end = s.find("        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {", start)
+s = s.replace('localMelodyButton?.text = "♪  Melodie"', 'localSingAlongButton?.text = "♪  Mitsingen"')
+start = s.find("        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {")
+end = start
 if start < 0 or end < 0:
     if "fun scheduleSingAlongStep(token: Int)" in s and 'button("♪  Mitsingen")' in s:
         print("SONGBOOK SING-ALONG: already installed")
@@ -89,8 +91,8 @@ replacement = r'''        // Resolve German and international chord spellings to
                 next, (targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             )
         }
-        localMelodyButton?.setOnClickListener singAlongClick@{
-            val singAlongButton = localMelodyButton ?: return@singAlongClick
+        localSingAlongButton?.setOnClickListener singAlongClick@{
+            val singAlongButton = localSingAlongButton ?: return@singAlongClick
             if (singAlongActive) {
                 pauseLocalPlayback(reset = false)
                 status?.text = "Sing-along pausiert."
@@ -138,7 +140,7 @@ new_pause = '''        fun pauseLocalPlayback(reset: Boolean = false) {
             localPlaying = false
             singAlongActive = false
             localMelodyButton?.text = "♪  Mitsingen"
-            localMelodyButton?.isEnabled = true
+            localSingAlongButton?.isEnabled = true
             localPlaybackActive = false'''
 if old_pause in s:
     s = s.replace(old_pause, new_pause, 1)
