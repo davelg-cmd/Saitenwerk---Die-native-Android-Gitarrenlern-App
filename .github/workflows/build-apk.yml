@@ -1971,7 +1971,7 @@ jobs:
 
       - name: Songbook – Video-Play und Akkordbegleitung eindeutig beschriften
         env:
-          PROJECT_DIR: ${{ github.workspace }}/saitenwerk
+          PROJECT_DIR: ${{ github.workspace }}/extracted-project
         run: |
           python3 -m py_compile ci/fix_songbook_play_button_labels.py
           python3 ci/fix_songbook_play_button_labels.py
