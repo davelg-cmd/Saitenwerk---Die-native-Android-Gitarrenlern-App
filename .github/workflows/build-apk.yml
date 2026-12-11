@@ -1912,6 +1912,14 @@ jobs:
           python3 -m py_compile ci/improve_songbook_folk_arrangement.py
           python3 ci/improve_songbook_folk_arrangement.py
 
+      - name: Natürliche Fingerpicking-Begleitung für Der Mond ist aufgegangen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_fingerpicking.py
+          python3 ci/upgrade_songbook_fingerpicking.py
+
       - name: Gemeinfreie Song-Akkorde und Heidenröslein-Takt aus Notenquellen korrigieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
