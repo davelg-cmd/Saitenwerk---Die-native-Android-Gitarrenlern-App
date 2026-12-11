@@ -304,6 +304,160 @@ replace_once(
 private class SimpleTextWatcher(val changed:(String)->Unit): android.text.TextWatcher {''',
 "add live fretboard renderer")
 
+
+# Rebuild the accompaniment overlay as a full-height, vertically balanced stage:
+# pattern at the top, a large chord diagram, and a multi-line animated lyric viewport.
+replace_once(
+'''        val overlayLyricText = label("Liedtext wird geladen …", 16f, Color.rgb(255, 177, 105)).apply {
+            gravity = android.view.Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(226, 105, 28))
+            setPadding(dp(8), dp(3), dp(8), dp(2))
+        }''',
+'''        val overlayLyricText = label("Liedtext wird geladen …", 16f, Color.rgb(255, 177, 105)).apply {
+            gravity = android.view.Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setShadowLayer(dp(9).toFloat(), 0f, 0f, Color.rgb(226, 105, 28))
+            setPadding(dp(8), dp(3), dp(8), dp(2))
+        }
+        val overlayChordDiagram = SongbookChordDiagram(requireContext())
+        val overlayLyricStack = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+        }
+        val overlayLyricScroller = android.widget.ScrollView(requireContext()).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(overlayLyricStack, android.widget.ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val overlayLyricViews = mutableListOf<TextView>()
+        var lastOverlayLyricIndex = -1''',
+"create multi-line animated lyric viewport")
+replace_once(
+'''        overlayCard.addView(overlayPatternText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayChordText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayLyricText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayFretboard, LinearLayout.LayoutParams(-1, dp(142)))
+        overlayCard.addView(overlayTabText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayStopButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+            topMargin = dp(8)
+        })''',
+'''        overlayCard.addView(overlayPatternText, LinearLayout.LayoutParams(-1, dp(48)))
+        overlayCard.addView(overlayChordText, LinearLayout.LayoutParams(-1, dp(44)))
+        overlayCard.addView(overlayChordDiagram, LinearLayout.LayoutParams(-1, dp(190)))
+        overlayCard.addView(overlayLyricScroller, LinearLayout.LayoutParams(
+            -1, 0, 1f
+        ).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(8)
+        })
+        overlayCard.addView(overlayFretboard, LinearLayout.LayoutParams(-1, dp(142)))
+        overlayCard.addView(overlayTabText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        overlayCard.addView(overlayStopButton, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(4)
+        })''',
+"full-height vertical playback hierarchy")
+replace_once(
+'''            val index = activeLine.takeIf { it in lines.indices } ?: 0
+            val lyric = lines.getOrNull(index).orEmpty()
+                .let { line -> if (line.startsWith("[[CHORDS:")) line.substringAfter("]]") else line }.trim()
+            val chordFromPlayer = currentChord.text.toString().substringAfter(":").trim()
+            val chordFromMap = chordMap.optString(index.toString(), "").split("·")
+                .firstOrNull()?.trim().orEmpty()
+            overlayChordText.text = (chordFromPlayer.takeIf { it.isNotBlank() && it != "—" }
+                ?: chordFromMap).ifBlank { "—" }
+            overlayLyricText.text = lyric.ifBlank { song.title }
+            overlayPatternText.text = overlayPatternLabel''',
+'''            val index = activeLine.takeIf { it in lines.indices } ?: 0
+            val chordFromPlayer = currentChord.text.toString().substringAfter(":").trim()
+            val chordFromMap = chordMap.optString(index.toString(), "").split("·")
+                .firstOrNull()?.trim().orEmpty()
+            val chordName = (chordFromPlayer.takeIf { it.isNotBlank() && it != "—" }
+                ?: chordFromMap).ifBlank { "—" }
+            overlayChordText.text = chordName
+            overlayChordDiagram.setChord(chordName)
+            overlayPatternText.text = overlayPatternLabel
+
+            if (overlayLyricViews.size != lines.size) {
+                overlayLyricStack.removeAllViews()
+                overlayLyricViews.clear()
+                lines.forEach { rawLine ->
+                    val cleanLine = rawLine.let {
+                        if (it.startsWith("[[CHORDS:")) it.substringAfter("]]") else it
+                    }.trim().ifBlank { " " }
+                    val lineView = label(cleanLine, 20f, Color.rgb(255, 190, 130)).apply {
+                        gravity = android.view.Gravity.CENTER
+                        maxLines = 3
+                        setPadding(dp(8), dp(12), dp(8), dp(12))
+                        setTypeface(typeface, android.graphics.Typeface.NORMAL)
+                    }
+                    overlayLyricViews.add(lineView)
+                    overlayLyricStack.addView(lineView, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ))
+                }
+            }
+            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
+                val distance = kotlin.math.abs(lineIndex - index)
+                if (lineIndex == index) {
+                    lineView.setTextColor(Color.rgb(255, 151,  sixtyFive))
+                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.BOLD)
+                    lineView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))
+                    lineView.alpha = 1f
+                } else {
+                    lineView.setTextColor(Color.rgb(255, 190, 130))
+                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.NORMAL)
+                    lineView.clearShadowLayer()
+                    lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
+                        else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
+                }
+                if (lineIndex == index && lastOverlayLyricIndex != index) {
+                    lineView.translationY = dp(24).toFloat()
+                    lineView.animate().alpha(1f).translationY(0f).setDuration(420L).start()
+                }
+            }
+            if (lastOverlayLyricIndex != index) {
+                lastOverlayLyricIndex = index
+                overlayLyricScroller.post {
+                    val current = overlayLyricViews.getOrNull(index)
+                    if (current != null) {
+                        val targetY = (current.top - (overlayLyricScroller.height - current.height) / 2)
+                            .coerceAtLeast(0)
+                        overlayLyricScroller.smoothScrollTo(0, targetY)
+                    }
+                }
+            }'''.replace("sixtyFive","65"),
+"animate and scroll current lyric line")
+replace_once(
+'''                overlayPatternText.visibility = View.GONE
+                overlayChordText.visibility = View.GONE
+                overlayLyricText.visibility = View.GONE
+                overlayFretboard.visibility = View.VISIBLE''',
+'''                overlayPatternText.visibility = View.GONE
+                overlayChordText.visibility = View.GONE
+                overlayChordDiagram.visibility = View.GONE
+                overlayLyricScroller.visibility = View.GONE
+                overlayLyricText.visibility = View.GONE
+                overlayFretboard.visibility = View.VISIBLE''',
+"hide accompaniment stack for original melody mode")
+replace_once(
+'''            overlayChordText.visibility = View.VISIBLE
+            overlayLyricText.visibility = View.VISIBLE
+            overlayPatternText.visibility = View.VISIBLE''',
+'''            overlayChordText.visibility = View.VISIBLE
+            overlayChordDiagram.visibility = View.VISIBLE
+            overlayLyricScroller.visibility = View.VISIBLE
+            overlayLyricText.visibility = View.GONE
+            overlayPatternText.visibility = View.VISIBLE''',
+"show accompaniment stack")
+
 checks = {
     "transparent fullscreen overlay": "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, false" in src and "android.view.Gravity.FILL" in src and "ColorDrawable(Color.TRANSPARENT)" in src,
     "full-screen overlay has no opaque card": "setColor(Color.argb(244, 18, 25, 32))" not in src,
