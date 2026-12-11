@@ -19,10 +19,10 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 rhythm = replace_once(
     rhythm,
-    '"der mond ist opgegaan" to FolkSource("4/4", 84),',
-    '"der mond ist opgegaan" to FolkSource("4/4", 96),',
+    '"der mond ist aufgegangen" to FolkSource("4/4", 84),',
+    '"der mond ist aufgegangen" to FolkSource("4/4", 96),',
     "practice tempo"
-) if '"der mond ist opgegaan" to FolkSource("4/4", 84),' in rhythm or '"der mond ist opgegaan" to FolkSource("4/4", 96),' in rhythm else rhythm
+) if '"der mond ist aufgegangen" to FolkSource("4/4", 84),' in rhythm or '"der mond ist aufgegangen" to FolkSource("4/4", 96),' in rhythm else rhythm
 
 # Use the exact normalized title; the arrangement is not applied to arbitrary PDF songs.
 method = '''    /** True only for the title whose calm 4/4 folk setting is arranged as fingerpicking. */
