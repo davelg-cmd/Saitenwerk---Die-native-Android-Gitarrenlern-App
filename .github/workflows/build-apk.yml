@@ -1920,6 +1920,19 @@ jobs:
           python3 -m py_compile ci/verify_public_domain_song_chords.py
           python3 ci/verify_public_domain_song_chords.py
 
+
+      - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle wrapper --gradle-version 8.10.2 --distribution-type bin
+          chmod +x gradlew
+          test -x gradlew
+          test -s gradle/wrapper/gradle-wrapper.jar
+          grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
@@ -1956,7 +1969,7 @@ jobs:
           echo "--- SONGBOOK KOTLIN DIAGNOSTIK 875-890 ---"
           nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n "875,890p"
           echo "--- ENDE DIAGNOSTIK ---"
-          gradle assembleDebug --build-cache --parallel --stacktrace
+          ./gradlew assembleDebug --build-cache --parallel --stacktrace
 
 
       # ------------------------------------------------------------
@@ -1974,6 +1987,8 @@ jobs:
           tar -czf "$BACKUP_DIR/source-project.tar.gz" \
             --exclude='saitenwerk-upload.jks' \
             --exclude='.gradle' \
+            --exclude='.kotlin' \
+            --exclude='*/.kotlin' \
             --exclude='build' \
             --exclude='*/build' \
             -C "$PROJECT_DIR" .
@@ -2009,6 +2024,25 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Sauberes Android-Studio-Projekt ohne Build-Caches vorbereiten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          CLEAN_PROJECT_DIR="$GITHUB_WORKSPACE/android-studio-project"
+          rm -rf "$CLEAN_PROJECT_DIR"
+          mkdir -p "$CLEAN_PROJECT_DIR"
+          cp -a "$PROJECT_DIR/." "$CLEAN_PROJECT_DIR/"
+          rm -rf "$CLEAN_PROJECT_DIR/.gradle" "$CLEAN_PROJECT_DIR/.kotlin"
+          rm -rf "$CLEAN_PROJECT_DIR/build" "$CLEAN_PROJECT_DIR/app/build"
+          rm -f "$CLEAN_PROJECT_DIR/local.properties"
+          test -x "$CLEAN_PROJECT_DIR/gradlew"
+          test -s "$CLEAN_PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar"
+          if find "$CLEAN_PROJECT_DIR" -type f \( -name '*.jks' -o -name '*.keystore' \) | grep -q .; then
+            echo "FEHLER: Keystore darf nicht im Quellprojekt-Artefakt liegen."
+            exit 1
+          fi
+
 
       # ------------------------------------------------------------
       # 11. Vollständiges Quellprojekt bereitstellen
@@ -2017,7 +2051,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Saitenwerk-Beta-Quellprojekt
-          path: ${{ env.PROJECT_DIR }}/
+          path: ${{ github.workspace }}/android-studio-project/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
