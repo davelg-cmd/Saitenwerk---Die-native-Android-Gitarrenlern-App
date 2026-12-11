@@ -141,7 +141,7 @@ for old, new in [
 
 checks = {
     "line chord progression": "gedankenChordProgression.forEachIndexed" in s,
-    "E7 and Am transitions": 'listOf("C", "E7", "Am")' in s,
+    "E7 and Am transitions": 'listOf("E7", "Am")' in s,
     "final C cadence": 'listOf("F", "C", "G7", "C")' in s,
     "correct chord set, no F7": 'listOf("C", "G7", "E7", "Am", "F")' in s,
     "clear rhythm label": 'button("▶  Rhythmus-Begleitung")' in s,
