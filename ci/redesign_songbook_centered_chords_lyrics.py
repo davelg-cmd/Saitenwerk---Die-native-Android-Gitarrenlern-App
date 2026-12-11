@@ -249,73 +249,36 @@ replace_once(
 "soften chord carousel motion")
 
 replace_once(
-'''            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
-                val distance = kotlin.math.abs(lineIndex - index)
-                if (lineIndex == index) {
-                    lineView.setTextColor(Color.rgb(255, 151, 65))
-                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.BOLD)
-                    lineView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))
-                    lineView.alpha = 1f
-                } else {
-                    lineView.setTextColor(Color.rgb(255, 190, 130))
-                    lineView.setTypeface(lineView.typeface, android.graphics.Typeface.NORMAL)
-                    lineView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-                    lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
+'''                    lineView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))''',
+'''                    lineView.setShadowLayer(dp(13).toFloat(), 0f, 0f, Color.rgb(255, 105, 24))
+                    lineView.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.argb(20, 255, 145, 55))
+                        cornerRadius = dp(11).toFloat()
+                        setStroke(dp(2), Color.argb(135, 255, 145, 55))
+                    }''',
+"add soft outline to active lyric")
+
+replace_once(
+'''                    lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
+                        else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)''',
+'''                    lineView.alpha = if (lineIndex < index) (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
                         else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
-                }
-                if (lineIndex == index && lastOverlayLyricIndex != index) {
-                    lineView.translationY = dp(24).toFloat()
-                    lineView.animate().alpha(1f).translationY(0f).setDuration(420L).start()
-                }
-            }
-            if (lastOverlayLyricIndex != index) {
-                lastOverlayLyricIndex = index
-                overlayLyricScroller.post {
-                    val current = overlayLyricViews.getOrNull(index)
-                    if (current != null) {
-                        val targetY = (current.top - (overlayLyricScroller.height - current.height) / 2)
-                            .coerceAtLeast(0)
-                        overlayLyricScroller.smoothScrollTo(0, targetY)
-                    }
-                }
-            }''',
-'''            val lyricLineChanged = lastOverlayLyricIndex != index
-            overlayLyricViews.forEachIndexed { lineIndex, lineView ->
-                val distance = kotlin.math.abs(lineIndex - index)
-                val isCurrent = lineIndex == index
-                val targetAlpha = if (isCurrent) 1f else if (lineIndex < index)
-                    (0.48f - distance * 0.075f).coerceAtLeast(0.10f)
-                else (0.34f - distance * 0.035f).coerceAtLeast(0.16f)
-                lineView.setTextColor(if (isCurrent) Color.rgb(255, 151, 65) else Color.rgb(255, 190, 130))
-                lineView.setTypeface(lineView.typeface, if (isCurrent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                lineView.setShadowLayer(if (isCurrent) dp(13).toFloat() else 0f, 0f, 0f,
-                    if (isCurrent) Color.rgb(255, 105, 24) else Color.TRANSPARENT)
-                lineView.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.argb(if (isCurrent) 20 else 5, 255, 145, 55))
-                    cornerRadius = dp(11).toFloat()
-                    setStroke(dp(if (isCurrent) 2 else 1),
-                        Color.argb(if (isCurrent) 135 else 34, 255, 145, 55))
-                }
-                if (lyricLineChanged) {
-                    lineView.animate().cancel()
-                    if (isCurrent) lineView.translationY = dp(18).toFloat()
-                    lineView.animate().alpha(targetAlpha)
-                        .translationY(if (isCurrent) 0f else lineView.translationY)
-                        .setDuration(560L)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.4f))
-                        .start()
-                } else {
-                    lineView.alpha = targetAlpha
-                }
-            }
-            if (lyricLineChanged) {
-                lastOverlayLyricIndex = index
-                overlayLyricScroller.post {
-                    val current = overlayLyricViews.getOrNull(index)
-                    if (current != null) {
-                        val targetY = (current.top - (overlayLyricScroller.height - current.height) / 2)
-                            .coerceAtLeast(0)
-                        overlayLyricScrollAnimator?.cancel()
+                    lineView.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.argb(5, 255, 145, 55))
+                        cornerRadius = dp(11).toFloat()
+                        setStroke(dp(1), Color.argb(34, 255, 145, 55))
+                    }''',
+"add subtle outline to inactive lyric lines")
+
+replace_once(
+'''                    lineView.animate().alpha(1f).translationY(0f).setDuration(420L).start()''',
+'''                    lineView.animate().alpha(1f).translationY(0f).setDuration(560L)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.4f)).start()''',
+"soften active lyric entrance")
+
+replace_once(
+'''                        overlayLyricScroller.smoothScrollTo(0, targetY)''',
+'''                        overlayLyricScrollAnimator?.cancel()
                         val startY = overlayLyricScroller.scrollY
                         overlayLyricScrollAnimator = android.animation.ValueAnimator.ofInt(startY, targetY).apply {
                             duration = 620L
@@ -324,11 +287,8 @@ replace_once(
                                 overlayLyricScroller.scrollTo(0, animation.animatedValue as Int)
                             }
                             start()
-                        }
-                    }
-                }
-            }''',
-"animate lyric fades and smoothly scroll the active line")
+                        }''',
+"replace jumping lyric scroll with smooth animation")
 
 replace_once(
 '''        val overlayStopButton = label("■", 24f, Color.rgb(255, 145, 55)).apply {''',
