@@ -35,13 +35,15 @@ new_map = '''        val chordMap = org.json.JSONObject().apply {
         }
         val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)
         val gedankenChordProgression = listOf(
-            listOf("C", "G7", "C"), listOf("C", "G7"),
-            listOf("C", "G7"), listOf("C", "G7"),
-            listOf("C", "E7", "Am"), listOf("G7", "C"),
+            // First stanza follows the CC0 C-major score chord changes line by line.
+            listOf("C", "G7", "C"), listOf("C"),
+            listOf("G7", "C"), listOf("C"),
+            listOf("E7", "Am"), listOf("G7", "C"),
             listOf("F", "C", "G7"), listOf("C"),
-            listOf("C", "G7", "C"), listOf("C", "G7"),
-            listOf("C", "G7"), listOf("C", "G7"),
-            listOf("C", "E7", "Am"), listOf("G7", "C"),
+            // Repeat the same harmony for the second stanza and resolve to C.
+            listOf("C", "G7", "C"), listOf("C"),
+            listOf("G7", "C"), listOf("C"),
+            listOf("E7", "Am"), listOf("G7", "C"),
             listOf("F", "C", "G7", "C")
         )
         if (isGedankenSindFrei) {
@@ -60,6 +62,24 @@ if old_map in s:
     s = s.replace(old_map, new_map, 1)
 elif "val gedankenChordProgression = listOf(" not in s:
     raise SystemExit("THOUGHTS SONG: chord map anchor mismatch")
+
+old_line_chords = '''            when {
+                positioned.isNotEmpty() -> positioned
+                fallback.isNotEmpty() -> fallback
+                song.chords.isNotEmpty() -> listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)])
+                else -> listOf(listOf("C", "Am", "F", "G")[lineIndex % 4])
+            }'''
+new_line_chords = '''            when {
+                isGedankenSindFrei -> gedankenChordProgression.getOrNull(lineIndex).orEmpty()
+                positioned.isNotEmpty() -> positioned
+                fallback.isNotEmpty() -> fallback
+                song.chords.isNotEmpty() -> listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)])
+                else -> listOf(listOf("C", "Am", "F", "G")[lineIndex % 4])
+            }'''
+if old_line_chords in s:
+    s = s.replace(old_line_chords, new_line_chords, 1)
+elif "isGedankenSindFrei -> gedankenChordProgression.getOrNull(lineIndex).orEmpty()" not in s:
+    raise SystemExit("THOUGHTS SONG: line chord priority anchor mismatch")
 
 old_controls = '''        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         val localPlayButton = button("▶  Begleitung")
