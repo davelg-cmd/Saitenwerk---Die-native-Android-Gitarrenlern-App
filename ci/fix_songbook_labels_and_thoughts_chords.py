@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Clarify song controls and correct the score-based chords for Die Gedanken sind frei."""
+import os
+from pathlib import Path
+
+path = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+s = path.read_text(encoding="utf-8")
+
+old_seed = '""",listOf("C", "G7", "G", "F"),"SsW-6Klbyto",95),'
+new_seed = '""",listOf("C", "G7", "E7", "Am", "F"),"SsW-6Klbyto",95),'
+if old_seed in s:
+    s = s.replace(old_seed, new_seed, 1)
+elif new_seed not in s:
+    raise SystemExit("THOUGHTS SONG: catalog chord seed anchor mismatch")
+
+old_map = '''        val chordMap = org.json.JSONObject().apply {
+            lines.forEachIndexed { index, line ->
+                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val chordNames = match?.groupValues?.getOrNull(1)?.split(",")
+                    ?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
+                if (chordNames.isNotEmpty()) put(index.toString(), chordNames.joinToString(" · "))
+            }
+        }
+        val visibleSongChords = (song.chords + lines.flatMap { line ->
+            Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)
+                ?.split(",")?.map { it.substringBefore("@").trim() }.orEmpty()
+        }).filter { it.isNotBlank() }.distinct()'''
+new_map = '''        val chordMap = org.json.JSONObject().apply {
+            lines.forEachIndexed { index, line ->
+                val match = Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)
+                val chordNames = match?.groupValues?.getOrNull(1)?.split(",")
+                    ?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }.orEmpty()
+                if (chordNames.isNotEmpty()) put(index.toString(), chordNames.joinToString(" · "))
+            }
+        }
+        val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)
+        val gedankenChordProgression = listOf(
+            listOf("C", "G7", "C"), listOf("C", "G7"),
+            listOf("C", "G7"), listOf("C", "G7"),
+            listOf("C", "E7", "Am"), listOf("G7", "C"),
+            listOf("F", "C", "G7"), listOf("C"),
+            listOf("C", "G7", "C"), listOf("C", "G7"),
+            listOf("C", "G7"), listOf("C", "G7"),
+            listOf("C", "E7", "Am"), listOf("G7", "C"),
+            listOf("F", "C", "G7", "C")
+        )
+        if (isGedankenSindFrei) {
+            chordMap.keys().asSequence().toList().forEach { chordMap.remove(it) }
+            gedankenChordProgression.forEachIndexed { index, chordNames ->
+                if (index in lines.indices) chordMap.put(index.toString(), chordNames.joinToString(" · "))
+            }
+        }
+        val visibleSongChords = if (isGedankenSindFrei) {
+            listOf("C", "G7", "E7", "Am", "F")
+        } else (song.chords + lines.flatMap { line ->
+            Regex("""^\\[\\[CHORDS:([^]]+)]]""").find(line)?.groupValues?.getOrNull(1)
+                ?.split(",")?.map { it.substringBefore("@").trim() }.orEmpty()
+        }).filter { it.isNotBlank() }.distinct()'''
+if old_map in s:
+    s = s.replace(old_map, new_map, 1)
+elif "val gedankenChordProgression = listOf(" not in s:
+    raise SystemExit("THOUGHTS SONG: chord map anchor mismatch")
+
+old_controls = '''        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        val localPlayButton = button("▶  Begleitung")
+        val localStopButton = button("■  Stopp")
+        // Sing-along playback is a chordal guitar accompaniment, not a solo-note score.
+        val hasSingAlongChords = song.chords.isNotEmpty() || visibleSongChords.isNotEmpty()
+        val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
+        val localMelodyButton = localMelodyScore?.let { button("♪  Zupfmelodie") }
+        val localSingAlongButton = if (hasSingAlongChords) button("♪  Mitsingen") else null
+        fun addSongControl(control: android.widget.Button, first: Boolean) {
+            localControls.addView(control, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                if (!first) leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        addSongControl(localPlayButton, true)
+        localMelodyButton?.let { addSongControl(it, false) }
+        localSingAlongButton?.let { addSongControl(it, false) }
+        addSongControl(localStopButton, false)'''
+new_controls = '''        // SAITENWERK_SONGBOOK_CLEAR_CONTROL_LABELS_V1
+        val localControls = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        val localPlayButton = button("▶  Rhythmus-Begleitung")
+        val localStopButton = button("■  Stopp")
+        val hasSingAlongChords = song.chords.isNotEmpty() || visibleSongChords.isNotEmpty()
+        val localMelodyScore = SongbookMelodyGenerator.findOriginalScore(song.title)
+        val localMelodyButton = localMelodyScore?.let { button("♪  Original zupfen") }
+        val localSingAlongButton = if (hasSingAlongChords) button("♪  Akkorde zum Gesang") else null
+        val songControlButtons = listOfNotNull(localPlayButton, localMelodyButton, localSingAlongButton, localStopButton)
+        songControlButtons.chunked(2).forEachIndexed { rowIndex, rowButtons ->
+            val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+            rowButtons.forEach { control ->
+                row.addView(control, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+                    leftMargin = dp(3)
+                    rightMargin = dp(3)
+                })
+            }
+            localControls.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { if (rowIndex > 0) topMargin = dp(6) })
+        }'''
+if old_controls in s:
+    s = s.replace(old_controls, new_controls, 1)
+elif "SAITENWERK_SONGBOOK_CLEAR_CONTROL_LABELS_V1" not in s:
+    raise SystemExit("SONG CONTROLS: layout anchor mismatch")
+
+for old, new in [
+    ('"♪  Zupfmelodie"', '"♪  Original zupfen"'),
+    ('"Ⅱ  Melodie"', '"Ⅱ  Original zupfen"'),
+    ('"♪  Melodie"', '"♪  Original zupfen"'),
+    ('"♪  Mitsingen"', '"♪  Akkorde zum Gesang"'),
+    ('"…  Mitsingen"', '"…  Akkorde zum Gesang"'),
+    ('"Ⅱ  Mitsingen"', '"Ⅱ  Akkorde zum Gesang"'),
+    ('"Sing-along pausiert."', '"Gesangsbegleitung pausiert."'),
+    ('"Sing-along-Begleitung abgeschlossen."', '"Gesangsbegleitung abgeschlossen."'),
+    ('"Mitsingen · Zeile "', '"Gesangsbegleitung · Zeile "'),
+    ('"Sing-along · Akkordbegleitung · "', '"Gesangsbegleitung · Akkorde · "')
+]:
+    s = s.replace(old, new)
+
+checks = {
+    "line chord progression": "gedankenChordProgression.forEachIndexed" in s,
+    "E7 and Am transitions": 'listOf("C", "E7", "Am")' in s,
+    "final C cadence": 'listOf("F", "C", "G7", "C")' in s,
+    "correct chord set, no F7": 'listOf("C", "G7", "E7", "Am", "F")' in s,
+    "clear rhythm label": 'button("▶  Rhythmus-Begleitung")' in s,
+    "clear original melody label": 'button("♪  Original zupfen")' in s,
+    "clear sing-along label": 'button("♪  Akkorde zum Gesang")' in s,
+    "two-row phone layout": "songControlButtons.chunked(2)" in s,
+    "original note score retained": "score.notes.forEach" in s,
+    "chordal sing-along retained": "GuitarAudioEngine.playChord(" in s
+}
+missing = [name for name, ok in checks.items() if not ok]
+if missing:
+    raise SystemExit("SONGBOOK LABEL/CHORD VALIDATION FAILED: " + ", ".join(missing))
+path.write_text(s, encoding="utf-8")
+print("SONGBOOK LABEL/CHORD FIX: PASS – clear two-row controls and line-specific C-major chord progression.")
