@@ -44,6 +44,10 @@ if old_layout in s:
     s = s.replace(old_layout, new_layout, 1)
 elif "addSongControl(localSingAlongButton" not in s:
     raise SystemExit("Song control layout anchor mismatch")
+if "fun scheduleSingAlongStep(token: Int)" in s and "localSingAlongButton?.setOnClickListener singAlongClick@" in s:
+    print("SONGBOOK SING-ALONG: already installed with separate original melody button")
+    raise SystemExit(0)
+
 start = s.find("        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {")
 end = start
 if start < 0 or end < 0:
