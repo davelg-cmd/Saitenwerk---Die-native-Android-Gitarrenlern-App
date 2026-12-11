@@ -1904,6 +1904,14 @@ jobs:
           python3 -m py_compile ci/upgrade_original_melody_engine.py
           python3 ci/upgrade_original_melody_engine.py
 
+      - name: Songbook – Volkslied-Arrangement und Notenwiedergabe verbessern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/improve_songbook_folk_arrangement.py
+          python3 ci/improve_songbook_folk_arrangement.py
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
