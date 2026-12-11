@@ -18,7 +18,32 @@ if old_button in s:
 elif new_button not in s:
     raise SystemExit("Sing-along button anchor mismatch")
 
-s = s.replace('localMelodyButton?.text = "♪  Melodie"', 'localSingAlongButton?.text = "♪  Mitsingen"')
+s = s.replace('localMelodyButton?.text = "♪  Melodie"', 'localMelodyButton?.text = "♪  Zupfmelodie"')
+
+old_layout = '''        if (localMelodyButton == null) {
+            localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+            localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        } else {
+            localControls.addView(localPlayButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(4) })
+            localControls.addView(localMelodyButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                leftMargin = dp(4); rightMargin = dp(4)
+            })
+            localControls.addView(localStopButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4) })
+        }'''
+new_layout = '''        fun addSongControl(control: android.widget.Button, first: Boolean) {
+            localControls.addView(control, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                if (!first) leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        addSongControl(localPlayButton, true)
+        localMelodyButton?.let { addSongControl(it, false) }
+        localSingAlongButton?.let { addSongControl(it, false) }
+        addSongControl(localStopButton, false)'''
+if old_layout in s:
+    s = s.replace(old_layout, new_layout, 1)
+elif "addSongControl(localSingAlongButton" not in s:
+    raise SystemExit("Song control layout anchor mismatch")
 start = s.find("        tempo.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {")
 end = start
 if start < 0 or end < 0:
@@ -139,7 +164,7 @@ old_pause = '''        fun pauseLocalPlayback(reset: Boolean = false) {
 new_pause = '''        fun pauseLocalPlayback(reset: Boolean = false) {
             localPlaying = false
             singAlongActive = false
-            localMelodyButton?.text = "♪  Mitsingen"
+            localSingAlongButton?.text = "♪  Mitsingen"
             localSingAlongButton?.isEnabled = true
             localPlaybackActive = false'''
 if old_pause in s:
@@ -156,7 +181,9 @@ checks = {
     "lyric/video timeline": "localSongSecondsAtBeat(beatPosition)" in replacement and "applyVideoTime(songPositionSeconds, localSource = true)" in replacement,
     "separate existing accompaniment": "GuitarAudioEngine.playBassOrChord(" in s,
     "no solo-note playback": "score.notes.forEach" not in replacement,
-    "shared pause protection": "singAlongActive = false" in s and "localMelodyButton?.isEnabled = true" in s,
+    "shared pause protection": "singAlongActive = false" in s and "localSingAlongButton?.isEnabled = true" in s,
+    "original verified melody retained": "localMelodyButton?.setOnClickListener melodyClick@" in s and "score.notes.forEach" in s,
+    "two separate melody functions": "localSingAlongButton?.setOnClickListener singAlongClick@" in s and "localMelodyButton?.setOnClickListener melodyClick@" in s,
 }
 missing = [k for k, v in checks.items() if not v]
 if missing:
