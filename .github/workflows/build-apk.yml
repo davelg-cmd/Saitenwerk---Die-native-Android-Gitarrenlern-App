@@ -2007,6 +2007,14 @@ jobs:
           python3 -m py_compile ci/polish_songbook_orange_blur_overlay.py
           python3 ci/polish_songbook_orange_blur_overlay.py
 
+      - name: Songbook – Akkorde und Liedtext mittig animieren, Griffbild ausblenden und Systemleisten freihalten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/redesign_songbook_centered_chords_lyrics.py
+          python3 ci/redesign_songbook_centered_chords_lyrics.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
