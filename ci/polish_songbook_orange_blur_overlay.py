@@ -196,9 +196,9 @@ replace_once(
         overlayCard.addView(overlayTabText, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))''',
 "place fretboard and tabs in overlay")
 replace_once(
-'''                note != null -> note.fret.toString().padEnd(3, '-')
-                sustained != null -> "==="''',
-'''                        note != null -> if (note.startBeat == beat) "[${note.fret}]".padEnd(3, '-') else note.fret.toString().padEnd(3, '-')
+'''                        note != null -> note.fret.toString().padEnd(3, '-')
+                        sustained != null -> "==="''',
+'''                        note != null -> if ((note.startBeat * 2.0 + 0.5).toInt() == currentUnit) "[${note.fret}]".padEnd(3, '-') else note.fret.toString().padEnd(3, '-')
                         sustained != null -> "==="''',
 "highlight currently played tablature note")
 replace_once(
@@ -308,7 +308,7 @@ checks = {
     "transparent fullscreen overlay": "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, false" in src and "android.view.Gravity.FILL" in src and "ColorDrawable(Color.TRANSPARENT)" in src,
     "full-screen overlay has no opaque card": "setColor(Color.argb(244, 18, 25, 32))" not in src,
     "original melody displays fretboard": "SongbookMelodyFretboard(requireContext())" in src and "overlayFretboard.setNote" in src,
-    "original melody displays live tablature": "renderOriginalTabWindow(it, tabBeat)" in src and 'if (note.startBeat == beat) "[${note.fret}]"' in src,
+    "original melody displays live tablature": "renderOriginalTabWindow(it, tabBeat)" in src and 'if ((note.startBeat * 2.0 + 0.5).toInt() == currentUnit) "[${note.fret}]"' in src,
     "fretboard renderer exists": "private class SongbookMelodyFretboard" in src,
 }
 failed = [name for name, ok in checks.items() if not ok]
