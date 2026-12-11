@@ -80,7 +80,6 @@ replace_once(
 "activate full app background blur")
 replace_once(
 '''        fun hidePlaybackOverlay() {
-            setSongbookPlaybackBackgroundBlur(false)
             overlayStopButton.visibility = View.GONE
             if (playbackOverlay.isShowing) playbackOverlay.dismiss()
         }''',
