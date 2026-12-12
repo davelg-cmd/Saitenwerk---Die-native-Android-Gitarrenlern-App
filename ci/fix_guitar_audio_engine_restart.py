@@ -14,6 +14,18 @@ def replace_once(old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
     source = source.replace(old, new, 1)
 
+# Every queued readiness request is bound to the playback generation in
+# which it was created. stopAll() advances that generation so stale callbacks
+# from a previous mode cannot start audio after a stop or mode switch.
+replace_once(
+    """    private var progressionTask: Runnable? = null
+    private val openFrequencies""",
+    """    private var progressionTask: Runnable? = null
+    private var playbackGeneration: Long = 0L
+    private val openFrequencies""",
+    "add playback generation"
+)
+
 # SoundPool load callbacks may arrive on its internal thread. Marshal readiness
 # bookkeeping onto the engine's Handler and serialize it with start/stop calls.
 replace_once(
@@ -48,7 +60,11 @@ replace_once(
     """    @Synchronized
     private fun whenReady(context: android.content.Context, action: () -> Unit) {
         initialize(context)
-        if (loadedIds.size == 6) action() else pendingActions.add(action)
+        val requestGeneration = playbackGeneration
+        val guardedAction = {
+            if (requestGeneration == playbackGeneration) action()
+        }
+        if (loadedIds.size == 6) guardedAction() else pendingActions.add(guardedAction)
     }""",
     "serialize audio readiness requests"
 )
@@ -62,6 +78,7 @@ if start < 0 or end < 0:
 old_stop = source[start:end + 6]
 new_stop = """    @Synchronized
     fun stopAll() {
+        playbackGeneration++
         progressionTask?.let { handler.removeCallbacks(it) }
         progressionTask = null
         scheduled.toList().forEach { task -> handler.removeCallbacks(task) }
@@ -83,6 +100,8 @@ checks = {
     "SoundPool callback is serialized": "handler.post {\n                synchronized(GuitarAudioEngine)" in source,
     "readiness queue is synchronized": "@Synchronized\n    private fun whenReady" in source,
     "stopAll is synchronized": "@Synchronized\n    fun stopAll()" in source,
+    "generation advances on stop": "playbackGeneration++" in source,
+    "queued actions are generation guarded": "if (requestGeneration == playbackGeneration) action()" in source,
     "single stop cleanup": source.count("SAITENWERK_AUDIO_STOP_ALL_STREAMS_V1") == 0,
     "samples stay loaded after stop": "loadedIds.clear()" not in source,
 }
