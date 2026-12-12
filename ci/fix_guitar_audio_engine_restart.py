@@ -57,8 +57,7 @@ replace_once(
         initialize(context)
         if (loadedIds.size == 6) action() else pendingActions.add(action)
     }""",
-    """    @Synchronized
-    private fun whenReady(context: android.content.Context, action: () -> Unit) {
+    """    private fun whenReady(context: android.content.Context, action: () -> Unit) {
         initialize(context)
         val requestGeneration = playbackGeneration
         val guardedAction = {
@@ -76,8 +75,7 @@ end = source.find("\n    }\n}", start)
 if start < 0 or end < 0:
     raise SystemExit("stopAll(): exact method boundaries not found")
 old_stop = source[start:end + 6]
-new_stop = """    @Synchronized
-    fun stopAll() {
+new_stop = """    fun stopAll() {
         playbackGeneration++
         progressionTask?.let { handler.removeCallbacks(it) }
         progressionTask = null
