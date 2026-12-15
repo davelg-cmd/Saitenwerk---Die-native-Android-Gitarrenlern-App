@@ -2,8 +2,16 @@ name: Saitenwerk Beta - APK Build
 
 on:
   workflow_dispatch:
+    inputs:
+      source_build:
+        description: "Geprüfte Quell-Buildnummer oder latest (z. B. 1250)"
+        required: false
+        default: "latest"
+        type: string
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
@@ -29,6 +37,9 @@ jobs:
       # ------------------------------------------------------------
       - name: Repository herunterladen
         uses: actions/checkout@v4
+        with:
+          # Needed to verify the source commit recorded in build-info.txt.
+          fetch-depth: 0
 
 
       # ------------------------------------------------------------
@@ -77,18 +88,111 @@ jobs:
             exit 1
           fi
 
-          LATEST_ARCHIVE="$(find "$BACKUP_ROOT" -mindepth 2 -maxdepth 2 -type f \( -name source-project.tar.gz -o -name source-project.zip \) ! -path "$BACKUP_ROOT/build-1086/*" -print | sort -V | tail -n 1)"
-          if [ -z "$LATEST_ARCHIVE" ]; then
-            echo "FEHLER: Kein vollständiges Projekt-Backup (source-project.tar.gz oder source-project.zip) gefunden."
+          REQUESTED_BUILD="${{ inputs.source_build }}"
+          if [ -z "$REQUESTED_BUILD" ] || [ "$REQUESTED_BUILD" = "latest" ]; then
+            LATEST_ARCHIVE="$(find "$BACKUP_ROOT" -mindepth 2 -maxdepth 2 -type f \( -name source-project.tar.gz -o -name source-project.zip \) ! -path "$BACKUP_ROOT/build-1086/*" ! -path "$BACKUP_ROOT/build-1186/*" ! -path "$BACKUP_ROOT/build-1187/*" ! -path "$BACKUP_ROOT/build-1188/*" -print | sort -V | tail -n 1)"
+          else
+            if ! [[ "$REQUESTED_BUILD" =~ ^[0-9]+$ ]]; then
+              echo "FEHLER: source_build muss 'latest' oder eine numerische Buildnummer sein."
+              exit 1
+            fi
+            case "$REQUESTED_BUILD" in
+              1086|1186|1187|1188)
+                echo "FEHLER: Build $REQUESTED_BUILD ist als fehlerhaft ausgeschlossen."
+                exit 1
+                ;;
+            esac
+            LATEST_ARCHIVE=""
+            for EXT in tar.gz zip; do
+              CANDIDATE="$BACKUP_ROOT/build-$REQUESTED_BUILD/source-project.$EXT"
+              if [ -f "$CANDIDATE" ]; then
+                LATEST_ARCHIVE="$CANDIDATE"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$LATEST_ARCHIVE" ] || [ ! -f "$LATEST_ARCHIVE" ]; then
+            echo "FEHLER: Kein passendes Quellarchiv für source_build='$REQUESTED_BUILD' gefunden."
+            exit 1
+          fi
+
+          # Validate every archive member before extraction. Integrity checks alone do not
+          # prevent path traversal (including symlink/hardlink escapes) from a crafted archive.
+          python3 - "$LATEST_ARCHIVE" <<'PY'
+          import pathlib
+          import stat
+          import sys
+          import tarfile
+          import zipfile
+
+          archive = pathlib.Path(sys.argv[1])
+
+          def validate_name(name):
+              if not name:
+                  raise SystemExit("FEHLER: Leerer oder ungültiger Archivpfad.")
+              path = pathlib.PurePosixPath(name)
+              if path.is_absolute() or any(part == ".." for part in path.parts):
+                  raise SystemExit("FEHLER: Unsicherer Archivpfad: " + name)
+
+          if archive.name.endswith(".tar.gz"):
+              with tarfile.open(archive, "r:gz") as source:
+                  for member in source.getmembers():
+                      validate_name(member.name)
+                      if not (member.isdir() or member.isfile()):
+                          raise SystemExit("FEHLER: Nicht unterstützter TAR-Link/Spezialeintrag: " + member.name)
+          elif archive.suffix == ".zip":
+              with zipfile.ZipFile(archive) as source:
+                  for member in source.infolist():
+                      validate_name(member.filename)
+                      mode = member.external_attr >> 16
+                      if stat.S_ISLNK(mode):
+                          raise SystemExit("FEHLER: ZIP-Symlinks sind nicht zulässig: " + member.filename)
+          else:
+              raise SystemExit("FEHLER: Nicht unterstütztes Archivformat.")
+
+          print("ARCHIVPFAD-VALIDIERUNG: PASS – keine absoluten Pfade, Traversal-Pfade oder Links.")
+          PY
+
+          BACKUP_DIR="$(dirname "$LATEST_ARCHIVE")"
+          BUILD_INFO="$BACKUP_DIR/build-info.txt"
+          if [ ! -f "$BUILD_INFO" ]; then
+            echo "FEHLER: Build-Metadaten fehlen: $BUILD_INFO"
+            exit 1
+          fi
+
+          SELECTED_BUILD="$(basename "$BACKUP_DIR")"
+          SELECTED_BUILD="${SELECTED_BUILD#build-}"
+          METADATA_BUILD="$(sed -n 's/^Build number: //p' "$BUILD_INFO" | head -n 1)"
+          SOURCE_COMMIT="$(sed -n 's/^Source commit: //p' "$BUILD_INFO" | head -n 1)"
+          if [ "$METADATA_BUILD" != "$SELECTED_BUILD" ]; then
+            echo "FEHLER: Buildnummer in build-info.txt stimmt nicht mit dem Backup-Verzeichnis überein."
+            exit 1
+          fi
+          if ! [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "FEHLER: Ungültige oder fehlende Source-Commit-SHA in build-info.txt."
+            exit 1
+          fi
+          if ! git cat-file -e "${SOURCE_COMMIT}^{commit}" 2>/dev/null; then
+            echo "FEHLER: Der in build-info.txt angegebene Source-Commit ist im ausgecheckten Repository nicht vorhanden."
             exit 1
           fi
 
           PROJECT_DIR="$GITHUB_WORKSPACE/extracted-project"
           mkdir -p "$PROJECT_DIR"
           case "$LATEST_ARCHIVE" in
-            *.tar.gz) tar -xzf "$LATEST_ARCHIVE" -C "$PROJECT_DIR" ;;
-            *.zip) unzip -q "$LATEST_ARCHIVE" -d "$PROJECT_DIR" ;;
-            *) echo "FEHLER: Nicht unterstütztes Projektarchiv: $LATEST_ARCHIVE"; exit 1 ;;
+            *.tar.gz)
+              tar -tzf "$LATEST_ARCHIVE" >/dev/null
+              tar -xzf "$LATEST_ARCHIVE" -C "$PROJECT_DIR"
+              ;;
+            *.zip)
+              unzip -tq "$LATEST_ARCHIVE" >/dev/null
+              unzip -q "$LATEST_ARCHIVE" -d "$PROJECT_DIR"
+              ;;
+            *)
+              echo "FEHLER: Nicht unterstütztes Projektarchiv: $LATEST_ARCHIVE"
+              exit 1
+              ;;
           esac
 
           if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
@@ -97,6 +201,8 @@ jobs:
           fi
 
           echo "Verwendeter Projektstand: $LATEST_ARCHIVE"
+          echo "Verwendete Buildnummer: $SELECTED_BUILD"
+          echo "Verwendeter Source-Commit: $SOURCE_COMMIT"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Premium-Schriftfamilie Inter einbinden und Lizenz prüfen
@@ -1896,12 +2002,175 @@ jobs:
           python3 ci/repair_songbook_1154.py
           python3 ci/repair_songbook_1154.py
 
+      - name: Originalmelodien aus geprüften Notenquellen und gemeinsame Gitarren-Engine integrieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_original_melody_engine.py
+          python3 ci/upgrade_original_melody_engine.py
+
+      - name: Songbook – Volkslied-Arrangement und Notenwiedergabe verbessern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/improve_songbook_folk_arrangement.py
+          python3 ci/improve_songbook_folk_arrangement.py
+
+      - name: Natürliche Fingerpicking-Begleitung für Der Mond ist aufgegangen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_fingerpicking.py
+          python3 ci/upgrade_songbook_fingerpicking.py
+
+      - name: Gemeinfreie Song-Akkorde und Heidenröslein-Takt aus Notenquellen korrigieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/verify_public_domain_song_chords.py
+          python3 ci/verify_public_domain_song_chords.py
+
+
+      - name: Songbook – Sing-along-Gitarrenbegleitung für Gesang integrieren
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_singalong_arrangement.py
+          python3 ci/upgrade_songbook_singalong_arrangement.py
+
+      - name: Songbook – eindeutige Buttons, Pausenlabels, Akkordbegleitungs-Label und notensatzgetreue Akkordfolge für Die Gedanken sind frei
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_labels_and_thoughts_chords.py
+          python3 ci/fix_songbook_labels_and_thoughts_chords.py
+
+      - name: Songbook – Fingerpicking für alle Lieder und synchrones Akkord-/Liedtext-Overlay
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_global_fingerpicking_overlay.py
+          python3 ci/upgrade_songbook_global_fingerpicking_overlay.py
+
+      - name: Songbook – Originalmelodie als Tabulatur-Overlay und passende Schlag-/Zupfmuster anzeigen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_tab_overlay_and_patterns.py
+          python3 ci/upgrade_songbook_tab_overlay_and_patterns.py
+
+      - name: Songbook – Stopp-Symbol ins Overlay verlegen und Wiedergabe-Buttons eindeutig benennen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_overlay_stop_control.py
+          python3 ci/upgrade_songbook_overlay_stop_control.py
+
+      - name: Songbook – Video-Play und Akkordbegleitung eindeutig beschriften
+        env:
+          PROJECT_DIR: ${{ github.workspace }}/extracted-project
+        run: |
+          python3 -m py_compile ci/fix_songbook_play_button_labels.py
+          python3 ci/fix_songbook_play_button_labels.py
+      - name: Songbook – Stoppquadrat im Kupferton und BPM auf Originaltempo zurücksetzen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/polish_songbook_stop_and_tempo_reset.py
+          python3 ci/polish_songbook_stop_and_tempo_reset.py
+
+      - name: Songbook – eindeutige Einzeltaste für Video und Scrollposition beim Stopp wiederherstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_controls_and_restore_scroll.py
+          python3 ci/fix_songbook_controls_and_restore_scroll.py
+
+      - name: Songbook – Buttonbeschriftungen auf schmalen Displays vollständig anzeigen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_control_label_layout.py
+          python3 ci/fix_songbook_control_label_layout.py
+
+      - name: Songbook – App-Hintergrund weichzeichnen und Akkord, Liedtext sowie Stopp orange leuchten lassen (korrigierte Stoppbutton-Verankerung)
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/polish_songbook_orange_blur_overlay.py
+          python3 ci/polish_songbook_orange_blur_overlay.py
+
+      - name: Songbook – Akkorde und Liedtext mittig animieren, Griffbild ausblenden und Systemleisten freihalten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/redesign_songbook_centered_chords_lyrics.py
+          python3 ci/redesign_songbook_centered_chords_lyrics.py
+
+      - name: Songbook-Wiedergabe nach Ende und Stopp zuverlässig erneut starten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_repeat_playback.py
+          python3 ci/fix_songbook_repeat_playback.py
+
+      - name: Songbook-Overlay von YouTube-Playerzuständen entkoppeln
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_overlay_lifecycle.py
+          python3 ci/fix_songbook_overlay_lifecycle.py
+
+      - name: Gemeinsame Gitarren-Audio-Engine gegen Start-Stopp-Rennen absichern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_guitar_audio_engine_restart.py
+          python3 ci/fix_guitar_audio_engine_restart.py
+
+      - name: Songbook – Wiedergabe nach Stopp erneut starten, ohne Offscreen-Zeilen abzuwarten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_replay_layout.py
+          python3 ci/fix_songbook_replay_layout.py
+
+      - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle wrapper --gradle-version 8.10.2 --distribution-type bin
+          chmod +x gradlew
+          test -x gradlew
+          test -s gradle/wrapper/gradle-wrapper.jar
+          grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties
+
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Songbook') && 'Songbook: großes Liedtextfenster direkt unter dem Videoplayer; PDF-Import mit begrenzter letzter Songseite, klaren Abschluss-/Datenbankphasen und Melodiegenerierung bei Bedarf; Offline-Player mit gemeinsamer zeilenabhängiger Beat-Zeitachse und ohne YouTube-Zeitmarken-Konflikt.' || 'Stabilitätskorrektur: YouTube-Suche und Untertitelabruf erhalten begrenzte Wiederholungen bei vorübergehenden Netzwerkfehlern; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
+          SAITENWERK_CHANGELOG_DESCRIPTION: "${{ contains(github.event.head_commit.message, 'replay') && 'Songbook: Wiedergabe kann nach natürlichem Ende oder manuellem Stopp erneut gestartet werden. Veraltete Audio-Aufgaben und Text-Scrollzustände werden vor dem Neustart bereinigt; Pause und Fortsetzen behalten weiterhin die aktuelle Position.' || contains(github.event.head_commit.message, 'stop tempo reset') && 'Songbook: Das Overlay zeigt nur noch ein dezent kupferorange leuchtendes Stoppquadrat ohne Kreis. Der erste Wiedergabe-Button heißt eindeutig Gitarrenbegleitung; ein Zurücksetzen-Symbol stellt das Originaltempo des Liedes wieder her.' || contains(github.event.head_commit.message, 'overlay stop') && 'Songbook: Der separate Stopp-Button entfällt; ein antippbares Stopp-Symbol im Wiedergabe-Overlay beendet Gitarrenbegleitung, Gesangsbegleitung, Originalmelodie und YouTube-Wiedergabe. Die drei Wiedergabe-Buttons sind eindeutig benannt.' || contains(github.event.head_commit.message, 'tablature overlay') && 'Songbook: Originalmelodie startet ein Tabulatur-Overlay ohne Akkorde oder Liedtext; Akkordbegleitung zeigt Liedtext und aktuellen Akkord, dazu das passende taktbezogene Zupf- oder Schlagmuster. Chord-Labels aus Songdaten und PDFs werden vereinheitlicht; unbelegte Akkordfolgen werden nicht erfunden.' || contains(github.event.head_commit.message, 'global fingerpicking') && 'Songbook: natürliche, taktangepasste Fingerpicking-Begleitung für alle Lieder; beim Abspielen blendet ein nicht blockierendes Overlay den aktuellen Akkord und die synchronisierte Liedtextzeile direkt in der Songbook-Ansicht ein.' || contains(github.event.head_commit.message, 'Mitsingen') && 'Songbook: Mitsingen-Modus spielt volle Song-Akkorde mit natürlichem Down-/Up-Strumming, zeilenweisen Akkordwechseln und gemeinsamer Text-/Video-Zeitachse statt einer einstimmigen Solo-Notenfolge.' || contains(github.event.head_commit.message, 'fingerpicking') && 'Songbook: natürliche 4/4-Fingerpicking-Begleitung für Der Mond ist aufgegangen mit 96 BPM und natürlich ausklingenden Gitarrensaiten.' || contains(github.event.head_commit.message, 'changelog') && 'In-App-Changelog rückwirkend repariert: fehlende Premium- und Trainings-Meilensteine seit Build 745 ergänzt; die Einträge werden nach echter Buildnummer sortiert und bestehende Historie bleibt erhalten.' || contains(github.event.head_commit.message, 'Songbook') && 'Songbook: großes Liedtextfenster direkt unter dem Videoplayer; PDF-Import mit begrenzter letzter Songseite, klaren Abschluss-/Datenbankphasen und Melodiegenerierung bei Bedarf; Offline-Player mit gemeinsamer zeilenabhängiger Beat-Zeitachse und ohne YouTube-Zeitmarken-Konflikt.' || (contains(github.event.head_commit.message, 'Originalmelodie') || contains(github.event.head_commit.message, 'original melody')) && 'Originalmelodien: zufallsbasierte Akkord-/Textgenerierung entfernt; belegte gemeinfreie Noten werden über die gemeinsame Gitarren-SoundEngine wiedergegeben; nicht geprüfte Titel bleiben ausdrücklich nicht verfügbar.' || 'Stabilitätskorrektur: YouTube-Suche und Untertitelabruf erhalten begrenzte Wiederholungen bei vorübergehenden Netzwerkfehlern; APK-Build und Changelog-Prüfung werden fortgesetzt.' }}"
         run: |
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
@@ -1932,13 +2201,15 @@ jobs:
           echo "--- SONGBOOK KOTLIN DIAGNOSTIK 875-890 ---"
           nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n "875,890p"
           echo "--- ENDE DIAGNOSTIK ---"
-          gradle assembleDebug --build-cache --parallel --stacktrace
+          ./gradlew assembleDebug --build-cache --parallel --stacktrace
 
 
       # ------------------------------------------------------------
       # 10. Dauerhaftes Build-Backup im Repository
       # ------------------------------------------------------------
       - name: Vollständigen Build-Stand dauerhaft sichern
+        # Pull-request builds validate the APK but must not push backup commits to the PR ref.
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
 
@@ -1950,6 +2221,8 @@ jobs:
           tar -czf "$BACKUP_DIR/source-project.tar.gz" \
             --exclude='saitenwerk-upload.jks' \
             --exclude='.gradle' \
+            --exclude='.kotlin' \
+            --exclude='*/.kotlin' \
             --exclude='build' \
             --exclude='*/build' \
             -C "$PROJECT_DIR" .
@@ -1985,6 +2258,25 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Sauberes Android-Studio-Projekt ohne Build-Caches vorbereiten
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          CLEAN_PROJECT_DIR="$GITHUB_WORKSPACE/android-studio-project"
+          rm -rf "$CLEAN_PROJECT_DIR"
+          mkdir -p "$CLEAN_PROJECT_DIR"
+          cp -a "$PROJECT_DIR/." "$CLEAN_PROJECT_DIR/"
+          rm -rf "$CLEAN_PROJECT_DIR/.gradle" "$CLEAN_PROJECT_DIR/.kotlin"
+          rm -rf "$CLEAN_PROJECT_DIR/build" "$CLEAN_PROJECT_DIR/app/build"
+          rm -f "$CLEAN_PROJECT_DIR/local.properties"
+          test -x "$CLEAN_PROJECT_DIR/gradlew"
+          test -s "$CLEAN_PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar"
+          if find "$CLEAN_PROJECT_DIR" -type f \( -name '*.jks' -o -name '*.keystore' \) | grep -q .; then
+            echo "FEHLER: Keystore darf nicht im Quellprojekt-Artefakt liegen."
+            exit 1
+          fi
+
 
       # ------------------------------------------------------------
       # 11. Vollständiges Quellprojekt bereitstellen
@@ -1993,7 +2285,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Saitenwerk-Beta-Quellprojekt
-          path: ${{ env.PROJECT_DIR }}/
+          path: ${{ github.workspace }}/android-studio-project/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
@@ -2003,6 +2295,7 @@ jobs:
       # 12. GitHub Release aktualisieren
       # ------------------------------------------------------------
       - name: Aktuelles Beta-Update als GitHub-Release veröffentlichen
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
