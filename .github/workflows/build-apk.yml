@@ -9,7 +9,7 @@ on:
         default: "latest"
         type: string
   push:
-    branches: [main, master, feature/original-guitar-melodies]
+    branches: [main, master]
 
 permissions:
   contents: write
