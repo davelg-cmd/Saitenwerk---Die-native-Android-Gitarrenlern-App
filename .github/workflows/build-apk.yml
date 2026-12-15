@@ -10,6 +10,8 @@ on:
         type: string
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
@@ -2198,6 +2200,8 @@ jobs:
       # 10. Dauerhaftes Build-Backup im Repository
       # ------------------------------------------------------------
       - name: Vollständigen Build-Stand dauerhaft sichern
+        # Pull-request builds validate the APK but must not push backup commits to the PR ref.
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
 
