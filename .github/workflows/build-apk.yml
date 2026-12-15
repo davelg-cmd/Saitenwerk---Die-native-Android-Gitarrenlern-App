@@ -115,6 +115,43 @@ jobs:
             exit 1
           fi
 
+          # Validate every archive member before extraction. Integrity checks alone do not
+          # prevent path traversal (including symlink/hardlink escapes) from a crafted archive.
+          python3 - "$LATEST_ARCHIVE" <<'PY'
+          import pathlib
+          import stat
+          import sys
+          import tarfile
+          import zipfile
+
+          archive = pathlib.Path(sys.argv[1])
+
+          def validate_name(name):
+              if not name or "\\x00" in name:
+                  raise SystemExit("FEHLER: Leerer oder ungültiger Archivpfad.")
+              path = pathlib.PurePosixPath(name)
+              if path.is_absolute() or any(part == ".." for part in path.parts):
+                  raise SystemExit("FEHLER: Unsicherer Archivpfad: " + name)
+
+          if archive.name.endswith(".tar.gz"):
+              with tarfile.open(archive, "r:gz") as source:
+                  for member in source.getmembers():
+                      validate_name(member.name)
+                      if not (member.isdir() or member.isfile()):
+                          raise SystemExit("FEHLER: Nicht unterstützter TAR-Link/Spezialeintrag: " + member.name)
+          elif archive.suffix == ".zip":
+              with zipfile.ZipFile(archive) as source:
+                  for member in source.infolist():
+                      validate_name(member.filename)
+                      mode = member.external_attr >> 16
+                      if stat.S_ISLNK(mode):
+                          raise SystemExit("FEHLER: ZIP-Symlinks sind nicht zulässig: " + member.filename)
+          else:
+              raise SystemExit("FEHLER: Nicht unterstütztes Archivformat.")
+
+          print("ARCHIVPFAD-VALIDIERUNG: PASS – keine absoluten Pfade, Traversal-Pfade oder Links.")
+          PY
+
           BACKUP_DIR="$(dirname "$LATEST_ARCHIVE")"
           BUILD_INFO="$BACKUP_DIR/build-info.txt"
           if [ ! -f "$BUILD_INFO" ]; then
