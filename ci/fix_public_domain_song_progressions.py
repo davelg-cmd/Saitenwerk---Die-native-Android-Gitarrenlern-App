@@ -261,4 +261,28 @@ if 'catalogChordProgression != null -> catalogChordProgression.getOrNull(lineInd
     raise SystemExit('FEHLER: Zeilenbezogener Player-Fallback fehlt')
 if 'firstLyricIndex' not in ui:
     raise SystemExit('FEHLER: erste Textzeile wird nicht geschützt')
+# Validate that every chord row maps one-to-one to an actual nonblank lyric line.
+# This catches silent drift when a built-in song's lyrics are edited later.
+for title in required_titles:
+    seed_match = re.search(r'Seed\\("' + re.escape(title) + r'".*?"""(.*?)"""', ui, re.S)
+    if seed_match is None:
+        raise SystemExit('FEHLER: Liedtext nicht gefunden für ' + title)
+    lyric_rows = [line.strip() for line in seed_match.group(1).splitlines() if line.strip()]
+    lyric_rows = [line for index, line in enumerate(lyric_rows)
+                  if index == 0 or line.casefold() != title.casefold()]
+    key = normalize_title(title)
+    progression_match = re.search(
+        r'        "' + re.escape(key) + r'" to listOf\\((.*?)\\n        \\)',
+        progression_source, re.S
+    )
+    if progression_match is None:
+        raise SystemExit('FEHLER: Akkordzeilen fehlen für ' + title)
+    chord_rows = len(re.findall(r'listOf\\(', progression_match.group(1)))
+    if chord_rows != len(lyric_rows):
+        raise SystemExit(
+            f'FEHLER: {title}: {chord_rows} Akkordzeilen für {len(lyric_rows)} Liedtextzeilen'
+        )
+    if len(set(re.findall(r'"([A-G](?:#|b)?(?:m|maj7|7|sus4|dim)?|H7|Es)"', progression_match.group(1)))) < 2:
+        raise SystemExit('FEHLER: Akkordfolge enthält keine echte Harmoniewechsel: ' + title)
+
 print('PUBLIC-DOMAIN SONG PROGRESSIONS: PASS – 15/15 Titel mit zeilenbezogenen Akkordereignissen; erste Liedzeile bleibt erhalten; Katalog-Fallback wiederholt keine Akkordpalette.')
