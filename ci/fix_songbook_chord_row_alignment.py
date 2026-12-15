@@ -1,7 +1,8 @@
 from pathlib import Path
+import os
 
-root = Path("app/src/main/java/de/saitenwerk/app")
-path = root / "SongbookLayoutImporter.kt"
+root = Path(os.environ.get("PROJECT_DIR", "/mnt/data/saitenwerk1266"))
+path = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
 if not path.exists():
     raise SystemExit("FEHLER: SongbookLayoutImporter.kt fehlt.")
 
@@ -27,7 +28,7 @@ if missing:
     raise SystemExit("FEHLER: Akkordzeilen-Prüfung unvollständig: " + ", ".join(missing))
 
 path.write_text(source, encoding="utf-8")
-Path("SONGBOOK_CHORD_ROW_ALIGNMENT_V2.txt").write_text(
+root / "SONGBOOK_CHORD_ROW_ALIGNMENT_V2.txt".write_text(
     "Songbook chord-row alignment V2: chord-only PDF rows are assigned only "
     "to nearby lyric rows using a tighter vertical tolerance (28 PDF units / "
     "3.0 line heights), reducing unrelated chord rows being merged into one "
