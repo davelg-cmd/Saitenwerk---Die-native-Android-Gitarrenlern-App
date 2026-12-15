@@ -157,8 +157,8 @@ if 'firstLyricIndex' not in ui:
 # The former prefix-only replacement left the old list entries behind as invalid Kotlin.
 if 'val catalogChordProgression = if (song.source.startsWith("builtin:public-domain"))' not in ui:
     progression_block = re.compile(
-        r'        val isGedankenSindFrei = song\\.title\\.trim\\(\\)\\.equals\\("Die Gedanken sind frei", ignoreCase = true\\)\\n'
-        r'        val gedankenChordProgression = listOf\\(.*?^        \\)',
+        r'        val isGedankenSindFrei = song\.title\.trim\(\)\.equals\("Die Gedanken sind frei", ignoreCase = true\)\n'
+        r'        val gedankenChordProgression = listOf\(.*?^        \)',
         re.S | re.M
     )
     replacement = '''        val catalogChordProgression = if (song.source.startsWith("builtin:public-domain"))
