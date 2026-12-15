@@ -127,7 +127,7 @@ jobs:
           archive = pathlib.Path(sys.argv[1])
 
           def validate_name(name):
-              if not name or "\\x00" in name:
+              if not name:
                   raise SystemExit("FEHLER: Leerer oder ungültiger Archivpfad.")
               path = pathlib.PurePosixPath(name)
               if path.is_absolute() or any(part == ".." for part in path.parts):
