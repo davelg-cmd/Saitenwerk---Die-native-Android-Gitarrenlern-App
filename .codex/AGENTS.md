@@ -1,26 +1,39 @@
-# ECC for Codex CLI
+# Saitenwerk – Codex working guide
 
-This supplements the root `AGENTS.md` with a repo-local ECC baseline.
+This file supplements the repository-level project documentation. The canonical
+Saitenwerk development rules are in:
 
-## Repo Skill
+- `.agents/skills/Saitenwerk---Die-native-Android-Gitarrenlern-App/SKILL.md`
 
-- Repo-generated Codex skill: `.agents/skills/Saitenwerk---Die-native-Android-Gitarrenlern-App/SKILL.md`
-- Claude-facing companion skill: `.claude/skills/Saitenwerk---Die-native-Android-Gitarrenlern-App/SKILL.md`
-- Keep user-specific credentials and private MCPs in `~/.codex/config.toml`, not in this repo.
+## Before editing
 
-## MCP Baseline
+1. Confirm the branch, commit SHA, and actual tracked source tree.
+2. Read `README.md`, `SAITENWERK_PROJEKTSTATUS.md`, the current build workflow,
+   and the latest successful build metadata.
+3. Verify where the current workflow obtains the Android source. Do not assume
+   that a documented directory exists in the checkout.
+4. Identify existing tests and validation scripts before adding new ones.
 
-Treat `.codex/config.toml` as the default ECC-safe baseline for work in this repository.
-The generated baseline enables GitHub, Context7, Exa, Memory, Playwright, and Sequential Thinking.
+## Project constraints
 
-## Multi-Agent Support
+- Native Android application; Kotlin; package `de.saitenwerk.app`.
+- Preserve existing architecture and central chord/audio/data sources.
+- Treat audio playback, Songbook import, navigation, persistence, and update
+  flows as regression-sensitive.
+- Keep `CHANGELOG.md` and the in-app changelog synchronized.
+- Never put credentials, signing keys, OAuth tokens, or private MCP settings
+  into the repository.
 
-- Explorer: read-only evidence gathering
-- Reviewer: correctness, security, and regression review
-- Docs researcher: API and release-note verification
+## Verification
 
-## Workflow Files
+Run the repository's actual validation and GitHub Actions workflow. Inspect
+logs and artifacts. A successful CI build is not proof of correct playback or
+UI behavior on a physical Android device; report device tests separately.
 
-- No dedicated workflow command files were generated for this repo.
+## Agent roles
 
-Use these workflow files as reusable task scaffolds when the detected repository workflows recur.
+- Explorer: read-only evidence gathering.
+- Reviewer: read-only correctness/security/regression review.
+- Docs researcher: primary-source API and platform verification.
+
+Do not merge PRs or publish releases without the appropriate explicit approval.
