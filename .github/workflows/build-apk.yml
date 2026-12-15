@@ -2,6 +2,12 @@ name: Saitenwerk Beta - APK Build
 
 on:
   workflow_dispatch:
+    inputs:
+      source_build:
+        description: "Geprüfte Quell-Buildnummer oder latest (z. B. 1250)"
+        required: false
+        default: "latest"
+        type: string
   push:
     branches: [main, master, feature/original-guitar-melodies]
 
@@ -77,18 +83,74 @@ jobs:
             exit 1
           fi
 
-          LATEST_ARCHIVE="$(find "$BACKUP_ROOT" -mindepth 2 -maxdepth 2 -type f \( -name source-project.tar.gz -o -name source-project.zip \) ! -path "$BACKUP_ROOT/build-1086/*" ! -path "$BACKUP_ROOT/build-1186/*" ! -path "$BACKUP_ROOT/build-1187/*" ! -path "$BACKUP_ROOT/build-1188/*" -print | sort -V | tail -n 1)"
-          if [ -z "$LATEST_ARCHIVE" ]; then
-            echo "FEHLER: Kein vollständiges Projekt-Backup (source-project.tar.gz oder source-project.zip) gefunden."
+          REQUESTED_BUILD="${{ inputs.source_build }}"
+          if [ -z "$REQUESTED_BUILD" ] || [ "$REQUESTED_BUILD" = "latest" ]; then
+            LATEST_ARCHIVE="$(find "$BACKUP_ROOT" -mindepth 2 -maxdepth 2 -type f \( -name source-project.tar.gz -o -name source-project.zip \) ! -path "$BACKUP_ROOT/build-1086/*" ! -path "$BACKUP_ROOT/build-1186/*" ! -path "$BACKUP_ROOT/build-1187/*" ! -path "$BACKUP_ROOT/build-1188/*" -print | sort -V | tail -n 1)"
+          else
+            if ! [[ "$REQUESTED_BUILD" =~ ^[0-9]+$ ]]; then
+              echo "FEHLER: source_build muss 'latest' oder eine numerische Buildnummer sein."
+              exit 1
+            fi
+            case "$REQUESTED_BUILD" in
+              1086|1186|1187|1188)
+                echo "FEHLER: Build $REQUESTED_BUILD ist als fehlerhaft ausgeschlossen."
+                exit 1
+                ;;
+            esac
+            LATEST_ARCHIVE=""
+            for EXT in tar.gz zip; do
+              CANDIDATE="$BACKUP_ROOT/build-$REQUESTED_BUILD/source-project.$EXT"
+              if [ -f "$CANDIDATE" ]; then
+                LATEST_ARCHIVE="$CANDIDATE"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$LATEST_ARCHIVE" ] || [ ! -f "$LATEST_ARCHIVE" ]; then
+            echo "FEHLER: Kein passendes Quellarchiv für source_build='$REQUESTED_BUILD' gefunden."
+            exit 1
+          fi
+
+          BACKUP_DIR="$(dirname "$LATEST_ARCHIVE")"
+          BUILD_INFO="$BACKUP_DIR/build-info.txt"
+          if [ ! -f "$BUILD_INFO" ]; then
+            echo "FEHLER: Build-Metadaten fehlen: $BUILD_INFO"
+            exit 1
+          fi
+
+          SELECTED_BUILD="$(basename "$BACKUP_DIR")"
+          SELECTED_BUILD="${SELECTED_BUILD#build-}"
+          METADATA_BUILD="$(sed -n 's/^Build number: //p' "$BUILD_INFO" | head -n 1)"
+          SOURCE_COMMIT="$(sed -n 's/^Source commit: //p' "$BUILD_INFO" | head -n 1)"
+          if [ "$METADATA_BUILD" != "$SELECTED_BUILD" ]; then
+            echo "FEHLER: Buildnummer in build-info.txt stimmt nicht mit dem Backup-Verzeichnis überein."
+            exit 1
+          fi
+          if ! [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "FEHLER: Ungültige oder fehlende Source-Commit-SHA in build-info.txt."
+            exit 1
+          fi
+          if ! git cat-file -e "${SOURCE_COMMIT}^{commit}" 2>/dev/null; then
+            echo "FEHLER: Der in build-info.txt angegebene Source-Commit ist im ausgecheckten Repository nicht vorhanden."
             exit 1
           fi
 
           PROJECT_DIR="$GITHUB_WORKSPACE/extracted-project"
           mkdir -p "$PROJECT_DIR"
           case "$LATEST_ARCHIVE" in
-            *.tar.gz) tar -xzf "$LATEST_ARCHIVE" -C "$PROJECT_DIR" ;;
-            *.zip) unzip -q "$LATEST_ARCHIVE" -d "$PROJECT_DIR" ;;
-            *) echo "FEHLER: Nicht unterstütztes Projektarchiv: $LATEST_ARCHIVE"; exit 1 ;;
+            *.tar.gz)
+              tar -tzf "$LATEST_ARCHIVE" >/dev/null
+              tar -xzf "$LATEST_ARCHIVE" -C "$PROJECT_DIR"
+              ;;
+            *.zip)
+              unzip -tq "$LATEST_ARCHIVE" >/dev/null
+              unzip -q "$LATEST_ARCHIVE" -d "$PROJECT_DIR"
+              ;;
+            *)
+              echo "FEHLER: Nicht unterstütztes Projektarchiv: $LATEST_ARCHIVE"
+              exit 1
+              ;;
           esac
 
           if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
@@ -97,6 +159,8 @@ jobs:
           fi
 
           echo "Verwendeter Projektstand: $LATEST_ARCHIVE"
+          echo "Verwendete Buildnummer: $SELECTED_BUILD"
+          echo "Verwendeter Source-Commit: $SOURCE_COMMIT"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Premium-Schriftfamilie Inter einbinden und Lizenz prüfen
