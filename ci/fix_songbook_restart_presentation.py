@@ -84,7 +84,7 @@ else:
 
 marker = "// SAITENWERK_SONGBOOK_RESTART_PRESENTATION_AUDIO_FALLBACK_V1"
 if marker not in source:
-    source += "\\n" + marker + "\\n"
+    source += chr(10) + marker + chr(10)
 
 checks = {
     "no all-rows layout wait": "overlayLyricViews.all { it.isLaidOut && it.height > 0 }" not in source,
