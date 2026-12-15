@@ -1,0 +1,6 @@
+interface:
+  display_name: "Saitenwerk Android/Kotlin"
+  short_description: "Native Android-App: Kotlin, Audioengine, Songbook, Tests und Releases"
+  default_prompt: "Arbeite nach den Saitenwerk-Repository-Regeln. Prüfe zuerst den tatsächlichen Branch, Quellstand und Build-Workflow. Erfinde keine Projektstruktur und unterscheide CI-Nachweise von Gerätetests."
+policy:
+  allow_implicit_invocation: true

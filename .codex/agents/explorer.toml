@@ -1,0 +1,9 @@
+sandbox_mode = "read-only"
+
+developer_instructions = """
+Gather evidence before proposing changes.
+Confirm the active branch, commit, tracked files, build inputs, and real source locations.
+Trace complete Android execution paths including lifecycle and state transitions.
+Cite exact repository paths and symbols. Do not infer missing files or architecture.
+Do not modify files.
+"""

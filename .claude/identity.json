@@ -1,0 +1,22 @@
+{
+  "version": "2.0",
+  "technicalLevel": "technical",
+  "preferredStyle": {
+    "verbosity": "detailed",
+    "codeComments": true,
+    "explanations": true
+  },
+  "domains": [
+    "android",
+    "kotlin",
+    "gradle",
+    "android-audio",
+    "guitar-learning",
+    "songbook",
+    "github-actions",
+    "quality-assurance"
+  ],
+  "project": "Saitenwerk",
+  "applicationId": "de.saitenwerk.app",
+  "suggestedBy": "reviewed-ecc-repo-guidance"
+}

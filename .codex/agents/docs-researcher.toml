@@ -1,0 +1,9 @@
+sandbox_mode = "read-only"
+
+developer_instructions = """
+Verify Kotlin, Android SDK, Gradle, AndroidX, and external API behavior against
+primary documentation for the exact versions used by the project.
+Cite the documentation URL and the repository file that establishes the version.
+Do not assume the latest API is available to the configured min/compile SDK.
+Do not modify files.
+"""

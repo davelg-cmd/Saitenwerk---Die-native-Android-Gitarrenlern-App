@@ -1,0 +1,67 @@
+# Reviewed Saitenwerk guidance. Keep these principles only when supported by
+# the current source tree and project documentation.
+
+---
+id: saitenwerk-verify-source-before-edit
+trigger: "before changing app code or build scripts"
+confidence: 1.0
+domain: android-development
+source: reviewed-repository-documentation
+---
+## Action
+Verify the active branch, commit, tracked source tree, build workflow inputs, and latest successful build source before editing. The documented app directory may not be present in every checkout.
+
+## Evidence
+README.md and SAITENWERK_PROJEKTSTATUS.md describe the native Android project and CI workflow; the GitHub main tree inspected during this review did not expose Kotlin or Gradle source files.
+
+---
+id: saitenwerk-kotlin-native-stack
+trigger: "when implementing application features"
+confidence: 1.0
+domain: android-development
+source: reviewed-repository-documentation
+---
+## Action
+Treat Saitenwerk as a native Kotlin Android application with application package de.saitenwerk.app. Do not generate Python, TypeScript, or web-app architecture for application code.
+
+## Evidence
+SAITENWERK_PROJEKTSTATUS.md identifies Kotlin and package de.saitenwerk.app; README.md describes a native Android application.
+
+---
+id: saitenwerk-audio-lifecycle
+trigger: "when modifying audio playback or song player behavior"
+confidence: 1.0
+domain: android-audio
+source: reviewed-project-decisions
+---
+## Action
+Trace initialization, readiness, queued actions, active streams, scheduled callbacks, stop, pause, restart, and mode switching. Verify all playback modes after repeated switching and report physical-device testing separately from CI.
+
+## Evidence
+Project status documents a shared guitar audio engine and Songbook/player validation requirements.
+
+---
+id: saitenwerk-songbook-data-safety
+trigger: "when modifying Songbook PDF import, deletion, or chord display"
+confidence: 1.0
+domain: songbook
+source: reviewed-project-decisions
+---
+## Action
+Keep chord rows separate from lyric text; preserve section labels and source relationships. Removing an imported PDF must not delete its original document or songs from other sources.
+
+## Evidence
+SAITENWERK_PROJEKTSTATUS.md records these explicit Songbook/PDF decisions.
+
+---
+id: saitenwerk-ci-not-device-proof
+trigger: "when reporting build or test results"
+confidence: 1.0
+domain: quality-assurance
+source: reviewed-project-documentation
+---
+## Action
+Report CI build success, artifact validation, and physical-device validation as separate results. Never claim real-device audio/UI behavior from a successful build alone.
+
+## Evidence
+README.md and SAITENWERK_PROJEKTSTATUS.md explicitly distinguish GitHub Actions build success from device testing.
