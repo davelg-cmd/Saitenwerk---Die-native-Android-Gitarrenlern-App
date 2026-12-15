@@ -2169,6 +2169,14 @@ jobs:
           python3 -m py_compile ci/fix_songbook_replay_layout.py
           python3 ci/fix_songbook_replay_layout.py
 
+      - name: Songbook – Android-Zurück-Taste beendet Overlay und Wiedergabe sicher
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_songbook_system_back_overlay.py
+          python3 ci/fix_songbook_system_back_overlay.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
