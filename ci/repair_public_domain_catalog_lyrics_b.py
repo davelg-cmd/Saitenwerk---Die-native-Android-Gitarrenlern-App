@@ -21,5 +21,5 @@ for title,(encoded,pattern) in data.items():
  cs=cp.read_text(encoding="utf-8"); cs,n=rx2.subn(lambda m:block,cs,count=1)
  if n!=1 or count%len(pattern): raise SystemExit("Akkordzeilen passen nicht: "+title)
  cp.write_text(cs,encoding="utf-8")
-ui_path.write_text(ui,encoding="utf-8")
+up.write_text(ui,encoding="utf-8")
 print("PUBLIC DOMAIN LYRICS 2/3: PASS – 5 weitere Liedfassungen und zeilenbezogene Harmonien.")
