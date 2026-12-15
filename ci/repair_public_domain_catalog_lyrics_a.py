@@ -24,7 +24,7 @@ for title,(_,pattern) in data.items():
  # Every stanza repeats the same source-based chord line pattern.
  lyr=next(v[0] for k,v in data.items() if k==title)
  count=sum(len(stanza.split("|")) for stanza in lyr.split("~"))
- block='"'+key+'" to listOf(\n'+",\n".join("            listOf("+", ".join('"'+c+'"' for c in pattern)+")" for _ in range(count//len(pattern)))+"\n        )"
+ block='"'+key+'" to listOf(\n'+",\n".join("            listOf('"+c+"')" for _ in range(count//len(pattern)) for c in pattern)+"\n        )"
  entry=re.compile(r'("'+re.escape(key)+r'" to listOf\()(.*?)(\n        \))',re.S)
  cs,n=entry.subn(lambda m:block,cs,count=1)
  if n!=1 or count%len(pattern): raise SystemExit("Akkordzeilen passen nicht: "+title)
