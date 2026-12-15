@@ -7,8 +7,16 @@
     "explanations": true
   },
   "domains": [
-    "python"
+    "android",
+    "kotlin",
+    "gradle",
+    "android-audio",
+    "guitar-learning",
+    "songbook",
+    "github-actions",
+    "quality-assurance"
   ],
-  "suggestedBy": "ecc-tools-repo-analysis",
-  "createdAt": "2026-12-15T15:23:23.180Z"
+  "project": "Saitenwerk",
+  "applicationId": "de.saitenwerk.app",
+  "suggestedBy": "reviewed-ecc-repo-guidance"
 }
