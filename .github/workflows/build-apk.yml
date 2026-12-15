@@ -2145,6 +2145,14 @@ jobs:
           python3 -m py_compile ci/fix_guitar_audio_engine_restart.py
           python3 ci/fix_guitar_audio_engine_restart.py
 
+      - name: Songbook – alle drei Wiedergabearten für jedes Lied bereitstellen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_songbook_all_playback_modes.py
+          python3 ci/upgrade_songbook_all_playback_modes.py
+
       - name: Songbook – Wiedergabe nach Stopp erneut starten, ohne Offscreen-Zeilen abzuwarten
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
