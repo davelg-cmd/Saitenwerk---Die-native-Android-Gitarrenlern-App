@@ -2153,6 +2153,14 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_all_playback_modes.py
           python3 ci/upgrade_songbook_all_playback_modes.py
 
+      - name: Songbook – Audio beim Wechsel zwischen den Wiedergabearten sauber stoppen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/harden_songbook_mode_switching.py
+          python3 ci/harden_songbook_mode_switching.py
+
       - name: Songbook – Wiedergabe nach Stopp erneut starten, ohne Offscreen-Zeilen abzuwarten
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
