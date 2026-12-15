@@ -23,9 +23,9 @@ internal object PublicDomainSongChordProgressions {
 
     private val progressions: Map<String, List<List<String>>> = mapOf(
         "am brunnen vor dem tore" to listOf(
-            listOf("E"), listOf("B7"), listOf("E"), listOf("E", "B7"),
-            listOf("E", "B7"), listOf("E", "A"), listOf("E", "B7"), listOf("E", "B7", "E"),
-            listOf("E"), listOf("B7"), listOf("E", "B7"), listOf("E")
+            listOf("E"), listOf("H7"), listOf("E"), listOf("E", "H7"),
+            listOf("E", "H7"), listOf("E", "A"), listOf("E", "H7"), listOf("E", "H7", "E"),
+            listOf("E"), listOf("H7"), listOf("E", "H7"), listOf("E")
         ),
         "die gedanken sind frei" to listOf(
             listOf("C"), listOf("G7"), listOf("C"), listOf("C", "G7", "C"),
@@ -52,10 +52,10 @@ internal object PublicDomainSongChordProgressions {
             listOf("G", "G", "D7", "Em", "D7", "G")
         ),
         "muss i denn zum stadtele hinaus" to listOf(
-            listOf("E", "A", "E"), listOf("B7", "E"), listOf("A", "E"),
-            listOf("B7", "E"), listOf("B7", "E", "A"), listOf("E"), listOf("B7", "E"),
-            listOf("E", "A", "E"), listOf("B7", "E"), listOf("A", "E"),
-            listOf("B7", "E", "A"), listOf("E", "B7", "E")
+            listOf("E", "A", "E"), listOf("H7", "E"), listOf("A", "E"),
+            listOf("H7", "E"), listOf("H7", "E", "A"), listOf("E"), listOf("H7", "E"),
+            listOf("E", "A", "E"), listOf("H7", "E"), listOf("A", "E"),
+            listOf("H7", "E", "A"), listOf("E", "H7", "E")
         ),
         "heidenroslein" to listOf(
             listOf("G", "D7"), listOf("G", "C", "D7"), listOf("G"),
@@ -74,8 +74,8 @@ internal object PublicDomainSongChordProgressions {
             listOf("G"), listOf("Em", "D"), listOf("C", "G", "D", "G")
         ),
         "ein jager aus kurpfalz" to listOf(
-            listOf("E"), listOf("B7"), listOf("B7"), listOf("E"),
-            listOf("B7"), listOf("E", "B7"), listOf("E")
+            listOf("E"), listOf("H7"), listOf("H7"), listOf("E"),
+            listOf("H7"), listOf("E", "H7"), listOf("E")
         ),
         "im schonsten wiesengrunde" to listOf(
             listOf("C", "G"), listOf("D7"),
