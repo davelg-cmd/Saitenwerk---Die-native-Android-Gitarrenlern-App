@@ -2201,6 +2201,22 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_a.py
           python3 ci/repair_public_domain_catalog_lyrics_a.py
 
+      - name: Gemeinfreie Songtexte und Akkordzeilen – zweite Kataloggruppe vervollständigen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_public_domain_catalog_lyrics_b.py
+          python3 ci/repair_public_domain_catalog_lyrics_b.py
+
+      - name: Gemeinfreie Songtexte und Akkordzeilen – dritte Kataloggruppe vervollständigen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/repair_public_domain_catalog_lyrics_c.py
+          python3 ci/repair_public_domain_catalog_lyrics_c.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
