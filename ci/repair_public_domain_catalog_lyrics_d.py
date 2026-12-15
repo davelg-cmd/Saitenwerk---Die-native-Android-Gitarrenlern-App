@@ -15,7 +15,7 @@ for title,(encoded,pattern) in data.items():
  count=sum(len(st.split("|")) for st in encoded.split("~"))
  if any(len(st.split("|"))!=len(pattern) for st in encoded.split("~")): raise SystemExit("Strophenform inkonsistent: "+title)
  cs=cp.read_text(encoding="utf-8")
- block='"'+key+'" to listOf(\n'+",\n".join("            listOf("+", ".join('"'+c+'"' for c in pattern)+")" for _ in range(count//len(pattern)))+"\n        )"
+ block='"'+key+'" to listOf(\n'+",\n".join("            listOf('"+c+"')" for _ in range(count//len(pattern)) for c in pattern)+"\n        )"
  rx2=re.compile(r'("'+re.escape(key)+r'" to listOf\()(.*?)(\n        \))',re.S)
  cs,n=rx2.subn(lambda m:block,cs,count=1)
  if n!=1: raise SystemExit("Akkordfolge nicht gefunden: "+title)
