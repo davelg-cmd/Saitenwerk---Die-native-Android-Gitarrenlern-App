@@ -16,7 +16,7 @@ for title,(encoded,pattern) in data.items():
  if n!=1: raise SystemExit("Seed nicht eindeutig: "+title)
  key=re.sub(r"[^a-z0-9 ]"," ",title.lower().replace("ä","a").replace("ö","o").replace("ü","u").replace("ß","s")); key=" ".join(key.split())
  count=sum(len(st.split("|")) for st in encoded.split("~"))
- block='"'+key+'" to listOf(\n'+",\n".join("            listOf("+", ".join('"'+c+'"' for c in pattern)+")" for _ in range(count//len(pattern)))+"\n        )"
+ block='"'+key+'" to listOf(\n'+",\n".join("            listOf('"+c+"')" for _ in range(count//len(pattern)) for c in pattern)+"\n        )"
  rx2=re.compile(r'("'+re.escape(key)+r'" to listOf\()(.*?)(\n        \))',re.S)
  cs=cp.read_text(encoding="utf-8"); cs,n=rx2.subn(lambda m:block,cs,count=1)
  if n!=1 or count%len(pattern): raise SystemExit("Akkordzeilen passen nicht: "+title)
