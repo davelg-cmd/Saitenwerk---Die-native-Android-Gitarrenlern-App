@@ -1,0 +1,6 @@
+interface:
+  display_name: "Saitenwerk Die Native Android Gitarrenlern App"
+  short_description: "Repo-specific patterns and workflows for Saitenwerk---Die-native-Android-Gitarrenlern-App"
+  default_prompt: "Use the Saitenwerk---Die-native-Android-Gitarrenlern-App repo skill to follow existing architecture, testing, and workflow conventions."
+policy:
+  allow_implicit_invocation: true
