@@ -153,15 +153,21 @@ if 'firstLyricIndex' not in ui:
     if count != 1:
         raise SystemExit('FEHLER: Lyrics-Zeilenfilter nicht eindeutig gefunden')
 
-anchor = '''        val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)
-        val gedankenChordProgression = listOf('''
+# Replace the complete legacy "Die Gedanken sind frei" progression block.
+# The former prefix-only replacement left the old list entries behind as invalid Kotlin.
 if 'val catalogChordProgression = if (song.source.startsWith("builtin:public-domain"))' not in ui:
-    if ui.count(anchor) != 1:
-        raise SystemExit('FEHLER: Gedanken-Akkordanker nicht eindeutig gefunden')
-    ui = ui.replace(anchor, '''        val catalogChordProgression = if (song.source.startsWith("builtin:public-domain"))
+    progression_block = re.compile(
+        r'        val isGedankenSindFrei = song\\.title\\.trim\\(\\)\\.equals\\("Die Gedanken sind frei", ignoreCase = true\\)\\n'
+        r'        val gedankenChordProgression = listOf\\(.*?^        \\)',
+        re.S | re.M
+    )
+    replacement = '''        val catalogChordProgression = if (song.source.startsWith("builtin:public-domain"))
             PublicDomainSongChordProgressions.forSong(song.title) else null
         val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)
-        val gedankenChordProgression = catalogChordProgression.orEmpty()''', 1)
+        val gedankenChordProgression = catalogChordProgression.orEmpty()'''
+    ui, count = progression_block.subn(lambda _: replacement, ui, count=1)
+    if count != 1:
+        raise SystemExit('FEHLER: Vollständiger alter Gedanken-Akkordblock nicht eindeutig gefunden')
 
 anchor = '''        val isGedankenSindFrei = song.title.trim().equals("Die Gedanken sind frei", ignoreCase = true)'''
 insert = '''        catalogChordProgression?.forEachIndexed { lineIndex, names ->
