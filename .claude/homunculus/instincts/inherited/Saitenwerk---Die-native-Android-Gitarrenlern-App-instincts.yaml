@@ -1,106 +1,67 @@
-# Instincts generated from https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
-# Generated: 2026-12-15T15:23:23.180Z
-# Version: 2.0
-# NOTE: This file supplements (does not replace) any existing curated instincts.
-# High-confidence manually curated instincts should be preserved alongside these.
+# Reviewed Saitenwerk guidance. Keep these principles only when supported by
+# the current source tree and project documentation.
 
 ---
-id: Saitenwerk---Die-native-Android-Gitarrenlern-App-commit-length
-trigger: "when writing a commit message"
-confidence: 0.6
-domain: git
-source: repo-analysis
-source_repo: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
+id: saitenwerk-verify-source-before-edit
+trigger: "before changing app code or build scripts"
+confidence: 1.0
+domain: android-development
+source: reviewed-repository-documentation
 ---
-
-# Saitenwerk   Die Native Android Gitarrenlern App Commit Length
-
 ## Action
-
-Write moderate-length commit messages (~54 characters)
+Verify the active branch, commit, tracked source tree, build workflow inputs, and latest successful build source before editing. The documented app directory may not be present in every checkout.
 
 ## Evidence
-
-- Average commit message length: 54 chars
-- Based on 200 commits
+README.md and SAITENWERK_PROJEKTSTATUS.md describe the native Android project and CI workflow; the GitHub main tree inspected during this review did not expose Kotlin or Gradle source files.
 
 ---
-id: Saitenwerk---Die-native-Android-Gitarrenlern-App-naming-files
-trigger: "when creating a new file"
-confidence: 0.8
-domain: code-style
-source: repo-analysis
-source_repo: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
+id: saitenwerk-kotlin-native-stack
+trigger: "when implementing application features"
+confidence: 1.0
+domain: android-development
+source: reviewed-repository-documentation
 ---
-
-# Saitenwerk   Die Native Android Gitarrenlern App Naming Files
-
 ## Action
-
-Use kebab-case naming convention
+Treat Saitenwerk as a native Kotlin Android application with application package de.saitenwerk.app. Do not generate Python, TypeScript, or web-app architecture for application code.
 
 ## Evidence
-
-- Analyzed file naming patterns in repository
-- Dominant pattern: kebab-case
+SAITENWERK_PROJEKTSTATUS.md identifies Kotlin and package de.saitenwerk.app; README.md describes a native Android application.
 
 ---
-id: Saitenwerk---Die-native-Android-Gitarrenlern-App-import-relative
-trigger: "when importing modules"
-confidence: 0.75
-domain: code-style
-source: repo-analysis
-source_repo: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
+id: saitenwerk-audio-lifecycle
+trigger: "when modifying audio playback or song player behavior"
+confidence: 1.0
+domain: android-audio
+source: reviewed-project-decisions
 ---
-
-# Saitenwerk   Die Native Android Gitarrenlern App Import Relative
-
 ## Action
-
-Use relative imports for project files
+Trace initialization, readiness, queued actions, active streams, scheduled callbacks, stop, pause, restart, and mode switching. Verify all playback modes after repeated switching and report physical-device testing separately from CI.
 
 ## Evidence
-
-- Import analysis shows relative import pattern
-- Example: import { x } from '../lib/x'
+Project status documents a shared guitar audio engine and Songbook/player validation requirements.
 
 ---
-id: Saitenwerk---Die-native-Android-Gitarrenlern-App-export-style
-trigger: "when exporting from a module"
-confidence: 0.7
-domain: code-style
-source: repo-analysis
-source_repo: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
+id: saitenwerk-songbook-data-safety
+trigger: "when modifying Songbook PDF import, deletion, or chord display"
+confidence: 1.0
+domain: songbook
+source: reviewed-project-decisions
 ---
-
-# Saitenwerk   Die Native Android Gitarrenlern App Export Style
-
 ## Action
-
-Prefer named exports
+Keep chord rows separate from lyric text; preserve section labels and source relationships. Removing an imported PDF must not delete its original document or songs from other sources.
 
 ## Evidence
-
-- Export pattern analysis
-- Dominant style: named
+SAITENWERK_PROJEKTSTATUS.md records these explicit Songbook/PDF decisions.
 
 ---
-id: Saitenwerk---Die-native-Android-Gitarrenlern-App-test-separate
-trigger: "when writing tests"
-confidence: 0.8
-domain: testing
-source: repo-analysis
-source_repo: https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App
+id: saitenwerk-ci-not-device-proof
+trigger: "when reporting build or test results"
+confidence: 1.0
+domain: quality-assurance
+source: reviewed-project-documentation
 ---
-
-# Saitenwerk   Die Native Android Gitarrenlern App Test Separate
-
 ## Action
-
-Place tests in the tests/ or __tests__/ directory, mirroring src structure
+Report CI build success, artifact validation, and physical-device validation as separate results. Never claim real-device audio/UI behavior from a successful build alone.
 
 ## Evidence
-
-- Separate test directory pattern detected
-- Tests live in dedicated test folders
-
+README.md and SAITENWERK_PROJEKTSTATUS.md explicitly distinguish GitHub Actions build success from device testing.
