@@ -2177,6 +2177,14 @@ jobs:
           python3 -m py_compile ci/fix_songbook_system_back_overlay.py
           python3 ci/fix_songbook_system_back_overlay.py
 
+      - name: Songbook – Akkordfolgen des gesamten gemeinfreien Katalogs zuordnen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/fix_public_domain_song_progressions.py
+          python3 ci/fix_public_domain_song_progressions.py
+
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
