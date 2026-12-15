@@ -35,6 +35,9 @@ jobs:
       # ------------------------------------------------------------
       - name: Repository herunterladen
         uses: actions/checkout@v4
+        with:
+          # Needed to verify the source commit recorded in build-info.txt.
+          fetch-depth: 0
 
 
       # ------------------------------------------------------------
