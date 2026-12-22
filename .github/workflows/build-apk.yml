@@ -2294,31 +2294,32 @@ jobs:
           base64 --decode ci/finalize_public_domain_songbook_only.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
           python3 -m py_compile "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
           PROJECT_DIR="$PROJECT_DIR" python3 "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
-          # PDF terminology was removed from two legacy multi-line Kotlin expressions;
-          # restore their neutral wording so the surrounding Kotlin remains syntactically complete.
+          # Restore two legacy multi-line Kotlin expressions after stripping their old PDF wording.
           python3 - <<'PY'
-          import os
+          import os,re
           from pathlib import Path
           p=Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
           s=p.read_text(encoding="utf-8")
-          broken='''        if (lines.isEmpty()) lyrics.addView(label(
-            14f, Color.LTGRAY))'''
-          fixed='''        if (lines.isEmpty()) lyrics.addView(label(
+          empty=re.compile(r'(?s)        if \(lines\.isEmpty\(\)\) lyrics\.addView\(label\(.*?\n        lyricsContainer = lyrics')
+          m=empty.search(s)
+          if not m: raise SystemExit("Liedtext-Leerzustand konnte nicht eindeutig abgegrenzt werden.")
+          fixed_empty='''        if (lines.isEmpty()) lyrics.addView(label(
             "Für dieses Lied ist kein lesbarer Liedtext hinterlegt. Bitte die Songdaten prüfen.",
-            14f, Color.LTGRAY))'''
-          if broken in s:
-              s=s.replace(broken,fixed,1)
-          elif fixed not in s:
-              raise SystemExit("Liedtext-Leerzustand ist beschädigt oder nicht eindeutig.")
-          broken_status='''                localBpm + " BPM · " + rhythmPlan.name +
-            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)'''
-          fixed_status='''                localBpm + " BPM · " + rhythmPlan.name +
-                if (knownTimeIndices.size >= 2) " · YouTube-Zeitmarken" else " · geschätzter Zeilenlauf"
-            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)'''
-          if broken_status in s:
-              s=s.replace(broken_status,fixed_status,1)
-          elif " · YouTube-Zeitmarken" not in s:
-              raise SystemExit("YouTube-Synchronisationsstatus ist beschädigt oder fehlt.")
+            14f, Color.LTGRAY))
+        lyricsContainer = lyrics'''
+          s=s[:m.start()]+fixed_empty+s[m.end():]
+          status=re.compile(r'(?ms)^([ \t]*)status\?\.text = \(if \(singAlongActive\).*?^([ \t]*)if \(autoScroll && lineIndex in rows\.indices && beatInLine == 0\.0\)')
+          m=status.search(s)
+          if not m: raise SystemExit("YouTube-Statuszeile konnte nicht eindeutig abgegrenzt werden.")
+          indent,auto_indent=m.group(1),m.group(2)
+          fixed_status=(
+              indent+'status?.text = (if (singAlongActive) "Gesangsbegleitung" else "Gitarren-Playback") +\n'
+              +indent+'    " · Zeile " + (lineIndex + 1) + "/" + lines.size + " · " +\n'
+              +indent+'    localBpm + " BPM · " + rhythmPlan.name +\n'
+              +indent+'    if (knownTimeIndices.size >= 2) " · YouTube-Zeitmarken" else " · geschätzter Zeilenlauf"\n'
+              +auto_indent+'if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)'
+          )
+          s=s[:m.start()]+fixed_status+s[m.end():]
           p.write_text(s,encoding="utf-8")
           PY
           python3 - <<'PY'
