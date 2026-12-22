@@ -2055,6 +2055,7 @@ jobs:
           python3 ci/repair_songbook_1154.py
 
       - name: Originalmelodien aus geprüften Notenquellen und gemeinsame Gitarren-Engine integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
