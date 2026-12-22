@@ -316,6 +316,14 @@ rep(
 "stop metronome and count completed sessions")
 
 rep(
+"""                        .remove("learn_skill_rhythm")
+                        .remove("learn_skill_strum")""",
+"""                        .remove("learn_skill_rhythm")
+                        .remove("learn_skill_rhythm_legacy")
+                        .remove("learn_skill_strum")""",
+"clear archived rhythm metric on full progress reset")
+
+rep(
 """        val buildNumber = version.substringAfterLast(".")""",
 """        val buildNumber = BuildConfig.VERSION_CODE.toString()""",
 "show the numeric Lite build code in app information",
@@ -360,6 +368,7 @@ if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
+    "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
     "numeric build number": "val buildNumber = BuildConfig.VERSION_CODE.toString()" in s,
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
