@@ -2307,8 +2307,8 @@ jobs:
           trap 'rm -f saitenwerk-upload.jks' EXIT
 
           # Den Gradle-Daemon wiederverwenden und Task-Cache/Parallelisierung aktivieren.
-          echo "--- SONGBOOK KOTLIN DIAGNOSTIK 510-550 ---"
-          nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n "510,550p"
+          echo "--- SONGBOOK KOTLIN DIAGNOSTIK 470-585 ---"
+          nl -ba "$PROJECT_DIR/app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt" | sed -n "470,585p"
           echo "--- ENDE DIAGNOSTIK ---"
           ./gradlew assembleDebug --build-cache --parallel --stacktrace
 
