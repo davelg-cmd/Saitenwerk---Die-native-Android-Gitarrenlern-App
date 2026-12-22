@@ -2373,6 +2373,7 @@ jobs:
           python3 ci/validate_songbook_sync_engine.py
 
       - name: Songbook endgültig auf 15 gemeinfreie Lieder begrenzen und PDF-Import vollständig entfernen
+        if: always()
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
