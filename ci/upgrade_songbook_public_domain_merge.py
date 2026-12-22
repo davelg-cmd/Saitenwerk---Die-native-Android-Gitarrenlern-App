@@ -13,7 +13,7 @@ for i in range(brace,len(s)):
         depth-=1
         if depth==0: end=i+1; break
 if end<0: raise SystemExit("Seed-Methode konnte nicht abgegrenzt werden.")
-method = r"""fun seedPublicDomainSongsIfEmpty() {
+method = r"""private fun seedPublicDomainSongsIfEmpty() {
             val existingSongs = db.all()
             PublicDomainSongCatalog.songs.forEach { song ->
                 val existing = existingSongs.firstOrNull {
