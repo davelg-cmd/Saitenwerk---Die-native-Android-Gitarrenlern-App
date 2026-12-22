@@ -75,8 +75,8 @@ elif new not in source:
 required = [
     "private fun attachChordRows(",
     "data class Match(val chord:LayoutLine,val lyric:LayoutLine,val score:Float)",
-    "val assignedChords=mutableSetOf<LayoutLine>()",
-    "val assignedLyrics=mutableSetOf<LayoutLine>()",
+    "val bestPerChord=matches.groupBy{it.chord}.values.mapNotNull",
+    "val selected=bestPerChord.groupBy{it.lyric}.values.mapNotNull",
     "selected.forEach",
     "val attached=attachChordRows(chordRows,textRows).first",
 ]
@@ -88,9 +88,9 @@ if "val nearest=textRows.minByOrNull{abs(it.y-chordLine.y)}" in source:
 
 path.write_text(source, encoding="utf-8")
 (root / "SONGBOOK_CHORD_ROW_ALIGNMENT_V3.txt").write_text(
-    "Songbook chord-row alignment V3: both PDF import paths use one global "
-    "best-first geometric matcher. Every chord-only row is paired with at "
-    "most one lyric row, and every lyric row receives at most one chord-only "
+    "Songbook chord-row alignment V3: both PDF import paths use the same "
+    "geometric matcher. Each chord row is assigned to its best lyric candidate; "
+    "when several chord rows target one lyric row, only the strongest match is kept. "
     "row. Chord symbols and their horizontal anchors inside the selected row "
     "are preserved.\n",
     encoding="utf-8",
