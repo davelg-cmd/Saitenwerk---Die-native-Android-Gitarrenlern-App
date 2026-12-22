@@ -364,11 +364,9 @@ print("SONGBOOK REPAIR 1156: PASS")
 # ---------------------------------------------------------------------------
 ui_path = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 main_path = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
-importer_path = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
 rhythm_path = root / "app/src/main/java/de/saitenwerk/app/SongbookRhythmAnalyzer.kt"
 ui = ui_path.read_text(encoding="utf-8")
 main = main_path.read_text(encoding="utf-8")
-imp = importer_path.read_text(encoding="utf-8")
 
 def rpl(text, old, new, label):
     n = text.count(old)
@@ -459,78 +457,6 @@ if "SAITENWERK_PDF_IMPORT_POST_PARSE_PHASES_V1" not in ui:
 
 # The old import parsed the complete PDF a second time even when the layout parser
 # already returned readable songs. Use the text-layer fallback only when needed.
-if ("SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1" not in imp and
-        "val layoutSongs=SongbookLayoutParser.parse(pages,source)" in imp):
-    imp = rpl(imp,
-'''            val layoutSongs=SongbookLayoutParser.parse(pages,source) { message,current,total ->
-                progress(message,current,total)
-            }
-            progress("Liedtexte und Akkorde werden abgeglichen…",0,pages.size.coerceAtLeast(1))
-            val fallbackSongs=runCatching {
-                SongbookParser.parse(rawTextWithPageMarkers,source) { message,current,total ->
-                    progress(message,current,total)
-                }
-            }.getOrDefault(emptyList())
-''',
-'''            val layoutSongs=SongbookLayoutParser.parse(pages,source) { message,current,total ->
-                progress(message,current,total)
-            }
-            progress("Layoutanalyse abgeschlossen: " + layoutSongs.size + " Songs · Textqualität wird bewertet…",0,1)
-            val layoutTextQuality = if(layoutSongs.isEmpty()) 0.0 else
-                layoutSongs.count { it.lyrics.count { ch -> ch.isLetter() } >= 20 }.toDouble() / layoutSongs.size
-            val useLayoutAsPrimary = layoutSongs.size >= 20 && layoutTextQuality >= 0.82
-            progress(
-                if(useLayoutAsPrimary) "Layoutanalyse ausreichend · redundanter Zweitdurchlauf entfällt…"
-                else "Zusätzlicher PDF-Textabgleich wird gestartet…",
-                0,1
-            )
-            val fallbackSongs=if(useLayoutAsPrimary) emptyList() else runCatching {
-                SongbookParser.parse(rawTextWithPageMarkers,source) { message,current,total ->
-                    progress(message,current,total)
-                }
-            }.onFailure { error ->
-                lastDiagnostic += "\\nTEXTLAYER-FALLBACK-FEHLER: " + error.javaClass.simpleName + ": " + (error.message ?: "ohne Meldung")
-            }.getOrDefault(emptyList())
-            progress("PDF-Textabgleich abgeschlossen · Layout=" + layoutSongs.size + " · Textlayer=" + fallbackSongs.size + " · Zusammenführung startet…",0,1)
-''', "skip redundant PDF parser")
-    imp = rpl(imp,
-'''            val rescuedSongs=layoutSongs.map { song ->
-''',
-'''            val rescuedSongs=layoutSongs.mapIndexed { songIndex, song ->
-                if(songIndex % 10 == 0 || songIndex == layoutSongs.lastIndex) progress(
-                    "Zusammenführung: Layout-Song " + (songIndex+1) + " von " + layoutSongs.size,
-                    songIndex+1, layoutSongs.size.coerceAtLeast(1)
-                )
-''', "merge progress")
-    imp = rpl(imp,
-'''            val parsedSongs=if(rescuedSongs.isNotEmpty()) rescuedSongs else fallbackSongs
-''',
-'''            val layoutKeys = layoutSongs.map { songKey(it.title) }.toSet()
-            val fallbackOnly = fallbackSongs.filterNot { songKey(it.title) in layoutKeys }
-            val parsedSongs=if(useLayoutAsPrimary) layoutSongs else (rescuedSongs + fallbackOnly).distinctBy { songKey(it.title) }
-            progress("Zusammenführung abgeschlossen · " + parsedSongs.size + " Songs · Einzelprüfung startet…",0,parsedSongs.size.coerceAtLeast(1))
-''', "preserve fallback-only songs")
-    imp = rpl(imp,
-'''            lastDiagnostic=buildString {
-''',
-'''            progress("Einzelprüfung abgeschlossen · " + songs.size + " Songs · Diagnosebericht wird erstellt…",songs.size,songs.size.coerceAtLeast(1))
-            lastDiagnostic=buildString {
-''', "diagnostic progress")
-    imp = rpl(imp,
-'''            return songs
-        } finally {
-            recognizer.close()
-            renderer.close()
-            descriptor.close()
-''',
-'''            progress("PDF-Analyse vollständig abgeschlossen · " + songs.size + " geprüfte Songs",songs.size,songs.size.coerceAtLeast(1))
-            return songs
-        } finally {
-            runCatching { recognizer.close() }
-            runCatching { renderer.close() }
-            runCatching { descriptor.close() }
-''', "PDF importer cleanup")
-    imp += "\n// SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1\n"
 
 # Preload the six guitar samples before the first offline playback request.
 if "fun prepare(context: android.content.Context, onReady: () -> Unit = {})" not in main:
@@ -891,33 +817,7 @@ if "SAITENWERK_SONG_DETAIL_SINGLE_SCROLL_V1" not in ui:
     ui = ui.replace('''            if (index in rows.indices) scroll.smoothScrollTo(0, (rows[index].top - scroll.height / 3).coerceAtLeast(0))''','''            if (index in rows.indices) scrollToSongLine(index)''')
     ui += "\n// SAITENWERK_SONG_DETAIL_SINGLE_SCROLL_V1\n"
 
-if "SAITENWERK_CHORD_ROW_TOLERANCE_V1" not in imp:
-    imp = rpl(imp,
-'''    private fun chordValue(raw:String)=raw.trim().trim('(',')','[',']','{','}',',',':',';','|')
-''',
-'''    private fun chordValue(raw:String)=raw.trim().trim('(',')','[',']','{','}',',',':',';','|','.')
-''', "trim chord punctuation")
-    imp = rpl(imp,
-'''    private fun isChordLine(line:LayoutLine)=line.tokens.isNotEmpty() &&
-        line.tokens.all { isChordToken(it.text) } && line.tokens.size<=24
-''',
-'''    private fun isChordLine(line:LayoutLine)=line.tokens.isNotEmpty() && line.tokens.size<=24 &&
-        line.tokens.count { isChordToken(it.text) } >= maxOf(1,(line.tokens.size*7+9)/10)
-''', "tolerant chord row recognition")
-    imp = rpl(imp,
-'''            val maxDistance=max(34f,chordLine.height*3.8f)
-''',
-'''            val maxDistance=max(48f,chordLine.height*5.5f)
-''', "wider chord-to-lyric matching distance")
-    imp = rpl(imp,
-'''                if(overlap<=0f && gap>max(16f,chordLine.height*2.2f)) return@mapNotNull null
-''',
-'''                if(overlap<=0f && gap>max(26f,chordLine.height*3.0f)) return@mapNotNull null
-''', "allow wider chord alignment")
-    imp += "\n// SAITENWERK_CHORD_ROW_TOLERANCE_V1\n"
-
 ui_path.write_text(ui,encoding="utf-8")
-importer_path.write_text(imp,encoding="utf-8")
 
 
 # Songbook 1162: keep generated guitar tab and its notice out of the lyrics pane.
@@ -931,7 +831,7 @@ if "SAITENWERK_HIDE_GENERATED_MELODY_FROM_LYRICS_V1" not in ui:
 
 ui_path.write_text(ui,encoding="utf-8")
 main_path.write_text(main,encoding="utf-8")
-importer_path.write_text(imp,encoding="utf-8")
+
 print("SONGBOOK 1157: whole-page scroll, staged PDF import, SoundPool preload and per-song strumming pattern integrated.")
 
 
