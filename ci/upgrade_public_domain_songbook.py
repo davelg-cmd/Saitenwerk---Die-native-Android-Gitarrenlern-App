@@ -279,7 +279,7 @@ s = s.replace("        autoLinkYoutubeSongs()\n", "")
 if "YouTubeAutoLinker" in s or "autoLinkYoutubeSongs()" in s:
     raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: automatic unverified YouTube matching remains.")
 if "private fun autoLinkYoutubeSongs()" not in s:
-    anchor = "    private fun showSyncedLyrics(song: SongbookSong) {"
+    anchor = "    private fun showSong(song: SongbookSong) {"
     if anchor not in s:
         raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: Songbook sync UI anchor missing.")
     noop_method = """    private fun autoLinkYoutubeSongs() {
