@@ -27,6 +27,15 @@ rep(
         super.onCreate(savedInstanceState)
         // Preload guitar samples while the home screen is being created.
         GuitarAudioEngine.prepare(applicationContext)
+        val rhythmStats = getSharedPreferences("saitenwerk", MODE_PRIVATE)
+        if (!rhythmStats.getBoolean("lite_rhythm_session_counter_v2", false)) {
+            val legacyCount = rhythmStats.getInt("learn_skill_rhythm", 0)
+            rhythmStats.edit()
+                .putInt("learn_skill_rhythm_legacy", legacyCount)
+                .putInt("learn_skill_rhythm", 0)
+                .putBoolean("lite_rhythm_session_counter_v2", true)
+                .apply()
+        }
         window.statusBarColor""",
 "startup sample preload")
 
@@ -322,7 +331,7 @@ history = [
     '            Pair("12.12.2026 · Build 1250", "Gitarren-Audio-Engine gehärtet: Start-/Stopp-Zugriffe und SoundPool-Ladecallbacks werden synchronisiert. Veraltete Wiedergabeaufträge werden nach dem Stoppen verworfen; geladene Samples bleiben für den nächsten Trainingsmodus verfügbar."),',
     '            Pair("11.12.2026 · Build 1248", "Audio-Wiedergabe stabilisiert: asynchrone SoundPool-Ladeereignisse werden kontrolliert auf dem Audio-Handler verarbeitet. Das reduziert Start-/Stopp-Rennen zwischen Sample-Ladevorgang und Wiedergabe."),',
 ]
-new_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
+new_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3369' not in s:
     s = s.replace(anchor, new_current + "\n" + anchor + "\n" + "\n".join(history), 1)
 
@@ -350,6 +359,7 @@ if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
 
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
+    "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "numeric build number": "val buildNumber = BuildConfig.VERSION_CODE.toString()" in s,
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
