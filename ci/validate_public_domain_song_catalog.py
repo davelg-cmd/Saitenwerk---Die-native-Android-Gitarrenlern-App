@@ -54,13 +54,13 @@ for title, expected_id in expected_youtube.items():
     seed_start = ui.find('Seed("' + title + '"')
     if seed_start < 0:
         raise SystemExit("YouTube seed missing: " + title)
-    seed_end = ui.find("\\n        Seed(", seed_start + 1)
+    seed_end = ui.find("\n        Seed(", seed_start + 1)
     if seed_end < 0:
-        seed_end = ui.find("\\n    )", seed_start + 1)
+        seed_end = ui.find("\n    )", seed_start + 1)
     if seed_end < 0:
         raise SystemExit("YouTube seed boundary missing: " + title)
     seed = ui[seed_start:seed_end]
-    video = re.search(r'listOf\\([^)]*\\),"([A-Za-z0-9_-]{11})",(\\d+)\\)', seed)
+    video = re.search(r'listOf\([^)]*\),"([A-Za-z0-9_-]{11})",(\d+)\)', seed)
     if not video:
         raise SystemExit("YouTube video ID/confidence missing or malformed: " + title)
     if video.group(1) != expected_id:

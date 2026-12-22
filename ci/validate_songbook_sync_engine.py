@@ -12,21 +12,15 @@ required = [
     "SAITENWERK_SYNC_SINGLE_CLOCK_V2",
     "fun updateSmoothAutoScroll(videoSeconds: Double)",
     "val anchors = lines.indices.mapNotNull",
-    "sortedWith(compareBy<Pair<Int, Double>>",
-    "scroll.scrollTo(0, target.toInt())",
     "if (autoScroll) updateSmoothAutoScroll(seconds)",
     "if (!songSyncActive || !seconds.isFinite() || seconds < 0.0) return",
     "},80);",
     "val seekTime = exactTime.takeIf",
     "Für dieses Lied sind noch keine YouTube-Zeitmarken vorhanden.",
     "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1",
-    "var playbackOverlayActive = false",
-    "if (playbackOverlayActive || index !in rows.indices) return",
-    "if (playbackOverlayActive) return@post",
-    "if (playbackOverlayActive || !autoScroll",
-    "playbackOverlayActive = true",
-    "playbackOverlayActive = false",
-    "overlayLyricScroller.scrollTo",
+    "fun scrollToSongLine(index: Int)",
+    "if (playbackOverlay.isShowing) refreshPlaybackOverlay()",
+    "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V2",
 ]
 missing = [item for item in required if item not in s]
 if missing:
@@ -43,32 +37,39 @@ for forbidden in (
 if s.count("SAITENWERK_SONGBOOK_SYNC_ENGINE_V2") != 1:
     raise SystemExit("SONGBOOK-SYNC-ENGINE FEHLER: Marker ist nicht eindeutig.")
 
-# Exercise the timeline interpolation contract with sparse genuine anchors.
-anchors = [(0, 3.0), (4, 13.0), (8, 23.0)]
-def mapped_line(seconds):
-    if seconds <= anchors[0][1]:
-        return float(anchors[0][0])
-    if seconds >= anchors[-1][1]:
-        return float(anchors[-1][0])
-    for right in range(1, len(anchors)):
-        if anchors[right][1] > seconds:
-            left_anchor, right_anchor = anchors[right - 1], anchors[right]
-            fraction = (seconds - left_anchor[1]) / (right_anchor[1] - left_anchor[1])
-            return left_anchor[0] + (right_anchor[0] - left_anchor[0]) * fraction
-    raise AssertionError("unreachable")
+# The main page must remain still; only the separate overlay lyric viewport moves.
+def function_body(source, signature):
+    start = source.find(signature)
+    if start < 0:
+        raise SystemExit("SONGBOOK-BACKGROUND: function missing: " + signature)
+    brace = source.find("{", start)
+    if brace < 0:
+        raise SystemExit("SONGBOOK-BACKGROUND: function body missing: " + signature)
+    depth = 0
+    for index in range(brace, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace + 1:index]
+    raise SystemExit("SONGBOOK-BACKGROUND: unclosed function: " + signature)
 
-assert mapped_line(8.0) == 2.0
-assert mapped_line(18.0) == 6.0
-assert mapped_line(28.0) == 8.0
-assert mapped_line(2.0) == 0.0
+for signature in ("fun scrollToSongLine(index: Int)", "fun updateSmoothAutoScroll(videoSeconds: Double)"):
+    body = function_body(s, signature)
+    if any(token in body for token in ("scroll.post", "scroll.scrollTo", "scroll.smoothScrollTo")):
+        raise SystemExit("SONGBOOK-BACKGROUND: main page still scrolls in " + signature)
+
+if "if (playbackOverlay.isShowing) refreshPlaybackOverlay()" not in s:
+    raise SystemExit("SONGBOOK-BACKGROUND: playback does not refresh the independent lyric overlay.")
+
+source_root = root / "app/src/main/java"
+kotlin_sources = list(source_root.rglob("*.kt"))
+all_kotlin = "\n".join(file.read_text(encoding="utf-8") for file in kotlin_sources)
+if "overlayLyricScroller.scrollTo" not in all_kotlin or "overlayLyricScrollAnimator" not in all_kotlin:
+    raise SystemExit("SONGBOOK-BACKGROUND: independent overlay lyric scroller/animator is missing.")
+if "android.view.animation.LinearInterpolator()" not in all_kotlin:
+    raise SystemExit("SONGBOOK-BACKGROUND: continuous overlay lyric motion is missing.")
 
 print("SONGBOOK-SYNC-ENGINE-V2: PASS")
-print("Single playback clock, real timestamp anchors, continuous interpolated scrolling, stale-callback guard and safe lyric seeking verified.")
-
-# The visible lyric viewport remains independent from the frozen app-page backdrop.
-if s.count("var playbackOverlayActive = false") != 1:
-    raise SystemExit("SONGBOOK-BACKGROUND: playback overlay state is not unique.")
-if "playbackOverlayActive = true" not in s or "playbackOverlayActive = false" not in s:
-    raise SystemExit("SONGBOOK-BACKGROUND: overlay show/hide does not control the fixed backdrop state.")
-if "overlayLyricScroller.scrollTo" not in s:
-    raise SystemExit("SONGBOOK-BACKGROUND: independent lyric viewport scrolling is missing.")
+print("Single playback clock, timestamp anchors, safe lyric seeking and overlay-only scrolling verified.")

@@ -29,54 +29,15 @@ anchor = '''        fun scrollToSongLine(index: Int) {
 '''
 if s.count(anchor) != 1:
     raise SystemExit("FEHLER: scrollToSongLine-Anker nicht eindeutig.")
-replacement = anchor.replace(
-    """        fun scrollToSongLine(index: Int) {
-            if (index !in rows.indices) return
-            scroll.post {
-""",
-    """        // Keep the Songbook page fixed behind the full-screen playback overlay.
-        var playbackOverlayActive = false
+replacement = r'''
+        // The playback overlay owns the only moving lyric viewport.
+        // Keep the underlying Songbook page and app navigation stationary.
         fun scrollToSongLine(index: Int) {
-            if (playbackOverlayActive || index !in rows.indices) return
-            scroll.post {
-                if (playbackOverlayActive) return@post
-"""
-) + r'''
-        // One timeline drives active lyrics, word highlighting, chords and the viewport.
-        // Only stored/verified timestamps are anchors; no guessed video-duration timing is added.
+            // Intentionally no-op: never scroll the background page during playback.
+        }
+
         fun updateSmoothAutoScroll(videoSeconds: Double) {
-            if (playbackOverlayActive || !autoScroll || !videoSeconds.isFinite() || rows.isEmpty() || scroll.height <= 0) return
-            val anchors = lines.indices.mapNotNull { index ->
-                val value = playbackTimes.optDouble(index.toString(), Double.NaN)
-                if (value.isFinite() && value >= 0.0 && index in rows.indices) index to value else null
-            }.sortedWith(compareBy<Pair<Int, Double>> { it.second }.thenBy { it.first })
-            if (anchors.isEmpty()) return
-
-            fun targetY(index: Int): Float {
-                val contentTop = (lyricsContainer?.top ?: 0) + rows[index].top
-                return (contentTop - scroll.height / 3).coerceAtLeast(0).toFloat()
-            }
-
-            val first = anchors.first()
-            val last = anchors.last()
-            val target = when {
-                videoSeconds <= first.second -> targetY(first.first)
-                videoSeconds >= last.second -> targetY(last.first)
-                else -> {
-                    val rightIndex = anchors.indexOfFirst { it.second > videoSeconds }
-                    if (rightIndex <= 0) targetY(first.first) else {
-                        val left = anchors[rightIndex - 1]
-                        val right = anchors[rightIndex]
-                        val span = (right.second - left.second).coerceAtLeast(0.001)
-                        val fraction = ((videoSeconds - left.second) / span).toFloat().coerceIn(0f, 1f)
-                        val from = targetY(left.first)
-                        val to = targetY(right.first)
-                        from + (to - from) * fraction
-                    }
-                }
-            }
-            // Direct frame-position update avoids overlapping smoothScrollTo animations.
-            scroll.scrollTo(0, target.toInt())
+            // Intentionally no-op: refreshPlaybackOverlay scrolls only overlayLyricScroller.
         }
 '''
 s = s.replace(anchor, replacement, 1)
@@ -92,7 +53,7 @@ old = '''            if (autoScroll && activeLine in rows.indices && activeLine 
 '''
 if s.count(old) != 1:
     raise SystemExit("FEHLER: Auto-Scroll-Block nicht eindeutig gefunden.")
-s = s.replace(old, "            if (autoScroll) updateSmoothAutoScroll(seconds)\n", 1)
+s = s.replace(old, "            if (autoScroll) updateSmoothAutoScroll(seconds)\n            if (playbackOverlay.isShowing) refreshPlaybackOverlay()\n", 1)
 
 old_callback = '''                    fun onTime(seconds: Double) {
                         activity?.runOnUiThread { if (!localPlaybackActive) applyVideoTime(seconds) }
@@ -137,28 +98,16 @@ if s.count(old_seek) != 1:
     raise SystemExit("FEHLER: Songzeilen-Seek-Anker nicht eindeutig.")
 s = s.replace(old_seek, new_seek, 1)
 
-show_anchor = "        fun showPlaybackOverlay() {\\n"
-hide_anchor = "        fun hidePlaybackOverlay() {\\n"
-if s.count(show_anchor) != 1 or s.count(hide_anchor) != 1:
-    raise SystemExit("FEHLER: Playback-Overlay-Show/Hide-Lifecycle fehlt oder ist nicht eindeutig.")
-s = s.replace(show_anchor, show_anchor + "            playbackOverlayActive = true\\n", 1)
-s = s.replace(hide_anchor, hide_anchor + "            playbackOverlayActive = false\\n", 1)
-
-s += "\n// " + marker + "\n// SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1\n"
+# Playback overlay lifecycle remains owned by the UI; the sync engine only refreshes its lyric viewport.
+s += "\n// " + marker + "\n// SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V2\n"
 required = [
     "fun updateSmoothAutoScroll(videoSeconds: Double)",
-    "sortedWith(compareBy<Pair<Int, Double>>",
-    "scroll.scrollTo(0, target.toInt())",
+    "fun scrollToSongLine(index: Int)",
+    "if (playbackOverlay.isShowing) refreshPlaybackOverlay()",
+    "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V2",
     "if (!songSyncActive || !seconds.isFinite() || seconds < 0.0) return",
     "},80);",
     "val seekTime = exactTime.takeIf",
-    "var playbackOverlayActive = false",
-    "if (playbackOverlayActive || index !in rows.indices) return",
-    "if (playbackOverlayActive) return@post",
-    "if (playbackOverlayActive || !autoScroll",
-    "playbackOverlayActive = true",
-    "playbackOverlayActive = false",
-    "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1",
     "// SAITENWERK_SYNC_SINGLE_CLOCK_V2",
 ]
 missing = [item for item in required if item not in s]
@@ -167,4 +116,4 @@ if missing:
 if "val liveSyncPoll = object : Runnable" in s:
     raise SystemExit("FEHLER: Der konkurrierende WebView-Poller ist weiterhin vorhanden.")
 p.write_text(s, encoding="utf-8")
-print("SONGBOOK-SYNC-ENGINE-V2: PASS – ein YouTube-Zeitgeber, echte Zeitmarken, interpolierter kontinuierlicher Auto-Scroll, Seek ohne 0:00-Fallback.")
+print("SONGBOOK-SYNC-ENGINE-V2: PASS – ein YouTube-Zeitgeber, echte Zeitmarken, Overlay-only Liedtext-Scroll, Seek ohne 0:00-Fallback.")

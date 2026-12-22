@@ -2,7 +2,7 @@
 
 - **Feste Hintergrundkulisse:** Während das Wiedergabe-Overlay geöffnet ist, bleibt die Songbook-Seite einschließlich der App-Navigation an ihrer aktuellen Position.
 - **Nur Liedtext scrollt:** Die YouTube-/Gesang-Zeitachse bewegt ausschließlich das separate Textfenster im Overlay. Die darunterliegende Songbook-Seite erhält keine Scroll-Kommandos.
-- **Sauberer Wechsel:** Beim Öffnen und Schließen des Overlays wird der Hintergrundschutz direkt beim Öffnen beziehungsweise Schließen des Overlays aktiviert und deaktiviert.
+- **Sauberer Wechsel:** Die Songbook-Hauptseite erhält während der Wiedergabe keine Scroll-Befehle mehr; ausschließlich der unabhängige Liedtext-Scroller im Overlay bewegt sich.
 - **CI-Absicherung:** Die gemeinsame Synchronisations-Validierung prüft den Overlay-Zustand, beide Scroll-Schutzstellen und den unabhängigen Liedtext-Scroller.
 
 ## Zurück-Navigation
