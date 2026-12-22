@@ -306,6 +306,12 @@ rep(
     }""",
 "stop metronome and count completed sessions")
 
+rep(
+"""        val buildNumber = version.substringAfterLast(".")""",
+"""        val buildNumber = BuildConfig.VERSION_CODE.toString()""",
+"show the numeric Lite build code in app information",
+)
+
 s = s.replace('"Trainerstarts: " + prefs.getInt("learn_skill_changes", 0)', '"Gestartete Übungseinheiten: " + prefs.getInt("learn_skill_changes", 0)')
 s = s.replace('"Metronom-Sessions: " + prefs.getInt("learn_skill_rhythm", 0)', '"Abgeschlossene Sessions: " + prefs.getInt("learn_skill_rhythm", 0)')
 
@@ -344,6 +350,7 @@ if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
 
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
+    "numeric build number": "val buildNumber = BuildConfig.VERSION_CODE.toString()" in s,
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
