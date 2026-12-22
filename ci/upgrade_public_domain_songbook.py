@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_DIR"])
 p = root / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
@@ -297,5 +298,43 @@ function t(){if(window.p&&d>0){r(Math.min(lines.length-1,Math.floor(window.p.get
 '''
     s = s.replace("    private fun authorizeYoutube() {", sync + "\n    private fun authorizeYoutube() {", 1)
 
+curated_youtube = {
+    "Am Brunnen vor dem Tore": "JdbS6tqtpPo",
+    "Die Gedanken sind frei": "MKSJ56odw5E",
+    "Der Mond ist aufgegangen": "oFdOhCPnep0",
+    "Das Wandern ist des Müllers Lust": "g8lWPTmvvbQ",
+    "Kein schöner Land in dieser Zeit": "Z2odv_OrqYc",
+    "Muss i denn zum Städtele hinaus": "BQMOpiNXjBk",
+    "Heidenröslein": "B3QuRqE7QzQ",
+    "Der Mai ist gekommen": "n55AOPHT8gY",
+    "Bunt sind schon die Wälder": "KmNpam5_mAo",
+    "Ein Jäger aus Kurpfalz": "5FnFUvpMuuc",
+    "Im schönsten Wiesengrunde": "eqcVs8m4N-U",
+    "Wem Gott will rechte Gunst erweisen": "IVHctD6XwFY",
+    "Guter Mond, du gehst so stille": "Lc1g3EFmIro",
+    "Horch, was kommt von draußen rein": "XI5JzgvTwzk",
+    "Ännchen von Tharau": "MV1gFTzwU4M",
+}
+if "private object PublicDomainSongCatalog" not in s:
+    raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: catalog missing before YouTube refresh.")
+for title, video_id in curated_youtube.items():
+    seed_start = s.find('Seed("' + title + '"')
+    if seed_start < 0:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: seed missing: " + title)
+    seed_end = s.find("\n        Seed(", seed_start + 1)
+    if seed_end < 0:
+        seed_end = s.find("\n    )", seed_start + 1)
+    if seed_end < 0:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: seed boundary missing: " + title)
+    seed = s[seed_start:seed_end]
+    chord_start = seed.rfind("listOf(")
+    chord_end = seed.find(")", chord_start)
+    if chord_start < 0 or chord_end < 0:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: chord list missing: " + title)
+    tail = seed[chord_end + 1:]
+    old_target = re.match(r',"[^"]*",\d+', tail)
+    new_seed = seed[:chord_end + 1] + ',"' + video_id + '",95' + (tail[old_target.end():] if old_target else tail)
+    s = s[:seed_start] + new_seed + s[seed_end:]
+
 p.write_text(s, encoding="utf-8")
-print("PUBLIC-DOMAIN-SONGBOOK: PASS")
+print("PUBLIC-DOMAIN-SONGBOOK: PASS – 15/15 vorhandene Katalogeinträge erhalten eindeutige kuratierte YouTube-Ziele.")
