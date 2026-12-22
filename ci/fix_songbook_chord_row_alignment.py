@@ -1,39 +1,97 @@
+#!/usr/bin/env python3
+"""Prevent unrelated PDF chord rows from piling onto a short lyric row.
+
+The indexed-TOC and fallback parsers must use the same geometric matcher.
+A chord-only row is paired with at most one lyric row, and a lyric row can
+receive at most one chord-only row. Chord symbols within that matched row are
+preserved with their horizontal anchors.
+"""
 from pathlib import Path
 import os
 
-root = Path(os.environ.get("PROJECT_DIR", "/mnt/data/saitenwerk1266"))
+root = Path(os.environ["PROJECT_DIR"])
 path = root / "app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt"
-if not path.exists():
+if not path.is_file():
     raise SystemExit("FEHLER: SongbookLayoutImporter.kt fehlt.")
-
 source = path.read_text(encoding="utf-8")
-old = "val maxDistance=max(48f,chordLine.height*5.5f)"
-new = "val maxDistance=max(28f,chordLine.height*3.0f)"
-if old in source:
-    source = source.replace(old, new, 1)
-elif new not in source:
-    raise SystemExit("FEHLER: Unerwartete Akkordzeilen-Zuordnung; sichere Änderung abgebrochen.")
 
-# Keep chord rows close to their actual lyric row. A wide catchment area can
-# attach unrelated chord lines to short neighboring lyric lines, creating
-# several chord labels above only a few words.
-checks = [
+start = source.find("    private fun attachChordRows(")
+end = source.find("\n    private fun letters(", start)
+if start < 0 or end < 0:
+    raise SystemExit("FEHLER: Grenzen der Akkordzeilen-Zuordnung nicht gefunden.")
+
+replacement = r'''    private fun attachChordRows(chordRows:List<LayoutLine>,textRows:List<LayoutLine>):Pair<Map<LayoutLine,MutableList<LayoutLine>>,List<LayoutLine>> {
+        data class Match(val chord:LayoutLine,val lyric:LayoutLine,val score:Float)
+        val matches=mutableListOf<Match>()
+        chordRows.forEach { chordLine ->
+            val cLeft=chordLine.tokens.minOfOrNull{it.x} ?: chordLine.x
+            val cRight=chordLine.tokens.maxOfOrNull{it.x+it.width} ?: (chordLine.x+1f)
+            val maxDistance=max(28f,chordLine.height*3.0f)
+            textRows.forEach textLoop@{ textLine ->
+                val distance=abs(textLine.y-chordLine.y)
+                if(distance>maxDistance) return@textLoop
+                val tLeft=textLine.tokens.minOfOrNull{it.x} ?: textLine.x
+                val tRight=textLine.tokens.maxOfOrNull{it.x+it.width} ?: (textLine.x+1f)
+                val overlap=(min(cRight,tRight)-max(cLeft,tLeft)).coerceAtLeast(0f)
+                val gap=(max(cLeft,tLeft)-min(cRight,tRight)).coerceAtLeast(0f)
+                if(overlap<=0f && gap>max(26f,chordLine.height*3.0f)) return@textLoop
+                val abovePenalty=if(textLine.y < chordLine.y-chordLine.height*0.25f) 48f else 0f
+                val score=distance + gap*2.2f - min(overlap,40f)*0.25f + abovePenalty
+                matches += Match(chordLine,textLine,score)
+            }
+        }
+        // Global best-first matching avoids the old many-to-one behavior where
+        // several nearby chord rows all landed on the same short lyric line.
+        val assignedChords=mutableSetOf<LayoutLine>()
+        val assignedLyrics=mutableSetOf<LayoutLine>()
+        val attached=linkedMapOf<LayoutLine,MutableList<LayoutLine>>()
+        matches.sortedBy{it.score}.forEach { match ->
+            if(match.chord !in assignedChords && match.lyric !in assignedLyrics) {
+                assignedChords += match.chord
+                assignedLyrics += match.lyric
+                attached.getOrPut(match.lyric){mutableListOf()}.add(match.chord)
+            }
+        }
+        val unattached=chordRows.filter{it !in assignedChords}
+        return attached to unattached
+    }
+'''
+source = source[:start] + replacement + source[end:]
+
+old = '''                    val attached=mutableMapOf<LayoutLine,MutableList<LayoutLine>>()
+                    chordRows.forEach { chordLine ->
+                        val nearest=textRows.minByOrNull{abs(it.y-chordLine.y)}
+                        if(nearest!=null && abs(nearest.y-chordLine.y)<=max(22f,chordLine.height*2.6f))
+                            attached.getOrPut(nearest){mutableListOf()}.add(chordLine)
+                    }'''
+new = '''                    val attached=attachChordRows(chordRows,textRows).first'''
+if old in source:
+    source = source.replace(old,new,1)
+elif new not in source:
+    raise SystemExit("FEHLER: Naive TOC-Akkordzuordnung nicht gefunden; Änderung abgebrochen.")
+
+required = [
     "private fun attachChordRows(",
-    "val maxDistance=max(28f,chordLine.height*3.0f)",
-    "minByOrNull{it.second}?.first",
-    "if(candidate!=null) attached.getOrPut(candidate){mutableListOf()}.add(chordLine)",
+    "data class Match(val chord:LayoutLine,val lyric:LayoutLine,val score:Float)",
+    "val assignedChords=mutableSetOf<LayoutLine>()",
+    "val assignedLyrics=mutableSetOf<LayoutLine>()",
+    "matches.sortedBy{it.score}.forEach",
+    "val attached=attachChordRows(chordRows,textRows).first",
 ]
-missing = [item for item in checks if item not in source]
+missing = [marker for marker in required if marker not in source]
 if missing:
-    raise SystemExit("FEHLER: Akkordzeilen-Prüfung unvollständig: " + ", ".join(missing))
+    raise SystemExit("FEHLER: Akkordzuordnungs-Prüfung unvollständig: " + ", ".join(missing))
+if "val nearest=textRows.minByOrNull{abs(it.y-chordLine.y)}" in source:
+    raise SystemExit("FEHLER: Alte many-to-one Akkordzuordnung ist noch aktiv.")
 
 path.write_text(source, encoding="utf-8")
-(root / "SONGBOOK_CHORD_ROW_ALIGNMENT_V2.txt").write_text(
-    "Songbook chord-row alignment V2: chord-only PDF rows are assigned only "
-    "to nearby lyric rows using a tighter vertical tolerance (28 PDF units / "
-    "3.0 line heights), reducing unrelated chord rows being merged into one "
-    "short lyric line. Each chord row still maps to its single best lyric row.\n",
+(root / "SONGBOOK_CHORD_ROW_ALIGNMENT_V3.txt").write_text(
+    "Songbook chord-row alignment V3: both PDF import paths use one global "
+    "best-first geometric matcher. Every chord-only row is paired with at "
+    "most one lyric row, and every lyric row receives at most one chord-only "
+    "row. Chord symbols and their horizontal anchors inside the selected row "
+    "are preserved.\n",
     encoding="utf-8",
 )
-print("SONGBOOK-CHORD-ROW-ALIGNMENT-V2: PASS")
-print("Akkordzeilen werden enger und jeweils nur ihrer besten Textzeile zugeordnet.")
+print("SONGBOOK-CHORD-ROW-ALIGNMENT-V3: PASS")
+print("Beide PDF-Importpfade nutzen eine globale 1:1-Zuordnung; Mehrfach-Akkordzeilen auf Kurzzeilen werden verhindert.")
