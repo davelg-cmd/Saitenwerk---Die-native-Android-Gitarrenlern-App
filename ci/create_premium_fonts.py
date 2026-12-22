@@ -39,17 +39,17 @@ if not license_data or b"SIL OPEN FONT LICENSE" not in license_data.upper():
 # Android 8+ unterstützt variable Schriftachsen. Jede XML-Ressource definiert
 # einen expliziten Gewichtspunkt, alle drei verweisen auf dieselbe geprüfte Datei.
 for name, weight in (("inter_regular", 400), ("inter_medium", 500), ("inter_semibold", 600)):
-    xml = f\'''<?xml version="1.0" encoding="utf-8"?>
+    xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <font-family xmlns:android="http://schemas.android.com/apk/res/android">
     <font
         android:font="@font/inter_variable"
         android:fontStyle="normal"
         android:fontWeight="{weight}" />
 </font-family>
-\'''
+'''
     (font_dir / f"{name}.xml").write_text(xml, encoding="utf-8")
 
-typography = r\'''package de.saitenwerk.app
+typography = r'''package de.saitenwerk.app
 
 import android.content.Context
 import android.graphics.Typeface
@@ -73,7 +73,7 @@ object SaitenwerkTypography {
         if (Build.VERSION.SDK_INT >= 28) Typeface.create(variable(context), 600, false)
         else Typeface.create(variable(context), Typeface.BOLD)
 }
-\'''
+'''
 (kotlin_dir / "SaitenwerkTypography.kt").write_text(typography, encoding="utf-8")
 
 required = [
