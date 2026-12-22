@@ -2506,7 +2506,6 @@ jobs:
           retention-days: 90
 
       - name: Sauberes Android-Studio-Projekt ohne Build-Caches vorbereiten
-        if: ${{ success() || env.SONGBOOK_BASE_FINALIZED == 'true' }}
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2544,7 +2543,6 @@ jobs:
       # ------------------------------------------------------------
       - name: Aktuelles Beta-Update als GitHub-Release veröffentlichen
         if: github.ref == 'refs/heads/main'
-        if: ${{ success() || env.SONGBOOK_BASE_FINALIZED == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
