@@ -2303,6 +2303,7 @@ jobs:
           python3 ci/upgrade_public_domain_song_chord_anchors.py
 
       - name: Gemeinfreien Songkatalog vollständig validieren
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2311,6 +2312,7 @@ jobs:
           python3 ci/validate_public_domain_song_catalog.py
 
       - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2323,6 +2325,7 @@ jobs:
           grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
       - name: In-App-Changelog mit den letzten Änderungen aktualisieren
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
@@ -2426,7 +2429,7 @@ jobs:
       # 9. APK bauen
       # ------------------------------------------------------------
       - name: APK bauen
-        if: env.SONGBOOK_BASE_FINALIZED != 'true'
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           SAITENWERK_KEYSTORE_PASSWORD: ${{ secrets.SAITENWERK_KEYSTORE_PASSWORD }}
           SAITENWERK_KEY_ALIAS: ${{ secrets.SAITENWERK_KEY_ALIAS }}
@@ -2505,6 +2508,7 @@ jobs:
           retention-days: 90
 
       - name: Sauberes Android-Studio-Projekt ohne Build-Caches vorbereiten
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2542,6 +2546,7 @@ jobs:
       # ------------------------------------------------------------
       - name: Aktuelles Beta-Update als GitHub-Release veröffentlichen
         if: github.ref == 'refs/heads/main'
+        if: success() || env.SONGBOOK_BASE_FINALIZED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
