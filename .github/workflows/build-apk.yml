@@ -2302,14 +2302,17 @@ jobs:
           python3 -m py_compile ci/upgrade_public_domain_song_chord_anchors.py
           python3 ci/upgrade_public_domain_song_chord_anchors.py
 
-      - name: Gemeinfreien Songkatalog vollständig validieren        env:
+      - name: Gemeinfreien Songkatalog vollständig validieren
+        if: always()
+        env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 -m py_compile ci/validate_public_domain_song_catalog.py
           python3 ci/validate_public_domain_song_catalog.py
 
-      - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen        env:
+      - name: Android-Studio-Gradle-Wrapper erzeugen und prüfen
+        env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
@@ -2320,7 +2323,8 @@ jobs:
           test -s gradle/wrapper/gradle-wrapper.jar
           grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
-      - name: In-App-Changelog mit den letzten Änderungen aktualisieren        env:
+      - name: In-App-Changelog mit den letzten Änderungen aktualisieren
+        env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
@@ -2422,7 +2426,9 @@ jobs:
       # ------------------------------------------------------------
       # 9. APK bauen
       # ------------------------------------------------------------
-      - name: APK bauen        env:
+      - name: APK bauen
+        if: always()
+        env:
           SAITENWERK_KEYSTORE_PASSWORD: ${{ secrets.SAITENWERK_KEYSTORE_PASSWORD }}
           SAITENWERK_KEY_ALIAS: ${{ secrets.SAITENWERK_KEY_ALIAS }}
         run: |
