@@ -89,6 +89,7 @@ rep(
         else if (sampleId > 0) pendingSampleActions.getOrPut(sampleId) { mutableListOf() }.add(guardedAction)
     }
 
+    @Synchronized
     private fun playStringNow""",
 "per-sample readiness helper")
 
@@ -112,6 +113,45 @@ rep(
 
     fun playString(context""",
 "tuner starts as soon as its selected string sample is ready")
+
+rep(
+"""                            if (step == steps) {
+                                player.stop(stream)
+                                activeStreams.remove(stream)
+                            }
+                        } catch (_: Exception) { }
+                        scheduled.remove(task)""",
+"""                            if (step == steps) player.stop(stream)
+                        } catch (_: Exception) { }
+                        synchronized(this@GuitarAudioEngine) {
+                            if (step == steps) activeStreams.remove(stream)
+                            scheduled.remove(task)
+                        }""",
+"synchronize guitar sample fade callbacks")
+
+rep(
+"""                    if (step >= 3) {
+                        runCatching { player.stop(stream) }
+                        activeStreams.remove(stream)
+                        scheduled.remove(this)
+                        return
+                    }""",
+"""                    if (step >= 3) {
+                        runCatching { player.stop(stream) }
+                        synchronized(this@GuitarAudioEngine) {
+                            activeStreams.remove(stream)
+                            scheduled.remove(this)
+                        }
+                        return
+                    }""",
+"synchronize duration-playback cleanup")
+
+rep(
+"""                        playStringNow(stringIndex, fret, volume * if (stringIndex == 0 || stringIndex == 5) 0.88f else 1f, fadeMs)
+                        scheduled.remove(task)""",
+"""                        playStringNow(stringIndex, fret, volume * if (stringIndex == 0 || stringIndex == 5) 0.88f else 1f, fadeMs)
+                        synchronized(this@GuitarAudioEngine) { scheduled.remove(task) }""",
+"synchronize chord-strum task cleanup")
 
 rep(
 """    fun playTick(context: android.content.Context, accented: Boolean) {
@@ -374,6 +414,7 @@ checks = {
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
     "metronome never bursts late ticks": "if (sampleId <= 0 || !loadedIds.contains(sampleId)) return" in s,
+    "audio stream state synchronized": "@Synchronized\\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
