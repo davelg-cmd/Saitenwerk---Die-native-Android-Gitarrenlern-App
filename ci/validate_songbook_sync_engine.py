@@ -19,6 +19,13 @@ required = [
     "},80);",
     "val seekTime = exactTime.takeIf",
     "Für dieses Lied sind noch keine YouTube-Zeitmarken vorhanden.",
+    "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1",
+    "var playbackOverlayActive = false",
+    "if (playbackOverlayActive || index !in rows.indices) return",
+    "if (playbackOverlayActive) return@post",
+    "if (playbackOverlayActive || !autoScroll",
+    "playbackOverlayActive = enabled",
+    "overlayLyricScroller.scrollTo",
 ]
 missing = [item for item in required if item not in s]
 if missing:
@@ -56,3 +63,11 @@ assert mapped_line(2.0) == 0.0
 
 print("SONGBOOK-SYNC-ENGINE-V2: PASS")
 print("Single playback clock, real timestamp anchors, continuous interpolated scrolling, stale-callback guard and safe lyric seeking verified.")
+
+# The visible lyric viewport remains independent from the frozen app-page backdrop.
+if s.count("var playbackOverlayActive = false") != 1:
+    raise SystemExit("SONGBOOK-BACKGROUND: playback overlay state is not unique.")
+if "setSongbookPlaybackBackgroundBlur(true)" not in s or "setSongbookPlaybackBackgroundBlur(false)" not in s:
+    raise SystemExit("SONGBOOK-BACKGROUND: overlay show/hide does not control the fixed backdrop state.")
+if "overlayLyricScroller.scrollTo" not in s:
+    raise SystemExit("SONGBOOK-BACKGROUND: independent lyric viewport scrolling is missing.")

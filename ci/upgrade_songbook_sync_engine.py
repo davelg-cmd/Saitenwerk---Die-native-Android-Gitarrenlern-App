@@ -29,11 +29,23 @@ anchor = '''        fun scrollToSongLine(index: Int) {
 '''
 if s.count(anchor) != 1:
     raise SystemExit("FEHLER: scrollToSongLine-Anker nicht eindeutig.")
-replacement = anchor + r'''
+replacement = anchor.replace(
+    """        fun scrollToSongLine(index: Int) {
+            if (index !in rows.indices) return
+            scroll.post {
+""",
+    """        // Keep the Songbook page fixed behind the full-screen playback overlay.
+        var playbackOverlayActive = false
+        fun scrollToSongLine(index: Int) {
+            if (playbackOverlayActive || index !in rows.indices) return
+            scroll.post {
+                if (playbackOverlayActive) return@post
+"""
+) + r'''
         // One timeline drives active lyrics, word highlighting, chords and the viewport.
         // Only stored/verified timestamps are anchors; no guessed video-duration timing is added.
         fun updateSmoothAutoScroll(videoSeconds: Double) {
-            if (!autoScroll || !videoSeconds.isFinite() || rows.isEmpty() || scroll.height <= 0) return
+            if (playbackOverlayActive || !autoScroll || !videoSeconds.isFinite() || rows.isEmpty() || scroll.height <= 0) return
             val anchors = lines.indices.mapNotNull { index ->
                 val value = playbackTimes.optDouble(index.toString(), Double.NaN)
                 if (value.isFinite() && value >= 0.0 && index in rows.indices) index to value else null
@@ -125,7 +137,14 @@ if s.count(old_seek) != 1:
     raise SystemExit("FEHLER: Songzeilen-Seek-Anker nicht eindeutig.")
 s = s.replace(old_seek, new_seek, 1)
 
-s += "\n// " + marker + "\n"
+blur_anchor = "        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {\\n"
+if s.count(blur_anchor) != 1:
+    raise SystemExit("FEHLER: Blur-Lifecycle für den statischen Songbook-Hintergrund fehlt oder ist nicht eindeutig.")
+s = s.replace(blur_anchor, blur_anchor + "            playbackOverlayActive = enabled\\n", 1)
+if "setSongbookPlaybackBackgroundBlur(true)" not in s or "setSongbookPlaybackBackgroundBlur(false)" not in s:
+    raise SystemExit("FEHLER: Playback-Overlay aktiviert/deaktiviert den Hintergrundschutz nicht.")
+
+s += "\n// " + marker + "\n// SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1\n"
 required = [
     "fun updateSmoothAutoScroll(videoSeconds: Double)",
     "sortedWith(compareBy<Pair<Int, Double>>",
@@ -133,6 +152,12 @@ required = [
     "if (!songSyncActive || !seconds.isFinite() || seconds < 0.0) return",
     "},80);",
     "val seekTime = exactTime.takeIf",
+    "var playbackOverlayActive = false",
+    "if (playbackOverlayActive || index !in rows.indices) return",
+    "if (playbackOverlayActive) return@post",
+    "if (playbackOverlayActive || !autoScroll",
+    "playbackOverlayActive = enabled",
+    "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1",
     "// SAITENWERK_SYNC_SINGLE_CLOCK_V2",
 ]
 missing = [item for item in required if item not in s]

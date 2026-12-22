@@ -67,7 +67,7 @@ Wichtige Bereiche des Repositorys:
 
 - `app/` – Android-App und Quellcode
 - `.github/workflows/` – GitHub-Actions-Workflows
-- `ci/` – Entwicklungs- und Validierungsskripte
+- `ci/` – Entwicklungs- und Validierungsskripte; Ablauf und Pflegehinweise siehe [`ci/README.md`](ci/README.md)
 - `build-backups/beta/` – vom aktuellen Build-Prozess verwendete Build-Backups
 - `archiv/` – historische, nicht mehr für den aktuellen Build benötigte Entwicklungsstände
 - `CHANGELOG.md` – vollständige Änderungsdokumentation

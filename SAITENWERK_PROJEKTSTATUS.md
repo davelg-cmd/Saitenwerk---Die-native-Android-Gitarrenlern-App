@@ -14,6 +14,18 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 - Keine alten oder verworfenen Zwischenstände wiederherstellen, sofern nicht ausdrücklich vereinbart.
 - Entscheidungen und Einschränkungen aus früheren Unterhaltungen beibehalten.
 
+## Verifizierter Repository-Stand – 22.12.2026
+
+- **Branch:** `main`
+- **Letzter erfolgreicher Build vor dieser Änderung:** Build 1313 · Version `3.1.0-beta.1313` · Version Code `2313`
+- **Quell-Commit des Backups:** `28dedb48b93cc90d6ac9a486ea137866e5353726`
+- **GitHub-Actions-Lauf:** [51153325429 – erfolgreich](https://github.com/davelg-cmd/Saitenwerk---Die-native-Android-Gitarrenlern-App/actions/runs/51153325429)
+- **Build-Architektur:** Das APK wird reproduzierbar aus dem letzten geprüften Quellprojekt-Backup erzeugt; die CI-Transformationen in `ci/` sind Bestandteil des aktiven Buildprozesses.
+- **Repository-Hygiene:** Alle 131 vorhandenen Python-Skripte unter `ci/` werden vom Build-Workflow referenziert. Deshalb wurden keine vermeintlich alten Skripte blind gelöscht. Historische Archive und Build-Backups bleiben erhalten, solange sie als Projekt-/Rollback-Quelle benötigt werden.
+- **Aktuelle Songbook-Korrektur:** Die Hintergrundseite darf während des Wiedergabe-Overlays nicht mehr durch die Song-Zeitachse scrollen. Nur der separate Liedtext-Scroller bewegt sich. Die Änderung wird durch `upgrade_songbook_sync_engine.py` und `validate_songbook_sync_engine.py` beim APK-Build angewendet und geprüft.
+- **YouTube-Zuordnungen:** Der vorhandene Katalog enthält bereits einzelne feste Video-IDs; mehrere Songs haben noch keine Zuordnung. Manuelle Verknüpfung und externe Suche sind vorhanden. Eine vollständige inhaltliche Prüfung aller Videoziele bleibt offen und darf nicht durch bloße ID-Formatprüfung als abgeschlossen gelten.
+- **Gerätetest:** Build 1313 ist CI-seitig erfolgreich; die hier beschriebene Hintergrundkorrektur ist noch nicht auf dem Pixel-Gerät bestätigt. Ein erfolgreicher CI-Build ersetzt keinen Praxistest.
+
 ## Aktueller Arbeitsstand
 
 ### Phase 1 – Stabilisierung (aktiv)
