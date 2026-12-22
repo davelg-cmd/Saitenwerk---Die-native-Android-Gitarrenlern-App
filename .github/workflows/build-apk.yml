@@ -2225,6 +2225,14 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_d.py
           python3 ci/repair_public_domain_catalog_lyrics_d.py
 
+      - name: Songbook – Akkorde an tatsächlichen Textpositionen verankern
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/upgrade_public_domain_song_chord_anchors.py
+          python3 ci/upgrade_public_domain_song_chord_anchors.py
+
       - name: Gemeinfreien Songkatalog vollständig validieren
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
