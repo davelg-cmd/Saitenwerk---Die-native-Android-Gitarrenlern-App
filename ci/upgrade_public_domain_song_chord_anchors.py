@@ -39,9 +39,9 @@ bunt_stanzas = [
         [("G", 0), ("D7", 8), ("G", 13)],
     ],
     [
-        [("G", 0), ("Em", 7), ("C", 14)],
-        [("Am", 0), ("A7", 8), ("D", 16), ("D7", 19)],
-        [("G", 0), ("D7", 6), ("G", 13)],
+        [("G", 0), ("D", 14), ("G", 19)],
+        [("G", 0), ("D7", 16), ("G", 19)],
+        [("D", 0), ("A7", 6), ("D", 13), ("D7", 17)],
         [("G", 0), ("Em", 6), ("C", 13)],
         [("Am", 0), ("A7", 9), ("D", 15), ("D7", 18)],
         [("G", 0), ("D7", 8), ("G", 16)],
@@ -56,6 +56,30 @@ bunt_stanzas = [
     ],
 ]
 bunt_rows = [row for stanza in bunt_stanzas for row in stanza]
+kein_schoener_land_rows = [
+    [("G", 13), ("D", 27)],
+    [("G", 13), ("D", 28)],
+    [("G", 11), ("D", 28)],
+    [("G", 10)],
+    [("G", 9), ("D", 24)],
+    [("G", 9), ("D", 22)],
+    [("G", 10), ("D", 29)],
+    [("G", 9)],
+    [("G", 13), ("D", 27)],
+    [("G", 13), ("D", 28)],
+    [("G", 12), ("D", 33)],
+    [("G", 11)],
+    [("D", 24)],
+    [("G", 12), ("D", 25)],
+    [("G", 10), ("D", 22)],
+    [("G", 9)],
+]
+wem_gott_base = [
+    [("C", 4), ("C", 27)],
+    [("Dm", 4), ("C", 22), ("G7", 28)],
+    [("G7", 0), ("F", 4), ("C", 12), ("F", 25)],
+    [("C", 3), ("G7", 26), ("C", 30)],
+]
 
 def replace_song_rows(source: str, key: str, rows: list[list[tuple[str, int]]]) -> str:
     pattern = re.compile(r'("' + re.escape(key) + r'" to listOf\()(.*?)(\n        \))', re.S)
@@ -70,6 +94,8 @@ def replace_song_rows(source: str, key: str, rows: list[list[tuple[str, int]]]) 
 
 progressions = replace_song_rows(progressions, "heidenroslein", heiden_base * 3)
 progressions = replace_song_rows(progressions, "bunt sind schon die walder", bunt_rows)
+progressions = replace_song_rows(progressions, "kein schoner land in dieser zeit", kein_schoener_land_rows)
+progressions = replace_song_rows(progressions, "wem gott will rechte gunst erweisen", wem_gott_base * 4)
 progressions = progressions.replace(
     " * Ein Eintrag entspricht exakt einer sichtbaren Liedtextzeile; mehrere Akkorde\n * innerhalb einer Zeile werden gleichmäßig über die Zeile verteilt.",
     " * Ein Eintrag entspricht exakt einer sichtbaren Liedtextzeile. Mehrere Akkorde\n * tragen explizite Zeichenpositionen als name@#offset; es gibt keine Gleichverteilung."
@@ -174,20 +200,41 @@ def extract_rows(key: str):
         rows.append(events)
     return rows
 
-for title, key, expected_lines in [
-    ("Heidenröslein", "heidenroslein", 21),
-    ("Bunt sind schon die Wälder", "bunt sind schon die walder", 24),
-]:
+catalog_titles = [
+    ("Am Brunnen vor dem Tore", "am brunnen vor dem tore"),
+    ("Die Gedanken sind frei", "die gedanken sind frei"),
+    ("Der Mond ist aufgegangen", "der mond ist aufgegangen"),
+    ("Das Wandern ist des Müllers Lust", "das wandern ist des mullers lust"),
+    ("Kein schöner Land in dieser Zeit", "kein schoner land in dieser zeit"),
+    ("Muss i denn zum Städtele hinaus", "muss i denn zum stadtele hinaus"),
+    ("Heidenröslein", "heidenroslein"),
+    ("Der Mai ist gekommen", "der mai ist gekommen"),
+    ("Bunt sind schon die Wälder", "bunt sind schon die walder"),
+    ("Ein Jäger aus Kurpfalz", "ein jager aus kurpfalz"),
+    ("Im schönsten Wiesengrunde", "im schonsten wiesengrunde"),
+    ("Wem Gott will rechte Gunst erweisen", "wem gott will rechte gunst erweisen"),
+    ("Guter Mond, du gehst so stille", "guter mond du gehst so stille"),
+    ("Horch, was kommt von draußen rein", "horch was kommt von drausen rein"),
+    ("Ännchen von Tharau", "annchen von tharau"),
+]
+for title, key in catalog_titles:
     seed = re.search(r'Seed\("' + re.escape(title) + r'".*?"""(.*?)"""', ui, re.S)
     if not seed:
         raise SystemExit("FEHLER: Liedtext fehlt: " + title)
     lyrics = [line.strip() for line in seed.group(1).splitlines() if line.strip()]
     rows = extract_rows(key)
-    if len(lyrics) != expected_lines or len(rows) != len(lyrics):
+    if len(rows) != len(lyrics):
         raise SystemExit(f"FEHLER: {title}: {len(rows)} Akkordzeilen / {len(lyrics)} Textzeilen")
     for index, events in enumerate(rows):
         if not events:
             raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: keine Akkordereignisse")
+        if len(events) > 4:
+            raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: unplausible Akkorddichte ({len(events)})")
+        if len(events) > 1 and any(offset is None for _, offset in events):
+            raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: mehrere Akkorde ohne Textanker")
+        positions = [offset for _, offset in events if offset is not None]
+        if positions != sorted(positions):
+            raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: Akkordanker nicht aufsteigend")
         for _, offset in events:
             if offset is not None and offset > len(lyrics[index]):
                 raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: Akkordanker außerhalb des Textes")
@@ -207,7 +254,17 @@ Die Liedtexte und historischen Melodien sind gemeinfrei. Akkordpositionen werden
 - Text: Johann Gaudenz von Salis-Seewis; Melodie: Johann Friedrich Reichardt; G-Dur, 6/8.
 - Gewählte Gitarrenfassung und Akkordzuordnung: https://de.wikibooks.org/wiki/Liederbuch/_Bunt_sind_schon_die_W%C3%A4lder
 - Die Wikibooks-Fassung steht unter CC BY-SA 4.0; bei Weitergabe dieser Bearbeitung ist die entsprechende Namensnennung und Share-Alike-Bedingung zu beachten.
-- Die Akkordwechsel sind anhand der Text-/Silbenpositionen verankert und auf die vier in Saitenwerk enthaltenen Strophen übertragen.
+- Die Akkordwechsel sind anhand der Text-/Silbenpositionen verankert. Für die abweichende dritte Strophe in Saitenwerk wird dieselbe Melodie- und Harmoniefolge auf die dort verwendeten Wörter übertragen.
+
+## Kein schöner Land in dieser Zeit
+- Text und Melodie: Anton Wilhelm von Zuccalmaglio.
+- Gewählte Gitarrenfassung: G-Dur, G und D; Akkordpositionen nach https://mandoline-instrument.de/lieder/kein-schoener-land/
+- Die Akkordbearbeitung der Quelle steht unter CC BY-SA 4.0. Die Zeichenoffsets sind auf die sichtbaren Saitenwerk-Zeilen übertragen.
+
+## Wem Gott will rechte Gunst erweisen
+- Text: Joseph von Eichendorff; Melodie: Friedrich Theodor Fröhlich; C-Dur, 4/4.
+- Gitarrenblatt mit positionsgenauer Akkordzuordnung C, Dm, G7 und F: https://www.kinder-wollen-singen.de/song/pdf/wem-gott-will-rechte-gunst-erweisen-gitarre.pdf
+- Die Noten und Akkorde sind von der Quelle ausdrücklich unter CC0 1.0 freigegeben. Das harmonische Schema der ersten Strophe wird für die wiederkehrende Melodie der weiteren Saitenwerk-Strophen übernommen.
 
 ## Muss i denn zum Städtele hinaus
 - Für die E-Dur-Fassung sind E, A und B7 in der historischen Notenvorlage belegt: https://www.kinder-wollen-singen.de/song/pdf/muss-i-denn-zum-staedtele-hinaus
