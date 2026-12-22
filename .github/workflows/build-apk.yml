@@ -2271,6 +2271,15 @@ jobs:
 
 
 
+      - name: Songbook endgültig auf gemeinfreien Katalog begrenzen und Importreste entfernen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          base64 --decode ci/finalize_public_domain_songbook.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/finalize_public_domain_songbook.py"
+          python3 -m py_compile "$RUNNER_TEMP/finalize_public_domain_songbook.py"
+          PROJECT_DIR="$PROJECT_DIR" python3 "$RUNNER_TEMP/finalize_public_domain_songbook.py"
+
       # ------------------------------------------------------------
       # 9. APK bauen
       # ------------------------------------------------------------
