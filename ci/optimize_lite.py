@@ -414,7 +414,7 @@ checks = {
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
     "metronome never bursts late ticks": "if (sampleId <= 0 || !loadedIds.contains(sampleId)) return" in s,
-    "audio stream state synchronized": "@Synchronized\\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
+    "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
