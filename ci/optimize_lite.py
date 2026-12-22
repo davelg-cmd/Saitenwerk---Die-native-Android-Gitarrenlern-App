@@ -325,7 +325,7 @@ rep(
 
 rep(
 """        val buildNumber = version.substringAfterLast(".")""",
-"""        val buildNumber = BuildConfig.VERSION_CODE.toString()""",
+"""        val buildNumber = code.toString()""",
 "show the numeric Lite build code in app information",
 )
 
@@ -369,7 +369,7 @@ checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
-    "numeric build number": "val buildNumber = BuildConfig.VERSION_CODE.toString()" in s,
+    "numeric build number": "val buildNumber = code.toString()" in s,
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
