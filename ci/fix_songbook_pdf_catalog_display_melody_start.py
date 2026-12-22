@@ -3,40 +3,32 @@ from pathlib import Path
 import os
 p=Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s=p.read_text(encoding="utf-8")
-local='''        fun seedPublicDomainSongsIfEmpty() {
-            PublicDomainSongCatalog.songs.forEach { song ->
-                val exists = db.rawQuery(
-                    "SELECT 1 FROM songs WHERE lower(title)=lower(?) AND lower(artist)=lower(?) LIMIT 1",
-                    arrayOf(song.title, song.artist)
-                ).use { it.moveToFirst() }
-                if (!exists) upsert(SongbookSong(title=song.title, artist=song.artist,
-                    lyrics=song.lyrics, chords=song.chords, source="builtin:public-domain",
-                    youtubeId=song.youtubeId, youtubeConfidence=song.confidence))
-            }
-        }'''
-if local in s: s=s.replace(local,"",1)
-elif "private fun seedPublicDomainSongsIfEmpty()" not in s: raise SystemExit("Katalog-Seed-Funktion fehlt.")
-if "seedPublicDomainSongsIfEmpty()" not in s[s.find("class SongbookDb"):s.find("object SongbookParser")]:
-    marker='        db.execSQL("INSERT OR IGNORE INTO song_pdf_sources(song_id,pdf_uri) SELECT id,source FROM songs WHERE source IS NOT NULL AND source <> \'\'")'
-    if marker not in s: raise SystemExit("DB-Init-Marker fehlt.")
-    s=s.replace(marker,marker+"\n        seedPublicDomainSongsIfEmpty()",1)
+# Keep the seed as a real SongbookDb class method; never insert a local
+# function into init. Existing rows are preserved by CONFLICT_IGNORE.
 if "private fun seedPublicDomainSongsIfEmpty()" not in s:
     anchor='    fun registerPdf(uri: String, displayName: String, songCount: Int) {'
     method='''    private fun seedPublicDomainSongsIfEmpty() {
         PublicDomainSongCatalog.songs.forEach { song ->
-            val exists = db.rawQuery(
-                "SELECT 1 FROM songs WHERE lower(title)=lower(?) AND lower(artist)=lower(?) LIMIT 1",
-                arrayOf(song.title, song.artist)
-            ).use { it.moveToFirst() }
-            if (!exists) upsert(SongbookSong(title=song.title, artist=song.artist,
-                lyrics=song.lyrics, chords=song.chords, source="builtin:public-domain",
-                youtubeId=song.youtubeId, youtubeConfidence=song.confidence))
+            val values = android.content.ContentValues().apply {
+                put("title", song.title)
+                put("artist", song.artist)
+                put("lyrics", song.lyrics)
+                put("chords", org.json.JSONArray(song.chords).toString())
+                put("source", "builtin:public-domain")
+                put("youtube_id", song.youtubeId)
+                put("youtube_confidence", song.confidence)
+            }
+            db.insertWithOnConflict("songs", null, values, android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
 
 '''
     if anchor not in s: raise SystemExit("DB-Methodenanker fehlt.")
     s=s.replace(anchor,method+anchor,1)
+if "seedPublicDomainSongsIfEmpty()" not in s[s.find("class SongbookDb"):s.find("object SongbookParser")]:
+    marker='        db.execSQL("INSERT OR IGNORE INTO song_pdf_sources(song_id,pdf_uri) SELECT id,source FROM songs WHERE source IS NOT NULL AND source <> \'\'")'
+    if marker not in s: raise SystemExit("DB-Init-Marker fehlt.")
+    s=s.replace(marker,marker+"\n        seedPublicDomainSongsIfEmpty()",1)
 if "SAITENWERK_VISIBLE_SONG_CHORDS_V1" not in s:
     anchor='        val chordDiagram = SongbookChordDiagram(requireContext())'
     block='''        // SAITENWERK_VISIBLE_SONG_CHORDS_V1
