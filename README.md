@@ -1,132 +1,33 @@
-# 🎸 Saitenwerk – Die native Android-Gitarrenlern-App
+# Saitenwerk Lite 3.2.0
 
-Saitenwerk ist eine moderne, vollständig native Android-App zum **Lernen, Üben und Spielen von Gitarre**. Die App verbindet die wichtigsten Werkzeuge für den Gitarrenalltag in einer gemeinsamen Lernumgebung – vom ersten Akkord bis zur gezielten Weiterentwicklung fortgeschrittener Spieltechniken.
+Native Android-Gitarrenlern-App für den Google Play Store. Diese Lite-Ausgabe enthält bewusst **kein Songbook**.
 
-## ✨ Was ist Saitenwerk?
+## Enthaltene Funktionen
 
-Saitenwerk verfolgt das Ziel, das Gitarrenlernen nicht in viele einzelne Apps und Werkzeuge aufzuteilen, sondern alles Wesentliche an einem Ort zusammenzuführen.
+- Natives Stimmgerät mit Instrumentenauswahl und alternativen Stimmungen
+- Akkordbibliothek mit Griffbildern und Gitarrenklang-Vorschau
+- Gemeinsamer Gitarrentrainer für Akkordwechsel und Schlagmuster
+- Interaktives Lernstudio mit Übungen, Hörtraining und Trainingsstatistiken
+- Persönlicher Lernpfad mit Lernzielen und lokal gespeichertem Fortschritt
+- Offline-first-Audiofunktionen und lokale Datenspeicherung
 
-Im Mittelpunkt stehen:
+## Bewusst nicht enthalten
 
-- 🎸 **Gitarrenstimmgerät** mit alternativen Stimmungen
-- 🎵 **Akkordbibliothek** mit Griffbildern und praktischen Lernmöglichkeiten
-- 🎼 **Songpraxis und Akkordfolgen** zum praktischen Üben
-- 🧠 **Lernstudio** für strukturiertes und individuelles Training
-- 🖐️ **Interaktive Griffbrett- und Notenübungen**
-- 🥁 **Intelligentes Rhythmus- und Schlagmustertraining**
-- 🔄 **Akkord- und Schlagwechseltraining** in einer gemeinsamen Trainingsumgebung
-- 📈 **Persönlicher Lernfortschritt** und Lernpfad
-- 🔊 **Realistische Gitarrenklänge** für ein möglichst musikalisches Übungserlebnis
-- 🌙 **Offline-Nutzung**, soweit die jeweilige Funktion keine Online-Daten benötigt
+- Songbook, Songbibliothek und Songbook-Navigation
+- Songbook-Datenbank, Liedtext-/Akkord-Synchronisierung und YouTube-OAuth
+- PDF-Import, PDF/OCR-Verarbeitung und zugehörige Picker-/Speicherfunktionen
+- In-App-APK-Download und Sideload-Update-Installation. App-Updates werden über Google Play verwaltet.
 
-Die einzelnen Bereiche sind dabei nicht als voneinander isolierte Werkzeuge gedacht. Einstellungen, Lernfortschritt und Trainingsfunktionen sollen sinnvoll ineinandergreifen und ein zusammenhängendes Lernerlebnis schaffen.
+## Build
 
-## 🎯 Ziel
+- JDK 17
+- Android SDK 36 / Build Tools 36.0.0
+- Android Gradle Plugin 8.9.1
+- Gradle 8.11.1
+- `./gradlew bundleRelease`
 
-Saitenwerk soll sich nicht wie eine Sammlung einzelner Gitarren-Tools anfühlen, sondern wie ein **persönlicher digitaler Gitarrenlehrer und Übungsbegleiter**.
+Das Release-Bundle wird mit dem persistenten Upload-Key signiert. GitHub Actions benötigt die Repository-Secrets `SAITENWERK_KEYSTORE_BASE64`, `SAITENWERK_KEYSTORE_PASSWORD` und `SAITENWERK_KEY_ALIAS`. Der private Keystore wird niemals in das Quellprojekt-Artefakt aufgenommen.
 
-Dabei stehen drei Dinge im Vordergrund:
+## Play-Store-Freigabe
 
-1. **Verstehen** – Akkorde, Noten, Griffbrett und rhythmische Grundlagen lernen.
-2. **Üben** – gezielt trainieren, wiederholen und Fehler erkennen.
-3. **Spielen** – das Gelernte direkt auf Songs und musikalische Situationen übertragen.
-
-## 🏗️ Technischer Anspruch
-
-Saitenwerk wird als **native Android-Anwendung** entwickelt. Besonderer Wert liegt auf:
-
-- sauberer und wartbarer Architektur
-- konsistentem UI/UX
-- hochwertiger visueller Gestaltung
-- flüssiger Bedienung
-- zuverlässiger Offline-Funktionalität
-- wiederverwendbaren Komponenten
-- klar getrennten Zuständigkeiten
-- robuster Daten- und Zustandsverwaltung
-- automatisierter Build- und Validierungsinfrastruktur
-
-Funktionen sollen nicht nur oberflächlich angepasst werden. Änderungen werden möglichst vollständig über die damit verbundenen UI-, Daten-, Navigations-, Trainings- und Abhängigkeitsstrukturen hinweg berücksichtigt.
-
-## 🧪 Qualitätssicherung
-
-Für die Entwicklung wird eine automatisierte **GitHub-Actions-Build-Pipeline** verwendet.
-
-Dabei werden unter anderem:
-
-- Android-Builds erstellt
-- automatisierte Prüfungen ausgeführt
-- Build-Artefakte erzeugt
-- Entwicklungsstände als Backups dokumentiert
-- Änderungen nachvollziehbar im Changelog festgehalten
-
-Wichtig: Ein erfolgreicher CI-Build ist nicht automatisch gleichbedeutend mit einem erfolgreichen Test auf einem realen Android-Gerät. Diese beiden Prüfungen werden getrennt betrachtet.
-
-## 📦 Repository-Struktur
-
-Wichtige Bereiche des Repositorys:
-
-- `app/` – Android-App und Quellcode
-- `.github/workflows/` – GitHub-Actions-Workflows
-- `ci/` – Entwicklungs- und Validierungsskripte; Ablauf und Pflegehinweise siehe [`ci/README.md`](ci/README.md)
-- `build-backups/beta/` – vom aktuellen Build-Prozess verwendete Build-Backups
-- `archiv/` – historische, nicht mehr für den aktuellen Build benötigte Entwicklungsstände
-- `CHANGELOG.md` – vollständige Änderungsdokumentation
-- `.gitignore` – Ausschluss lokaler und generierter Dateien
-
-Historische Entwicklungsstände werden bewusst von den aktuell verwendeten Build-Backups getrennt gehalten.
-
-## 🔐 Sicherheit
-
-Lokale Konfigurationen und sensible Dateien gehören nicht in das Repository.
-
-Die `.gitignore` berücksichtigt unter anderem:
-
-- `local.properties`
-- `.env*`
-- `*.jks`
-- `*.keystore`
-- `*.p12`
-- `*.pem`
-- lokale IDE- und Build-Dateien
-- erzeugte APK/AAB-Dateien
-- lokale Backup-Archive
-
-Produktive Zugangsdaten, Signaturschlüssel und Passwörter werden nicht als normale Repository-Dateien abgelegt.
-
-## 🚀 Entwicklung
-
-Für die lokale Entwicklung wird ein aktuelles Android-Entwicklungssetup mit Android Studio und einem passenden Android SDK benötigt.
-
-Nach dem Klonen des Repositorys kann das Projekt in Android Studio geöffnet und über das Gradle-System gebaut werden.
-
-Lokale Entwicklungsdateien und erzeugte Build-Artefakte sollten nicht in das Repository eingecheckt werden.
-
-## 📝 Änderungen dokumentieren
-
-Bei Änderungen an Saitenwerk wird Wert auf eine nachvollziehbare Entwicklungshistorie gelegt.
-
-Wesentliche:
-
-- neue Funktionen
-- Reparaturen
-- Designänderungen
-- strukturelle Änderungen
-- Problemlösungen
-- Validierungen
-- Änderungen an Build- und Entwicklungsprozessen
-
-werden im **CHANGELOG.md** dokumentiert.
-
-## 📜 Lizenz
-
-Eine verbindliche Open-Source-Lizenz ist derzeit nicht angegeben. Bis zur ausdrücklichen Festlegung gelten die Rechte am Quellcode und an den enthaltenen Inhalten beim jeweiligen Rechteinhaber.
-
-## 👤 Entwicklung
-
-**Saitenwerk** wird von **David Elger** entwickelt.
-
-Die App befindet sich in aktiver Weiterentwicklung. Ziel ist ein hochwertiges, zuverlässiges und musikalisch sinnvolles Gitarrenlern-Erlebnis für Android.
-
----
-
-🎸 **Saitenwerk – lernen. üben. spielen.**
+Ein erfolgreicher AAB-Build ist eine technische Voraussetzung, aber keine automatische Veröffentlichung. Vor dem Upload sind insbesondere Play App Signing, Store-Eintrag, Datenschutzangaben, Inhalts-/Zielgruppenangaben, Daten-Sicherheitsformular, Screenshots und die vorgeschriebenen Testanforderungen in der Play Console zu vervollständigen.

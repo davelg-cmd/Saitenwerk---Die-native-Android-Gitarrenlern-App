@@ -1,0 +1,151 @@
+name: Saitenwerk Lite – Play Store AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/lite-play-store
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saitenwerk-lite-play-store
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            build-backups/beta/build-1367/source-project.tar.gz
+            ci/prepare_lite.py
+            README.md
+          sparse-checkout-cone-mode: false
+
+      - name: Java 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36 einrichten
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Android SDK Pakete installieren
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Geprüften Quellstand 1367 sicher entpacken und Lite-Variante erzeugen
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="build-backups/beta/build-1367/source-project.tar.gz"
+          test -s "$ARCHIVE"
+          python3 - "$ARCHIVE" <<'PY'
+          import pathlib, sys, tarfile
+          archive = pathlib.Path(sys.argv[1])
+          with tarfile.open(archive, "r:gz") as source:
+              for member in source.getmembers():
+                  path = pathlib.PurePosixPath(member.name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit("Unsicherer Archivpfad: " + member.name)
+                  if not (member.isdir() or member.isfile()):
+                      raise SystemExit("Nicht unterstützter Archivlink: " + member.name)
+          PY
+          mkdir -p "$RUNNER_TEMP/saitenwerk-lite"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/saitenwerk-lite"
+          PROJECT_DIR="$(find "$RUNNER_TEMP/saitenwerk-lite" -type f -name settings.gradle.kts -print -quit | xargs dirname)"
+          test -n "$PROJECT_DIR"
+          python3 ci/prepare_lite.py "$PROJECT_DIR"
+          cp README.md "$PROJECT_DIR/README.md"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Play-Store-Konfiguration validieren
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          gradle = (root / "app/build.gradle.kts").read_text()
+          manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
+          assert "compileSdk = 36" in gradle
+          assert "targetSdk = 36" in gradle
+          assert "versionCode = 3368" in gradle
+          assert 'versionName = "3.2.0-lite"' in gradle
+          assert "REQUEST_INSTALL_PACKAGES" not in manifest
+          assert "android.permission.INTERNET" not in manifest
+          assert 'android:label="Saitenwerk Lite"' in manifest
+          print("PLAY STORE CONFIGURATION: PASS – API 36, Saitenwerk Lite 3.2.0.")
+          PY
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Persistenten Upload-Key aus GitHub-Secrets laden
+        env:
+          SAITENWERK_KEYSTORE_BASE64: ${{ secrets.SAITENWERK_KEYSTORE_BASE64 }}
+          SAITENWERK_KEYSTORE_PASSWORD: ${{ secrets.SAITENWERK_KEYSTORE_PASSWORD }}
+          SAITENWERK_KEY_ALIAS: ${{ secrets.SAITENWERK_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$SAITENWERK_KEYSTORE_BASE64"
+          test -n "$SAITENWERK_KEYSTORE_PASSWORD"
+          test -n "$SAITENWERK_KEY_ALIAS"
+          printf '%s' "$SAITENWERK_KEYSTORE_BASE64" | base64 --decode > "$PROJECT_DIR/saitenwerk-upload.jks"
+          test "$(stat -c%s "$PROJECT_DIR/saitenwerk-upload.jks")" -ge 1024
+          keytool -list -keystore "$PROJECT_DIR/saitenwerk-upload.jks" -storepass "$SAITENWERK_KEYSTORE_PASSWORD" -alias "$SAITENWERK_KEY_ALIAS" >/dev/null
+          echo "Upload-Key erfolgreich geladen und geprüft."
+
+      - name: Android Lint, Unit-Tests und signiertes Play-Store-App-Bundle
+        env:
+          SAITENWERK_KEYSTORE_PASSWORD: ${{ secrets.SAITENWERK_KEYSTORE_PASSWORD }}
+          SAITENWERK_KEY_ALIAS: ${{ secrets.SAITENWERK_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --no-parallel --max-workers=2 lintRelease testReleaseUnitTest bundleRelease --stacktrace
+
+      - name: Signiertes AAB bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Lite-Play-Store-AAB
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Android-Lint-Bericht bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Lite-Lint-Report
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-release.html
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-release.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Bereinigtes Quellprojekt bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Lite-Quellprojekt
+          path: |
+            ${{ env.PROJECT_DIR }}/
+            !${{ env.PROJECT_DIR }}/saitenwerk-upload.jks
+            !${{ env.PROJECT_DIR }}/.gradle/
+            !${{ env.PROJECT_DIR }}/app/build/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
