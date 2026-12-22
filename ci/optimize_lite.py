@@ -368,7 +368,7 @@ if failed:
 # POST-OPTIMIZATION SOURCE HYGIENE: no removed product area may be reintroduced.
 forbidden = re.compile(
     r"Songbook|songbook|PDF|OCR|YouTube|youtube|REQUEST_INSTALL_PACKAGES|"
-    r"AppUpdateManager|play-services-auth|pdfbox|AuthorizationRequest|youtube\\.com/embed",
+    r"AppUpdateManager|play-services-auth|pdfbox|AuthorizationRequest",
     re.I,
 )
 violations = []
