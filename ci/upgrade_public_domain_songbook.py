@@ -183,18 +183,22 @@ if "private object PublicDomainSongCatalog" not in s:
 
 if "seedPublicDomainSongsIfEmpty()" not in s:
     marker = '        db.execSQL("INSERT OR IGNORE INTO song_pdf_sources(song_id,pdf_uri) SELECT id,source FROM songs WHERE source IS NOT NULL AND source <> \'\'")\n'
-    methods = r'''
-        private fun seedPublicDomainSongsIfEmpty() {
-            val count = db.rawQuery("SELECT COUNT(*) FROM songs", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            if (count > 0) return
-            PublicDomainSongCatalog.songs.forEach { song ->
-                upsert(SongbookSong(title=song.title, artist=song.artist, lyrics=song.lyrics, chords=song.chords, source="builtin:public-domain", youtubeId=song.youtubeId, youtubeConfidence=song.confidence))
+    seed_block = r'''
+        PublicDomainSongCatalog.songs.forEach { song ->
+            val values = android.content.ContentValues().apply {
+                put("title", song.title)
+                put("artist", song.artist)
+                put("lyrics", song.lyrics)
+                put("chords", org.json.JSONArray(song.chords).toString())
+                put("source", "builtin:public-domain")
+                put("youtube_id", song.youtubeId)
+                put("youtube_confidence", song.confidence)
             }
+            db.insertWithOnConflict("songs", null, values, android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
         }
-        seedPublicDomainSongsIfEmpty()
 '''
     if marker not in s: raise SystemExit("SongbookDb seed insertion point not found")
-    s = s.replace(marker, marker + methods, 1)
+    s = s.replace(marker, marker + seed_block, 1)
 
 if "private fun showSyncedLyrics(song: SongbookSong)" not in s:
     sync = r'''
