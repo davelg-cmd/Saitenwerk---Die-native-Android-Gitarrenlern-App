@@ -21,7 +21,7 @@ Zu ihm mich immer fort.
 Ich musst' auch heute wandern
 Vorbei in tiefer Nacht,
 Da hab ich noch im Dunkel
-Die Augen zugemacht.""",listOf("C","G7","F","C")),
+Die Augen zugemacht.""",listOf("C","G7","F","C"),"JdbS6tqtpPo",95),
         Seed("Die Gedanken sind frei","Volkslied","""Die Gedanken sind frei,
 wer kann sie erraten?
 Sie rauschen vorbei
@@ -37,7 +37,7 @@ das alles sind rein
 vergebliche Werke;
 denn meine Gedanken
 zerreißen die Schranken
-und Mauern entzwei.""",listOf("Am","G","C","E7"),"SsW-6Klbyto",95),
+und Mauern entzwei.""",listOf("Am","G","C","E7"),"MKSJ56odw5E",95),
         Seed("Der Mond ist aufgegangen","Matthias Claudius / Johann Abraham Peter Schulz","""Der Mond ist aufgegangen,
 die goldnen Sternlein prangen
 am Himmel hell und klar.
@@ -50,7 +50,7 @@ und in der Dämmrung Hülle
 so traulich und so hold!
 Als eine stille Kammer,
 wo ihr des Tages Jammer
-verschlafen und vergessen sollt.""",listOf("C","G7","F","C"),"9897OI_VF8E",95),
+verschlafen und vergessen sollt.""",listOf("C","G7","F","C"),"oFdOhCPnep0",95),
         Seed("Das Wandern ist des Müllers Lust","Wilhelm Müller / Carl Friedrich Zöllner","""Das Wandern ist des Müllers Lust,
 das Wandern ist des Müllers Lust,
 das Wandern.
@@ -63,7 +63,7 @@ Vom Wasser haben wir's gelernt,
 vom Wasser haben wir's gelernt,
 vom Wasser:
 Das hat nicht Ruh bei Tag und Nacht,
-ist stets auf Wanderschaft bedacht.""",listOf("G","D7","C","G")),
+ist stets auf Wanderschaft bedacht.""",listOf("G","D7","C","G"),"g8lWPTmvvbQ",95),
         Seed("Kein schöner Land in dieser Zeit","Anton Wilhelm von Zuccalmaglio","""Kein schöner Land in dieser Zeit
 als hier das unsre weit und breit,
 wo wir uns finden wohl unter Linden
@@ -72,7 +72,7 @@ zur Abendzeit.
 Da haben wir so manche Stund'
 gesessen da in froher Rund'
 und taten singen; die Lieder klingen
-im Eichengrund.""",listOf("G","D7","C","G")),
+im Eichengrund.""",listOf("G","D7","C","G"),"Z2odv_OrqYc",95),
         Seed("Muss i denn zum Städtele hinaus","Volkslied","""Muss i denn, muss i denn
 zum Städtele hinaus,
 Städtele hinaus,
@@ -85,7 +85,7 @@ Wie du weinst, wie du weinst,
 dass i wandern muss,
 wandern muss,
 wie wenn d' Lieb jetzt wär vorbei!
-Lieber Schatz, i bleib dir treu.""",listOf("G","D7","C","G")),
+Lieber Schatz, i bleib dir treu.""",listOf("G","D7","C","G"),"BQMOpiNXjBk",95),
         Seed("Heidenröslein","Johann Wolfgang von Goethe / Heinrich Werner","""Sah ein Knab ein Röslein stehn,
 Röslein auf der Heiden,
 war so jung und morgenschön,
@@ -98,7 +98,7 @@ Knabe sprach: Ich breche dich,
 Röslein auf der Heiden!
 Röslein sprach: Ich steche dich,
 dass du ewig denkst an mich,
-und ich will's nicht leiden.""",listOf("G","D7","C","G")),
+und ich will's nicht leiden.""",listOf("G","D7","C","G"),"B3QuRqE7QzQ",95),
         Seed("Der Mai ist gekommen","Emanuel Geibel / Justus Wilhelm Lyra","""Der Mai ist gekommen, die Bäume schlagen aus,
 da bleibe, wer Lust hat, mit Sorgen zu Haus;
 wie die Wolken dort wandern am himmlischen Zelt,
@@ -107,7 +107,7 @@ so steht auch mir der Sinn in die weite, weite Welt.
 Herr Vater, Frau Mutter, dass Gott euch behüt'!
 Wer weiß, wo in der Ferne mein Glück mir noch blüht.
 Es gibt so manche Straße, da zieht keiner ein,
-die kann uns zwei wohl führen ins blühende Land hinein.""",listOf("G","D","C","G"),"cKo8nifC5X0",95),
+die kann uns zwei wohl führen ins blühende Land hinein.""",listOf("G","D","C","G"),"n55AOPHT8gY",95),
         Seed("Bunt sind schon die Wälder","Johann Gaudenz von Salis-Seewis / Johann Friedrich Reichardt","""Bunt sind schon die Wälder,
 gelb die Stoppelfelder,
 und der Herbst beginnt.
@@ -120,7 +120,7 @@ aus dem Rebenlaube
 purpurfarbig strahlt!
 Am Geländer reifen
 Pfirsiche mit Streifen,
-rot und weiß bemalt.""",listOf("G","D7","C","G")),
+rot und weiß bemalt.""",listOf("G","D7","C","G"),"KmNpam5_mAo",95),
         Seed("Ein Jäger aus Kurpfalz","Volkslied","""Ein Jäger aus Kurpfalz,
 der reitet durch den grünen Wald,
 er schießt das Wild daher,
@@ -128,7 +128,7 @@ gleich wie es ihm gefällt.
 
 Juja, juja, gar lustig ist die Jägerei,
 allhier auf grüner Heid,
-allhier auf grüner Heid.""",listOf("G","D7","C","G"),"GpqEMKDZX6k",95),
+allhier auf grüner Heid.""",listOf("G","D7","C","G"),"5FnFUvpMuuc",95),
         Seed("Im schönsten Wiesengrunde","Volkslied","""Im schönsten Wiesengrunde
 ist meiner Heimat Haus;
 da zog ich manche Stunde
@@ -142,7 +142,7 @@ ins Tal hinaus.
 Müsst aus dem Tal ich scheiden,
 wo alles Lust und Klang,
 das wär mein herbstes Leiden,
-mein letzter Gang.""",listOf("G","D7","C","G"),"qtZi1b0ponM",95),
+mein letzter Gang.""",listOf("G","D7","C","G"),"eqcVs8m4N-U",95),
         Seed("Wem Gott will rechte Gunst erweisen","Joseph von Eichendorff / Friedrich Theodor Fröhlich","""Wem Gott will rechte Gunst erweisen,
 den schickt er in die weite Welt,
 dem will er seine Wunder weisen
@@ -151,7 +151,7 @@ in Berg und Tal und Strom und Feld.
 Die Bächlein von den Bergen springen,
 die Lerchen schwirren hoch vor Lust;
 was sollt ich nicht mit ihnen singen
-aus voller Kehl und frischer Brust?""",listOf("C","G7","F","C"),"IVHctD6XwEY",90),
+aus voller Kehl und frischer Brust?""",listOf("C","G7","F","C"),"IVHctD6XwFY",95),
         Seed("Guter Mond, du gehst so stille","Karl Enslin / Volksweise","""Guter Mond, du gehst so stille
 durch die Abendwolken hin;
 deines Schöpfers weiser Wille
@@ -159,20 +159,20 @@ hieß auf jene Bahn dich ziehn.
 Leuchte freundlich jedem Müden
 in das stille Kämmerlein,
 und dein Schimmer gieße Frieden
-ins bedrängte Herz hinein.""",listOf("C","G7","F","C")),
+ins bedrängte Herz hinein.""",listOf("C","G7","F","C"),"Lc1g3EFmIro",95),
         Seed("Horch, was kommt von draußen rein","Volkslied","""Horch, was kommt von draußen rein?
 Hollahi, hollaho!
 Wird wohl mein Feinsliebchen sein,
 hollahi, hollaho!
 Geht vorbei und schaut nicht rein,
-als wär sie nicht daheim.""",listOf("G","D7","C","G")),
+als wär sie nicht daheim.""",listOf("G","D7","C","G"),"XI5JzgvTwzk",95),
         Seed("Ännchen von Tharau","Simon Dach / Friedrich Silcher","""Ännchen von Tharau ist, die mir gefällt,
 Sie ist mein Leben, mein Gut und mein Geld.
 Ännchen von Tharau hat wieder ihr Herz
 auf mich gerichtet in Lieb und in Schmerz.
 
 Ännchen von Tharau, mein Reichtum, mein Gut,
-Du mein Leben, mein ganzes Herzblut!""",listOf("G","D7","C","G"))
+Du mein Leben, mein ganzes Herzblut!""",listOf("G","D7","C","G"),"MV1gFTzwU4M",95)
     )
 }
 '''

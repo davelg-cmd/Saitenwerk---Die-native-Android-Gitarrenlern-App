@@ -30,3 +30,44 @@ for title,stanzas in expected.items():
  if rows!=len(lines): raise SystemExit(f"{title}: {rows} Akkordzeilen für {len(lines)} Textzeilen")
  if len(set(re.findall(r'"([^"]+)"',p.group(1))))<2: raise SystemExit("Keine Akkordwechsel: "+title)
 print("PUBLIC-DOMAIN CATALOG: PASS – 15/15 Titel, Strophenumfang und Akkordzeilen vollständig und deckungsgleich.")
+
+# Every built-in public-domain song has a curated, unique YouTube target.
+expected_youtube = {
+    "Am Brunnen vor dem Tore": "JdbS6tqtpPo",
+    "Die Gedanken sind frei": "MKSJ56odw5E",
+    "Der Mond ist aufgegangen": "oFdOhCPnep0",
+    "Das Wandern ist des Müllers Lust": "g8lWPTmvvbQ",
+    "Kein schöner Land in dieser Zeit": "Z2odv_OrqYc",
+    "Muss i denn zum Städtele hinaus": "BQMOpiNXjBk",
+    "Heidenröslein": "B3QuRqE7QzQ",
+    "Der Mai ist gekommen": "n55AOPHT8gY",
+    "Bunt sind schon die Wälder": "KmNpam5_mAo",
+    "Ein Jäger aus Kurpfalz": "5FnFUvpMuuc",
+    "Im schönsten Wiesengrunde": "eqcVs8m4N-U",
+    "Wem Gott will rechte Gunst erweisen": "IVHctD6XwFY",
+    "Guter Mond, du gehst so stille": "Lc1g3EFmIro",
+    "Horch, was kommt von draußen rein": "XI5JzgvTwzk",
+    "Ännchen von Tharau": "MV1gFTzwU4M",
+}
+found_ids = []
+for title, expected_id in expected_youtube.items():
+    seed_start = ui.find('Seed("' + title + '"')
+    if seed_start < 0:
+        raise SystemExit("YouTube seed missing: " + title)
+    seed_end = ui.find("\\n        Seed(", seed_start + 1)
+    if seed_end < 0:
+        seed_end = ui.find("\\n    )", seed_start + 1)
+    if seed_end < 0:
+        raise SystemExit("YouTube seed boundary missing: " + title)
+    seed = ui[seed_start:seed_end]
+    video = re.search(r'listOf\\([^)]*\\),"([A-Za-z0-9_-]{11})",(\\d+)\\)', seed)
+    if not video:
+        raise SystemExit("YouTube video ID/confidence missing or malformed: " + title)
+    if video.group(1) != expected_id:
+        raise SystemExit("Wrong YouTube target for " + title + ": " + video.group(1))
+    if int(video.group(2)) < 90:
+        raise SystemExit("YouTube target confidence too low: " + title)
+    found_ids.append(video.group(1))
+if len(found_ids) != len(expected_youtube) or len(set(found_ids)) != len(found_ids):
+    raise SystemExit("YouTube catalog contains missing or duplicate video IDs.")
+print("YOUTUBE LINK AUDIT: PASS – 15/15 gemeinfreie Songbook-Titel besitzen eindeutige, kuratierte Video-IDs.")

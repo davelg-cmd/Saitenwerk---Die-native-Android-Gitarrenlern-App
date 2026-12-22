@@ -14,17 +14,30 @@ for i in range(brace,len(s)):
         if depth==0: end=i+1; break
 if end<0: raise SystemExit("Seed-Methode konnte nicht abgegrenzt werden.")
 method = r"""fun seedPublicDomainSongsIfEmpty() {
+            val existingSongs = db.all()
             PublicDomainSongCatalog.songs.forEach { song ->
-                val exists = db.rawQuery(
-                    "SELECT 1 FROM songs WHERE lower(title)=lower(?) AND lower(artist)=lower(?) LIMIT 1",
-                    arrayOf(song.title, song.artist)
-                ).use { it.moveToFirst() }
-                if (!exists) upsert(SongbookSong(title=song.title, artist=song.artist,
-                    lyrics=song.lyrics, chords=song.chords, source="builtin:public-domain",
-                    youtubeId=song.youtubeId, youtubeConfidence=song.confidence))
+                val existing = existingSongs.firstOrNull {
+                    it.title.equals(song.title, ignoreCase = true) &&
+                        it.artist.equals(song.artist, ignoreCase = true)
+                }
+                if (existing == null) {
+                    upsert(SongbookSong(title=song.title, artist=song.artist,
+                        lyrics=song.lyrics, chords=song.chords, source="builtin:public-domain",
+                        youtubeId=song.youtubeId, youtubeConfidence=song.confidence))
+                } else if (!song.youtubeId.isNullOrBlank() &&
+                    existing.youtubeId != song.youtubeId &&
+                    (existing.youtubeId.isNullOrBlank() || existing.youtubeConfidence <= song.confidence)
+                ) {
+                    // Refresh only empty/older-confidence catalog links. A manually selected
+                    // user link with confidence > the curated catalog score remains untouched.
+                    upsert(existing.copy(
+                        youtubeId = song.youtubeId,
+                        youtubeConfidence = song.confidence
+                    ))
+                }
             }
         }"""
 s=s[:start]+method+s[end:]
 # The invocation already follows the method in the original catalog script.
 p.write_text(s,encoding="utf-8")
-print("PUBLIC-DOMAIN-MERGE: PASS – fehlende Klassiker werden einzeln ergänzt; bestehende Einträge bleiben unangetastet.")
+print("PUBLIC-DOMAIN-MERGE: PASS – 15 kuratierte Videoziele werden ergänzt oder bei niedrigerer/gleicher Vertrauensstufe aktualisiert; stärkere manuelle Nutzerzuordnungen bleiben erhalten.")
