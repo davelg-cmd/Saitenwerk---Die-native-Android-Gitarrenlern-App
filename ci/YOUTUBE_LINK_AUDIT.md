@@ -30,3 +30,8 @@ Die IDs wurden anhand der jeweiligen Titel-/Künstlerangabe und der sichtbaren K
 - Fehlende oder höchstens gleich stark bewertete Altzuordnungen werden durch die kuratierte Katalogzuordnung ersetzt.
 - Manuelle Nutzerzuordnungen mit höherer Vertrauensstufe bleiben erhalten.
 - Zeitmarken und Text-/Akkord-Synchronisation werden separat durch die gemeinsame Songbook-Synchronisationsengine geprüft.
+
+
+## Importierte und manuell angelegte Songs
+
+Für Songs außerhalb des kuratierten 15-Titel-Katalogs wird kein beliebiger Suchtreffer automatisch gespeichert. Die YouTube-Suche öffnet Treffer zur manuellen Auswahl; erst nach Bestätigung wird die Video-ID dem konkreten Song zugeordnet. So werden nicht verifizierte oder nicht-offizielle Uploads nicht stillschweigend als feste Songverknüpfung übernommen.

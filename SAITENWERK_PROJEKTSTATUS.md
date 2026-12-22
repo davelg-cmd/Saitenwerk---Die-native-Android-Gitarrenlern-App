@@ -23,12 +23,12 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 - **Build-Architektur:** Das APK wird reproduzierbar aus dem letzten geprüften Quellprojekt-Backup erzeugt; die CI-Transformationen in `ci/` sind Bestandteil des aktiven Buildprozesses.
 - **Repository-Hygiene:** Alle 131 vorhandenen Python-Skripte unter `ci/` werden vom Build-Workflow referenziert. Deshalb wurden keine vermeintlich alten Skripte blind gelöscht. Historische Archive und Build-Backups bleiben erhalten, solange sie als Projekt-/Rollback-Quelle benötigt werden.
 - **Aktuelle Songbook-Korrektur:** Die Hintergrundseite darf während des Wiedergabe-Overlays nicht mehr durch die Song-Zeitachse scrollen. Nur der separate Liedtext-Scroller bewegt sich. Die Hauptseiten-Scrollfunktionen werden während der Wiedergabe deaktiviert; `refreshPlaybackOverlay()` aktualisiert ausschließlich den separaten Liedtext-Scroller. `upgrade_songbook_sync_engine.py` und `validate_songbook_sync_engine.py` sichern das beim APK-Build ab.
-- **YouTube-Zuordnungen:** Der vorhandene Katalog enthält bereits einzelne feste Video-IDs; mehrere Songs haben noch keine Zuordnung. Manuelle Verknüpfung und externe Suche sind vorhanden. Eine vollständige inhaltliche Prüfung aller Videoziele bleibt offen und darf nicht durch bloße ID-Formatprüfung als abgeschlossen gelten.
+- **YouTube-Zuordnungen:** Alle 15 integrierten gemeinfreien Songs besitzen kuratierte, eindeutige Video-IDs aus offiziellen Künstler-/verifizierten Kanälen oder Labelveröffentlichungen. Die CI prüft ID-Format, Zuordnung und Eindeutigkeit. Für importierte/manuelle Songs gibt es keine automatische Zufallszuordnung; die YouTube-Suche öffnet Treffer zur bewussten Auswahl und Speicherung.
 - **Gerätetest:** Build 1313 ist CI-seitig erfolgreich; die hier beschriebene Hintergrundkorrektur ist noch nicht auf dem Pixel-Gerät bestätigt. Ein erfolgreicher CI-Build ersetzt keinen Praxistest.
 
-## Aktueller Arbeitsstand
+## Historische Entwicklungsnotizen (älterer Stand, Build 708)
 
-### Phase 1 – Stabilisierung (aktiv)
+### Historische Phase 1 – Stabilisierung (Stand Build 708)
 0. **In-App-Changelog – Nutzerbestätigt korrekt dargestellt**
    - Build 682 wurde installiert; Nutzer bestätigt, dass der Changelog nun richtig sortiert und dargestellt wird.
    - Die letzten drei Einträge werden vollständig angezeigt; ältere Einträge bleiben über den separaten Scrollbereich erreichbar.
@@ -61,21 +61,21 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
    - OAuth-Client-Konfiguration war noch nicht vollständig abgeschlossen.
    - Nutzerbezogener offizieller Google-Authorization-Flow, zunächst nur `youtube.readonly`; keine Google-Passwörter in SaitenWerk speichern. Kanalprüfung/Anzeige und Trennen testen.
 
-### Phase 2 – Lernsystem verbinden (danach)
+### Historische Phase 2 – Lernsystem verbinden (Roadmap-Notiz)
 - Lernpfad mit Akkord-Blitztrainer, Hör-Quiz, Griffbrett-Notentrainer, Rhythmus-/Akkordwechseltraining und Songpraxis sinnvoll verknüpfen.
 - Individuelle Schwächen aus echten Trainingsdaten ableiten und passende Übungen empfehlen.
 - Hör-Quiz zunächst ausschließlich Akkorde am Klang erkennen lassen; umfassenderes Hörtraining bleibt zurückgestellt.
 
-### Phase 3 – neue Funktionen (Ideen, noch nicht beschlossen)
+### Historische Phase 3 – neue Funktionen (Ideen, noch nicht beschlossen)
 - Intelligenter persönlicher Lernpfad und Wochenplan.
 - Rhythmuserkennung per Mikrofon mit Timing-/Betonungsfeedback.
 - Eigene Songs/Arrangements, Transponieren, Capo und Setlisten.
 - Gitarren-Wissensbereich zu Akkordaufbau, Intervallen, Tonarten, Tonleitern und Griffbrett.
 
-### Phase 4 – Release-Qualität
+### Historische Phase 4 – Release-Qualität
 - Geräteprüfung aller Kernfunktionen, Update-Ablauf, Offline-Verhalten, Absturzfreiheit, Darstellung, App-Symbol und Performance.
 
-## Funktionsinventar und Status
+## Historisches Funktionsinventar (Stand Build 708; nicht maßgeblich für den aktuellen Repository-Stand)
 
 | Bereich | Status | Hinweis |
 |---|---|---|
@@ -101,7 +101,7 @@ SaitenWerk ist eine native Android-Gitarrenlern-App (Kotlin, Paket `de.saitenwer
 | Automatische APK-Updates | Implementiert | Build 682 installiert; Fortschrittsanzeige kann erst beim nächsten verfügbaren Update praktisch geprüft werden |
 | Speicher & Cache | Integriert (Build 694) | getrennte Speicheranzeige, manuelles Leeren, automatische 128-MB-Cachegrenze; Dialogschluss korrigiert, Gerätetest ausstehend |\n| GitHub-Actions-Build | Im Einsatz | CI-Erfolg ist kein Gerätetest |
 
-## Festgehaltene Entscheidungen – nicht eigenmächtig ändern
+## Weiterhin gültige Entscheidungen – nicht eigenmächtig ändern
 - Hör-Quiz vorerst ausschließlich: Akkorde am Klang erkennen.
 - Keine zweite Akkorddatenbank; zentrale ChordLibrary weiterverwenden.
 - Songbook-Akkorde als separate Zeilen mit Layoutpositionen, nicht als Inline-Tags im Liedtext.

@@ -196,81 +196,6 @@ if "seedPublicDomainSongsIfEmpty()" not in s:
     if marker not in s: raise SystemExit("SongbookDb seed insertion point not found")
     s = s.replace(marker, marker + methods, 1)
 
-if "private object YouTubeAutoLinker" not in s:
-    yt = r'''
-private object YouTubeAutoLinker {
-    private val videoBlock = Regex("""\"videoRenderer\":\{\"videoId\":\"([A-Za-z0-9_-]{11})\"(.*?)(?=\"videoRenderer\"|\"continuationItemRenderer\")""", RegexOption.DOT_MATCHES_ALL)
-    private val titlePattern = Regex("""\"title\":\{\"runs\":\[\{\"text\":\"([^\"]+)""")
-    private val ownerPattern = Regex("""\"ownerText\":\{\"runs\":\[\{\"text\":\"([^\"]+)""")
-    private fun words(value:String)=value.lowercase(java.util.Locale.ROOT)
-        .replace(Regex("""[^\p{L}\p{N} ]""")," ").split(Regex("""\s+""")).filter{it.length>2}.toSet()
-    fun findVideoId(title:String,artist:String):String? {
-        val q=java.net.URLEncoder.encode("\"$title\" \"$artist\" Lied", "UTF-8")
-        val c=(java.net.URL("https://www.youtube.com/results?search_query=$q").openConnection() as java.net.HttpURLConnection).apply {
-            requestMethod="GET";connectTimeout=8000;readTimeout=10000
-            setRequestProperty("User-Agent","Mozilla/5.0 (Android) SaitenWerk/1.0")
-        }
-        return try {
-            if(c.responseCode !in 200..299) return null
-            val html=c.inputStream.bufferedReader().use{it.readText()}
-            val wantedTitle=words(title);val wantedArtist=words(artist)
-            videoBlock.findAll(html).mapNotNull { match ->
-                val body=match.groupValues[2]
-                val foundTitle=titlePattern.find(body)?.groupValues?.get(1) ?: return@mapNotNull null
-                val foundArtist=ownerPattern.find(body)?.groupValues?.get(1).orEmpty()
-                val titleWords=words(foundTitle);val artistWords=words(foundArtist)
-                if(wantedTitle.isEmpty()) return@mapNotNull null
-                val titleScore=wantedTitle.count{it in titleWords}.toDouble()/wantedTitle.size
-                val artistScore=if(wantedArtist.isEmpty()) 0.0 else wantedArtist.count{it in artistWords}.toDouble()/wantedArtist.size
-                val score=titleScore*0.8+artistScore*0.2
-                if(titleScore>=0.6 && score>=0.62) match.groupValues[1] to score else null
-            }.maxByOrNull{it.second}?.first
-        } finally { c.disconnect() }
-    }
-}
-'''
-    s = s.replace("class SongbookFragment : Fragment() {", yt + "\nclass SongbookFragment : Fragment() {", 1)
-
-if "private fun autoLinkYoutubeSongs()" not in s:
-    old = '''        search.addTextChangedListener(SimpleTextWatcher { refresh(it) })
-        refresh()
-    }
-'''
-    new = '''        search.addTextChangedListener(SimpleTextWatcher { refresh(it) })
-        refresh()
-        autoLinkYoutubeSongs()
-    }
-
-    private fun autoLinkYoutubeSongs() {
-        val candidates = db.all().filter { it.youtubeId.isNullOrBlank() }.take(4)
-        if (candidates.isEmpty()) return
-        executor.execute {
-            candidates.forEach { song ->
-                val match = runCatching { YouTubeAutoLinker.findVideoId(song.title, song.artist) }.getOrNull()
-                if (!match.isNullOrBlank()) {
-                    runCatching { db.upsert(song.copy(youtubeId=match, youtubeConfidence=65)) }
-                }
-            }
-        }
-    }
-'''
-    if old not in s: raise SystemExit("Songbook refresh insertion point not found")
-    s = s.replace(old, new, 1)
-
-placeholder = '''        val sync=button("⏱  Auto-Sync für Lyrics aktivieren")
-        sync.setOnClickListener {
-            Toast.makeText(requireContext(),"Synchronisation wird über gespeicherte Zeitmarker aufgebaut.",Toast.LENGTH_LONG).show()
-        }
-        root.addView(sync)
-'''
-sync_button = '''        if (song.youtubeId != null) {
-            val sync=button("⏱  Lyrics mit YouTube synchronisieren")
-            sync.setOnClickListener { showSyncedLyrics(song) }
-            root.addView(sync)
-        }
-'''
-if placeholder in s: s = s.replace(placeholder, sync_button, 1)
-
 if "private fun showSyncedLyrics(song: SongbookSong)" not in s:
     sync = r'''
     private fun showSyncedLyrics(song: SongbookSong) {
@@ -336,5 +261,22 @@ for title, video_id in curated_youtube.items():
     new_seed = seed[:chord_end + 1] + ',"' + video_id + '",95' + (tail[old_target.end():] if old_target else tail)
     s = s[:seed_start] + new_seed + s[seed_end:]
 
+# Never auto-assign search results to imported/user-created songs. Only the curated
+# built-in catalog receives preselected official/label-distributed targets.
+if "private object YouTubeAutoLinker {" in s:
+    start = s.find("private object YouTubeAutoLinker {")
+    end = s.find("\n}\n", start)
+    if end < 0:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: YouTubeAutoLinker boundary missing.")
+    s = s[:start] + s[end + 3:]
+if "    private fun autoLinkYoutubeSongs() {" in s:
+    start = s.find("    private fun autoLinkYoutubeSongs() {")
+    end = s.find("\n    }\n", start)
+    if end < 0:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: autoLinkYoutubeSongs boundary missing.")
+    s = s[:start] + s[end + len("\n    }\n"):]
+s = s.replace("        autoLinkYoutubeSongs()\n", "")
+if "YouTubeAutoLinker" in s or "autoLinkYoutubeSongs()" in s:
+    raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: automatic unverified YouTube matching remains.")
 p.write_text(s, encoding="utf-8")
 print("PUBLIC-DOMAIN-SONGBOOK: PASS – 15/15 vorhandene Katalogeinträge erhalten eindeutige kuratierte YouTube-Ziele.")

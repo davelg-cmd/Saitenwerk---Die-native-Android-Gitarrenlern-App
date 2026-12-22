@@ -1,9 +1,17 @@
+## Songbook – YouTube-Zuordnungen neu aufgebaut
+
+- **15 von 15 integrierten Volksliedern:** Alle Titel des gemeinfreien Basiskatalogs besitzen jetzt eindeutige, kuratierte YouTube-Ziele.
+- **Quellenqualität:** Bevorzugt werden offizielle Künstlerkanäle, verifizierte Kanäle und labelbereitgestellte Veröffentlichungen.
+- **Bestandsdaten:** Fehlende oder gleich/niedriger bewertete Altzuordnungen werden aktualisiert; stärkere manuelle Nutzerzuordnungen bleiben erhalten.
+- **Keine Zufallstreffer:** Importierte und manuell angelegte Songs werden nicht automatisch mit beliebigen Suchtreffern verknüpft. Die Suche bleibt eine bewusste Auswahl des Nutzers.
+- **CI-Absicherung:** 15/15 Video-IDs, Vertrauensstufe und Eindeutigkeit werden vor dem APK-Build geprüft. Quellen und IDs stehen in `ci/YOUTUBE_LINK_AUDIT.md`.
+
 ## Songbook – stabiler App-Hintergrund bei Gesangsbegleitung und Wiedergabe
 
 - **Feste Hintergrundkulisse:** Während das Wiedergabe-Overlay geöffnet ist, bleibt die Songbook-Seite einschließlich der App-Navigation an ihrer aktuellen Position.
 - **Nur Liedtext scrollt:** Die YouTube-/Gesang-Zeitachse bewegt ausschließlich das separate Textfenster im Overlay. Die darunterliegende Songbook-Seite erhält keine Scroll-Kommandos.
 - **Sauberer Wechsel:** Die Songbook-Hauptseite erhält während der Wiedergabe keine Scroll-Befehle mehr; ausschließlich der unabhängige Liedtext-Scroller im Overlay bewegt sich.
-- **CI-Absicherung:** Die gemeinsame Synchronisations-Validierung prüft den Overlay-Zustand, beide Scroll-Schutzstellen und den unabhängigen Liedtext-Scroller.
+- **CI-Absicherung:** Die Synchronisations-Validierung stellt sicher, dass die Hauptseiten-Scrollfunktionen keine Bewegung auslösen und nur der unabhängige Overlay-Scroller den Liedtext bewegt.
 
 ## Zurück-Navigation
 

@@ -36,4 +36,4 @@ Ein grüner GitHub-Actions-Lauf bestätigt den Build und die automatisierten Pr�
 
 ## YouTube-Katalog
 
-`upgrade_public_domain_songbook.py` enthält die redaktionell kuratierten Videoziele. `upgrade_songbook_public_domain_merge.py` aktualisiert fehlende oder schwächer bewertete Altzuordnungen, ohne stärkere manuelle Nutzerlinks zu überschreiben. `validate_public_domain_song_catalog.py` prüft die vollständige 15/15-Zuordnung, ID-Formate, Eindeutigkeit und Mindestvertrauen. Die Quellenliste liegt in `ci/YOUTUBE_LINK_AUDIT.md`.
+`upgrade_public_domain_songbook.py` enthält die redaktionell kuratierten Videoziele. `upgrade_songbook_public_domain_merge.py` aktualisiert fehlende oder schwächer bewertete Altzuordnungen, ohne stärkere manuelle Nutzerlinks zu überschreiben. Nicht kuratierte/importierte Songs werden nicht automatisch mit beliebigen Suchtreffern verknüpft; die Auswahl bleibt manuell. `validate_public_domain_song_catalog.py` prüft die vollständige 15/15-Zuordnung, ID-Formate, Eindeutigkeit und Mindestvertrauen. Die Quellenliste liegt in `ci/YOUTUBE_LINK_AUDIT.md`.
