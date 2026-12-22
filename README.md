@@ -18,7 +18,7 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 - Gitarrensamples werden bereits beim App-Start vorgeladen.
 - Das Stimmgerät wartet beim Referenzton nur noch auf das Sample der ausgewählten Saite.
 - Das Metronom verwendet einen eigenen Audio-Prioritäts-Thread und einen absoluten Beat-Zeitplan statt UI-Thread-Timern.
-- Lernzeit und Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet.
+- Lernzeit und Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet. Die bisherige, durch bloßes Öffnen verfälschte Rhythmuszählung wird einmalig archiviert.
 - Metronom- und Trainingsaudio werden beim Verlassen der App zuverlässig beendet.
 
 ## Bewusst nicht enthalten
