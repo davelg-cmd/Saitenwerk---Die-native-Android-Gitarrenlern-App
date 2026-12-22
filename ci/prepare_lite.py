@@ -147,8 +147,8 @@ manifest.write_text(s, encoding="utf-8")
 
 s = gradle.read_text(encoding="utf-8")
 s = s.replace('namespace = "de.saitenwerk.app"; compileSdk = 35', 'namespace = "de.saitenwerk.app"; compileSdk = 36')
-s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3368; versionName = "3.2.0-lite"')
-s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 3368; versionName = "3.2.0-lite"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3368; versionName = "3.2.0-lite"')
+s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3369; versionName = "3.2.1-lite"')
+s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 3369; versionName = "3.2.1-lite"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3369; versionName = "3.2.1-lite"')
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
