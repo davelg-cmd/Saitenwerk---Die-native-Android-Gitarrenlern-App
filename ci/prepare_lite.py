@@ -47,7 +47,8 @@ s = re.sub(
     "\n", s, count=1,
 )
 s = re.sub(r'^\s*section\("App-Updates".*?\n', "", s, flags=re.M)
-s = s.replace('infoRow("Release-Kanal", "Beta")', 'infoRow("Release-Kanal", "Lite · Play Store")')
+s = s.replace('infoRow("Release-Kanal", "Beta")', 'infoRow("Release-Kanal", "Google Play Store")')
+s = s.replace('infoRow("Release-Kanal", "Lite · Play Store")', 'infoRow("Release-Kanal", "Google Play Store")')
 s = s.replace(
     "Zeigt den belegten App-Datenspeicher und den löschbaren Cache. Die Bereinigung entfernt ausschließlich Cache-Dateien; Songs, PDFs, Einstellungen und Lernfortschritte bleiben erhalten.",
     "Zeigt den belegten App-Datenspeicher und den löschbaren Cache. Die Bereinigung entfernt ausschließlich Cache-Dateien; Einstellungen und Lernfortschritte bleiben erhalten.",
