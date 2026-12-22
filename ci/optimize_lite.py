@@ -365,6 +365,21 @@ failed = [name for name, ok in checks.items() if not ok]
 if failed:
     raise SystemExit("LITE OPTIMIZATION VALIDATION FAILED: " + ", ".join(failed))
 
+# POST-OPTIMIZATION SOURCE HYGIENE: no removed product area may be reintroduced.
+forbidden = re.compile(
+    r"Songbook|songbook|PDF|OCR|YouTube|youtube|REQUEST_INSTALL_PACKAGES|"
+    r"AppUpdateManager|play-services-auth|pdfbox|AuthorizationRequest|youtube\\.com/embed",
+    re.I,
+)
+violations = []
+for path in (root / "app/src/main").rglob("*"):
+    if path.is_file() and path.suffix.lower() in {".kt", ".xml", ".kts", ".java"}:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if forbidden.search(path.name) or forbidden.search(text):
+            violations.append(str(path.relative_to(root)))
+if violations:
+    raise SystemExit("Lite source hygiene failed after optimization: " + ", ".join(violations))
+
 main.write_text(s, encoding="utf-8")
 print("LITE OPTIMIZATION: PASS")
 print("Tuner preload and per-string readiness: PASS")
