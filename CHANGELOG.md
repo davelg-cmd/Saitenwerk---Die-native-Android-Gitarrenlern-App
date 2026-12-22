@@ -5,7 +5,7 @@ Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten
 **Historische Einordnung:** Zwischen Build 1014 und 1248 lag der Schwerpunkt der Entwicklung auf Funktionen, die nicht in Lite übernommen wurden. Diese werden hier nicht als enthaltene Lite-Funktionen dargestellt. Die erhaltenen Audio-Engine-Meilensteine aus Build 1248 und 1250 sind ausdrücklich dokumentiert.
 
 ## 23.12.2026 · Build 3369
-- Lernstudio: Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gezählt; bloßes Öffnen des Rhythmusbereichs erhöht keine Skill-Werte mehr.
+- Lernstudio: Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gezählt; bloßes Öffnen erhöht keine Skill-Werte mehr. Die alte, unzuverlässige Startzählung wird einmalig als Altwert gesichert.
 - Metronom: eigener Audio-Prioritäts-Thread und absoluter Beat-Zeitplan. Die Tonplanung ist damit von der Auslastung und dem Rendering des UI-Threads entkoppelt.
 - Stimmgerät: Gitarrensamples werden bereits beim App-Start vorgeladen. Ein Referenzton wartet nur auf das Sample der ausgewählten Saite statt auf alle sechs Saiten.
 - Training: kurze versehentliche Öffnungen unter drei Sekunden verfälschen Übungszeit und Sitzungsstatistik nicht.
