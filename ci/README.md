@@ -18,7 +18,7 @@ Die Songbook-Transformationen sind bewusst in der Workflow-Datei sequenziert. Sp
 
 - `upgrade_songbook_sync_engine.py` stellt eine einzige Zeitachse bereit.
 - `validate_songbook_sync_engine.py` prüft Zeitmarken, Seek-Verhalten, Poller-Abwesenheit und den unabhängigen Overlay-Scroller.
-- Der Hintergrundschutz ist Teil derselben Engine: Während das Wiedergabe-Overlay aktiv ist, bleiben Hauptseite und Navigation fest; nur `overlayLyricScroller` bewegt den Liedtext.
+- Der Hintergrundschutz wird direkt in den Overlay-Show-/Hide-Funktionen geschaltet: Während das Wiedergabe-Overlay aktiv ist, bleiben Hauptseite und Navigation fest; nur `overlayLyricScroller` bewegt den Liedtext.
 
 ## Pflege- und Bereinigungsregeln
 

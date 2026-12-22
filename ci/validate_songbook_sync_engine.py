@@ -24,7 +24,8 @@ required = [
     "if (playbackOverlayActive || index !in rows.indices) return",
     "if (playbackOverlayActive) return@post",
     "if (playbackOverlayActive || !autoScroll",
-    "playbackOverlayActive = enabled",
+    "playbackOverlayActive = true",
+    "playbackOverlayActive = false",
     "overlayLyricScroller.scrollTo",
 ]
 missing = [item for item in required if item not in s]
@@ -67,7 +68,7 @@ print("Single playback clock, real timestamp anchors, continuous interpolated sc
 # The visible lyric viewport remains independent from the frozen app-page backdrop.
 if s.count("var playbackOverlayActive = false") != 1:
     raise SystemExit("SONGBOOK-BACKGROUND: playback overlay state is not unique.")
-if "setSongbookPlaybackBackgroundBlur(true)" not in s or "setSongbookPlaybackBackgroundBlur(false)" not in s:
+if "playbackOverlayActive = true" not in s or "playbackOverlayActive = false" not in s:
     raise SystemExit("SONGBOOK-BACKGROUND: overlay show/hide does not control the fixed backdrop state.")
 if "overlayLyricScroller.scrollTo" not in s:
     raise SystemExit("SONGBOOK-BACKGROUND: independent lyric viewport scrolling is missing.")

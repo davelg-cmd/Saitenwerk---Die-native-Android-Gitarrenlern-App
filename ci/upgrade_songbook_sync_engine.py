@@ -137,12 +137,12 @@ if s.count(old_seek) != 1:
     raise SystemExit("FEHLER: Songzeilen-Seek-Anker nicht eindeutig.")
 s = s.replace(old_seek, new_seek, 1)
 
-blur_anchor = "        fun setSongbookPlaybackBackgroundBlur(enabled: Boolean) {\\n"
-if s.count(blur_anchor) != 1:
-    raise SystemExit("FEHLER: Blur-Lifecycle für den statischen Songbook-Hintergrund fehlt oder ist nicht eindeutig.")
-s = s.replace(blur_anchor, blur_anchor + "            playbackOverlayActive = enabled\\n", 1)
-if "setSongbookPlaybackBackgroundBlur(true)" not in s or "setSongbookPlaybackBackgroundBlur(false)" not in s:
-    raise SystemExit("FEHLER: Playback-Overlay aktiviert/deaktiviert den Hintergrundschutz nicht.")
+show_anchor = "        fun showPlaybackOverlay() {\\n"
+hide_anchor = "        fun hidePlaybackOverlay() {\\n"
+if s.count(show_anchor) != 1 or s.count(hide_anchor) != 1:
+    raise SystemExit("FEHLER: Playback-Overlay-Show/Hide-Lifecycle fehlt oder ist nicht eindeutig.")
+s = s.replace(show_anchor, show_anchor + "            playbackOverlayActive = true\\n", 1)
+s = s.replace(hide_anchor, hide_anchor + "            playbackOverlayActive = false\\n", 1)
 
 s += "\n// " + marker + "\n// SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1\n"
 required = [
@@ -156,7 +156,8 @@ required = [
     "if (playbackOverlayActive || index !in rows.indices) return",
     "if (playbackOverlayActive) return@post",
     "if (playbackOverlayActive || !autoScroll",
-    "playbackOverlayActive = enabled",
+    "playbackOverlayActive = true",
+    "playbackOverlayActive = false",
     "SAITENWERK_STATIC_BACKGROUND_PLAYBACK_V1",
     "// SAITENWERK_SYNC_SINGLE_CLOCK_V2",
 ]
