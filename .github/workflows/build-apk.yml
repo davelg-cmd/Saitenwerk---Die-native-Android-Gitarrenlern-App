@@ -2294,6 +2294,33 @@ jobs:
           base64 --decode ci/finalize_public_domain_songbook_only.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
           python3 -m py_compile "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
           PROJECT_DIR="$PROJECT_DIR" python3 "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
+          # PDF terminology was removed from two legacy multi-line Kotlin expressions;
+          # restore their neutral wording so the surrounding Kotlin remains syntactically complete.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path(os.environ["PROJECT_DIR"])/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
+          s=p.read_text(encoding="utf-8")
+          broken='''        if (lines.isEmpty()) lyrics.addView(label(
+            14f, Color.LTGRAY))'''
+          fixed='''        if (lines.isEmpty()) lyrics.addView(label(
+            "Für dieses Lied ist kein lesbarer Liedtext hinterlegt. Bitte die Songdaten prüfen.",
+            14f, Color.LTGRAY))'''
+          if broken in s:
+              s=s.replace(broken,fixed,1)
+          elif fixed not in s:
+              raise SystemExit("Liedtext-Leerzustand ist beschädigt oder nicht eindeutig.")
+          broken_status='''                localBpm + " BPM · " + rhythmPlan.name +
+            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)'''
+          fixed_status='''                localBpm + " BPM · " + rhythmPlan.name +
+                if (knownTimeIndices.size >= 2) " · YouTube-Zeitmarken" else " · geschätzter Zeilenlauf"
+            if (autoScroll && lineIndex in rows.indices && beatInLine == 0.0)'''
+          if broken_status in s:
+              s=s.replace(broken_status,fixed_status,1)
+          elif " · YouTube-Zeitmarken" not in s:
+              raise SystemExit("YouTube-Synchronisationsstatus ist beschädigt oder fehlt.")
+          p.write_text(s,encoding="utf-8")
+          PY
           python3 - <<'PY'
           import os
           from pathlib import Path
