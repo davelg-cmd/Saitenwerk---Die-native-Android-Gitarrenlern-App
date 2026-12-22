@@ -2268,7 +2268,7 @@ jobs:
           finalizer_status=${PIPESTATUS[0]}
           set -e
           if [ "$finalizer_status" -ne 0 ]; then
-            if grep -Fq 'Block ^private object YouTubeAutoLinker\\s*\\{: 0 Treffer' "$RUNNER_TEMP/songbook-finalizer.log"; then
+            if grep -Fq 'Block ^private object YouTubeAutoLinker\s*\{: 0 Treffer' "$RUNNER_TEMP/songbook-finalizer.log"; then
               echo "SONGBOOK FINALIZER: legacy YouTubeAutoLinker block is already absent; treating this single obsolete cleanup as complete."
             else
               echo "SONGBOOK FINALIZER: failed for an unexpected reason."
