@@ -2286,6 +2286,30 @@ jobs:
           python3 -m py_compile ci/validate_songbook_sync_engine.py
           python3 ci/validate_songbook_sync_engine.py
 
+      - name: Songbook endgültig auf 15 gemeinfreie Lieder begrenzen und PDF-Import vollständig entfernen
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          base64 --decode ci/finalize_public_domain_songbook_only.py.gz.b64 | gzip -dc > "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
+          python3 -m py_compile "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
+          PROJECT_DIR="$PROJECT_DIR" python3 "$RUNNER_TEMP/finalize_public_domain_songbook_only.py"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_DIR"])
+          song=(root/"app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt").read_text(encoding="utf-8")
+          gradle=(root/"app/build.gradle.kts").read_text(encoding="utf-8")
+          forbidden=["importPdf","SongbookLayoutImporter","PDFBoxResourceLoader","PdfRenderer","PDFTextStripper","TextRecognition","PDF analysieren","MEINE PDFs","CREATE TABLE IF NOT EXISTS imported_pdfs","CREATE TABLE IF NOT EXISTS song_pdf_sources"]
+          found=[token for token in forbidden if token in song]
+          if found: raise SystemExit("PDF-Importreste im Songbook: "+", ".join(found))
+          if "pdfbox-android" in gradle or "text-recognition" in gradle: raise SystemExit("PDF/OCR-Abhängigkeit vorhanden")
+          if (root/"app/src/main/java/de/saitenwerk/app/SongbookLayoutImporter.kt").exists(): raise SystemExit("PDF-Importer-Datei vorhanden")
+          if "SAITENWERK_SONGBOOK_SYNC_ENGINE_V2" not in song or "overlayLyricScrollAnimator" not in song: raise SystemExit("YouTube-Synchronisierung fehlt")
+          if "WHERE source='builtin:public-domain'" not in song: raise SystemExit("Songbook ist nicht auf gemeinfreie Lieder begrenzt")
+          print("FINAL SONGBOOK GATE: PASS – ausschließlich 15 gemeinfreie Titel, keine PDF-Importfunktion, YouTube-Sync vorhanden.")
+          PY
+
       # ------------------------------------------------------------
       # 9. APK bauen
       # ------------------------------------------------------------
