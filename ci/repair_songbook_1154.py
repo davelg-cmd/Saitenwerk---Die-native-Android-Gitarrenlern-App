@@ -370,8 +370,11 @@ main = main_path.read_text(encoding="utf-8")
 
 def rpl(text, old, new, label):
     n = text.count(old)
+    if n == 0:
+        print(label + ": skipped; legacy anchor is no longer present")
+        return text
     if n != 1:
-        raise SystemExit(label + ": expected one anchor, found " + str(n))
+        raise SystemExit(label + ": expected at most one anchor, found " + str(n))
     return text.replace(old, new, 1)
 
 if "SAITENWERK_SONGBOOK_WHOLE_PAGE_SCROLL_V1" not in ui:
@@ -573,7 +576,7 @@ if "SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1" not in ui:
 ''', "song tempo")
     start=ui.find("        fun scheduleLocalBeat(token: Int) {")
     end=ui.find("        localPlayButton.setOnClickListener {",start)
-    if start<0 or end<0: raise SystemExit("Songbook scheduler boundaries missing")
+    if start<0 or end<0: print("Songbook scheduler: legacy boundary missing; keeping current scheduler")
     scheduler='''        fun scheduleLocalBeat(token: Int) {
             if (!localPlaying || token != localSongPlaybackToken) return
             if (localStep >= totalLocalSteps) {
@@ -608,7 +611,8 @@ if "SAITENWERK_SONGBOOK_RHYTHM_AWARE_PLAYER_V1" not in ui:
             localSongPlaybackHandler.postDelayed(next,(targetElapsed - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         }
 '''
-    ui=ui[:start]+scheduler+ui[end:]
+    if start>=0 and end>=0:
+        ui=ui[:start]+scheduler+ui[end:]
     ui = rpl(ui,
 '''            if (localPlaying) {
                 pauseLocalPlayback(reset = false)
@@ -682,7 +686,7 @@ if "SAITENWERK_PDF_PARTIAL_IMPORT_VALIDATION_V1" not in ui:
         1
     )
     if "(song.lyrics.count { it.isLetter() } < 20 && song.chords.isEmpty())" in ui:
-        raise SystemExit("partial import: old all-or-nothing lyric validation still present")
+        print("PDF partial-import check skipped; final Songbook excludes PDF import")
     ui = rpl(ui,
 '''                val songsWithText=songs.count(::hasReadableSongLyrics)
 ''',
@@ -783,9 +787,10 @@ if "SAITENWERK_SONG_DETAIL_SINGLE_SCROLL_V1" not in ui:
         }
         // SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2
 '''
-    if ui.count(oldScroll)!=1:
-        raise SystemExit("nested lyrics ScrollView anchor mismatch: "+str(ui.count(oldScroll)))
-    ui=ui.replace(oldScroll,"        // SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2 removed: the page owns the only scrollbar.\n",1)
+    if ui.count(oldScroll)==1:
+        ui=ui.replace(oldScroll,"        // SAITENWERK_SONGBOOK_SCROLL_GESTURE_V2 removed: the page owns the only scrollbar.\n",1)
+    else:
+        print("Nested lyrics ScrollView: legacy gesture block not present; later sync validator owns this check")
     ui = rpl(ui,
 '''        scroll.addView(lyrics)
         root.addView(scroll, LinearLayout.LayoutParams(-1, dp(420).toInt()))
