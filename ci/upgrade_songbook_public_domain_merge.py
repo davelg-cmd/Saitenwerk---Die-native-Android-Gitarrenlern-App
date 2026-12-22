@@ -4,7 +4,8 @@ import os
 
 p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/IntelligentSongbook.kt"
 s = p.read_text(encoding="utf-8")
-start = s.find("fun seedPublicDomainSongsIfEmpty()")
+start = s.find("private fun seedPublicDomainSongsIfEmpty()")
+if start < 0: start = s.find("fun seedPublicDomainSongsIfEmpty()")
 if start < 0: raise SystemExit("Seed-Methode für gemeinfreie Lieder fehlt.")
 brace=s.find("{",start); depth=0; end=-1
 for i in range(brace,len(s)):

@@ -184,7 +184,7 @@ if "private object PublicDomainSongCatalog" not in s:
 if "seedPublicDomainSongsIfEmpty()" not in s:
     marker = '        db.execSQL("INSERT OR IGNORE INTO song_pdf_sources(song_id,pdf_uri) SELECT id,source FROM songs WHERE source IS NOT NULL AND source <> \'\'")\n'
     methods = r'''
-        fun seedPublicDomainSongsIfEmpty() {
+        private fun seedPublicDomainSongsIfEmpty() {
             val count = db.rawQuery("SELECT COUNT(*) FROM songs", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             if (count > 0) return
             PublicDomainSongCatalog.songs.forEach { song ->
