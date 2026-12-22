@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Deterministic Lite-only learning, audio and changelog improvements."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1]).resolve()
+main = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+if not main.is_file():
+    raise SystemExit(f"MainActivity.kt not found: {main}")
+s = main.read_text(encoding="utf-8")
+
+def rep(old: str, new: str, label: str) -> None:
+    global s
+    count = s.count(old)
+    if count == 0 and new in s:
+        return
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+    s = s.replace(old, new, 1)
+
+rep(
+"""    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor""",
+"""    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Preload guitar samples while the home screen is being created.
+        GuitarAudioEngine.prepare(applicationContext)
+        window.statusBarColor""",
+"startup sample preload")
+
+rep(
+"""    private val pendingActions = mutableListOf<() -> Unit>()
+    private var progressionTask""",
+"""    private val pendingActions = mutableListOf<() -> Unit>()
+    private val pendingSampleActions = mutableMapOf<Int, MutableList<() -> Unit>>()
+    private var progressionTask""",
+"per-sample readiness queue")
+
+rep(
+"""                    if (status == 0) loadedIds.add(sampleId)
+                    if (loadedIds.size == 6) {
+                        val ready = pendingActions.toList()
+                        pendingActions.clear()
+                        ready.forEach { action -> runCatching { action.invoke() } }
+                    }""",
+"""                    if (status == 0) {
+                        loadedIds.add(sampleId)
+                        val sampleReady = pendingSampleActions.remove(sampleId).orEmpty()
+                        sampleReady.forEach { action -> runCatching { action.invoke() } }
+                    }
+                    if (loadedIds.size == 6) {
+                        val ready = pendingActions.toList()
+                        pendingActions.clear()
+                        ready.forEach { action -> runCatching { action.invoke() } }
+                    }""",
+"sample-specific load callbacks")
+
+rep(
+"""    /** Preloads all six guitar samples without starting a note. */
+    fun prepare(context: android.content.Context, onReady: () -> Unit = {}) {
+        whenReady(context.applicationContext, onReady)
+    }
+
+    private fun playStringNow""",
+"""    /** Preloads all six guitar samples without starting a note. */
+    fun prepare(context: android.content.Context, onReady: () -> Unit = {}) {
+        whenReady(context.applicationContext, onReady)
+    }
+
+    @Synchronized
+    private fun whenSampleReady(context: android.content.Context, index: Int, action: () -> Unit) {
+        if (index !in 0..5) return
+        initialize(context)
+        val sampleId = sampleIds[index]
+        val requestGeneration = playbackGeneration
+        val guardedAction = { if (requestGeneration == playbackGeneration) action() }
+        if (sampleId > 0 && loadedIds.contains(sampleId)) guardedAction()
+        else if (sampleId > 0) pendingSampleActions.getOrPut(sampleId) { mutableListOf() }.add(guardedAction)
+    }
+
+    private fun playStringNow""",
+"per-sample readiness helper")
+
+rep(
+"""        whenReady(context) {
+            stopAll()
+            val player = pool ?: return@whenReady
+            val stream = player.play(sampleIds[index], volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f), 2, 0, rate)
+            if (stream != 0) activeStreams.add(stream)
+        }
+    }
+
+    fun playString(context""",
+"""        stopAll()
+        whenSampleReady(context, index) {
+            val player = pool ?: return@whenSampleReady
+            val stream = player.play(sampleIds[index], volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f), 2, 0, rate)
+            if (stream != 0) activeStreams.add(stream)
+        }
+    }
+
+    fun playString(context""",
+"tuner starts as soon as its selected string sample is ready")
+
+rep(
+"""        pendingActions.clear()
+    }
+}
+
+open class ChordDiagramView""",
+"""        pendingActions.clear()
+        pendingSampleActions.clear()
+    }
+}
+
+open class ChordDiagramView""",
+"clear pending audio actions on stop")
+
+rep(
+"""    private var rhythmHandler: Handler? = null
+    private var rhythmRunning = false""",
+"""    @Volatile private var rhythmHandler: Handler? = null
+    private var rhythmThread: android.os.HandlerThread? = null
+    private var onRhythmCompleted: (() -> Unit)? = null
+    @Volatile private var rhythmRunning = false""",
+"dedicated metronome thread")
+
+rep(
+"""        onSessionElapsed = null
+        super.onDestroyView()""",
+"""        onSessionElapsed = null
+        onRhythmCompleted = null
+        super.onDestroyView()""",
+"clear rhythm callback on view destruction")
+
+rep(
+"""    override fun onPause() {
+        requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }""",
+"""    override fun onPause() {
+        requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Never leave a metronome or training loop running behind another app.
+        finishQuizSession()
+        stopRhythm()
+        stopStrumming()
+        super.onPause()
+    }""",
+"stop training audio when app leaves foreground")
+
+rep(
+"""        onSessionElapsed = { seconds -> recordSession(seconds) }
+
+        fun finishQuizSession()""",
+"""        onSessionElapsed = { seconds -> recordSession(seconds) }
+        onRhythmCompleted = {
+            prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
+        }
+
+        fun finishQuizSession()""",
+"count completed rhythm sessions")
+
+rep(
+"""        fun showRhythm() {
+            enterLearnSubscreen()
+            prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
+            finishQuizSession(); stopRhythm(); content.removeAllViews()""",
+"""        fun showRhythm() {
+            enterLearnSubscreen()
+            finishQuizSession(); stopRhythm(); content.removeAllViews()""",
+"remove false rhythm increment on screen open")
+
+rep(
+"""                else {
+                    rhythmRunning = true; rhythmStartedAt = android.os.SystemClock.elapsedRealtime(); rhythmBeat = 0; rhythmHandler = Handler(Looper.getMainLooper()); start.text = "Metronom stoppen"
+                    val compoundSixEight = rhythmMeter == "6/8"
+                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                    val pulseInterval = if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm
+                    val task = object : Runnable {
+                        override fun run() {
+                            if (!rhythmRunning) return
+                            val beatInBar = rhythmBeat % beatsPerBar
+                            val strong = beatInBar == 0
+                            GuitarAudioEngine.playTick(a, strong)
+                            beat.text = if (strong) "1 · TAKT" else "${beatInBar + 1}"
+                            rhythmBeat++; rhythmHandler?.postDelayed(this, pulseInterval.coerceAtLeast(100L))
+                        }
+                    }
+                    rhythmHandler?.post(task)
+                }""",
+"""                else {
+                    rhythmRunning = true
+                    rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
+                    rhythmBeat = 0
+                    start.text = "Metronom stoppen"
+                    val compoundSixEight = rhythmMeter == "6/8"
+                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                    val pulseInterval = (if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
+                    val audioThread = android.os.HandlerThread(
+                        "Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO
+                    ).apply { start() }
+                    rhythmThread = audioThread
+                    val audioHandler = Handler(audioThread.looper)
+                    rhythmHandler = audioHandler
+                    var nextBeatAt = android.os.SystemClock.uptimeMillis()
+                    val task = object : Runnable {
+                        override fun run() {
+                            if (!rhythmRunning) return
+                            val beatInBar = rhythmBeat % beatsPerBar
+                            val strong = beatInBar == 0
+                            // Audio scheduling is independent from UI rendering.
+                            GuitarAudioEngine.playTick(a, strong)
+                            val label = if (strong) "1 · TAKT" else "${beatInBar + 1}"
+                            beat.post { if (rhythmRunning) beat.text = label }
+                            rhythmBeat++
+                            nextBeatAt += pulseInterval
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (nextBeatAt <= now - pulseInterval) nextBeatAt = now + pulseInterval
+                            rhythmHandler?.postAtTime(this, nextBeatAt)
+                        }
+                    }
+                    audioHandler.postAtTime(task, nextBeatAt)
+                }""",
+"audio-priority absolute metronome clock")
+
+rep(
+"""    private fun finishQuizSession() {
+        quizCountdownHandler?.removeCallbacksAndMessages(null)
+        quizCountdownHandler = null
+        val started = quizStartedAt
+        quizStartedAt = 0L
+        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
+    }
+
+    private fun stopStrumming() {""",
+"""    private fun completedPracticeSeconds(started: Long): Int? {
+        if (started <= 0L) return null
+        val elapsedMillis = android.os.SystemClock.elapsedRealtime() - started
+        // Ignore accidental opens and near-instant exits.
+        if (elapsedMillis < 3000L) return null
+        return (elapsedMillis / 1000L).toInt().coerceAtLeast(1)
+    }
+
+    private fun finishQuizSession() {
+        quizCountdownHandler?.removeCallbacksAndMessages(null)
+        quizCountdownHandler = null
+        val started = quizStartedAt
+        quizStartedAt = 0L
+        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
+    }
+
+    private fun stopStrumming() {""",
+"count only meaningful training sessions")
+
+rep(
+"""        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm() {""",
+"""        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm() {""",
+"ignore accidental short strumming sessions")
+
+rep(
+"""    private fun stopRhythm() {
+        val started = rhythmStartedAt
+        rhythmStartedAt = 0L
+        rhythmRunning = false; rhythmHandler?.removeCallbacksAndMessages(null); rhythmHandler = null
+        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
+        GuitarAudioEngine.stopAll()
+    }""",
+"""    private fun stopRhythm() {
+        val started = rhythmStartedAt
+        rhythmStartedAt = 0L
+        rhythmRunning = false
+        rhythmHandler?.removeCallbacksAndMessages(null)
+        rhythmHandler = null
+        rhythmThread?.quitSafely()
+        rhythmThread = null
+        completedPracticeSeconds(started)?.let { elapsedSeconds ->
+            onSessionElapsed?.invoke(elapsedSeconds)
+            onRhythmCompleted?.invoke()
+        }
+        GuitarAudioEngine.stopAll()
+    }""",
+"stop metronome and count completed sessions")
+
+s = s.replace('"Trainerstarts: " + prefs.getInt("learn_skill_changes", 0)', '"Gestartete Übungseinheiten: " + prefs.getInt("learn_skill_changes", 0)')
+s = s.replace('"Metronom-Sessions: " + prefs.getInt("learn_skill_rhythm", 0)', '"Abgeschlossene Sessions: " + prefs.getInt("learn_skill_rhythm", 0)')
+
+anchor = 'Pair("22.12.2026 · Build 3368", "Play-Store-Lite-Ausgabe: Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad in einer eigenständigen, offline-orientierten Version. Android 16 / API 36."),'
+if anchor not in s:
+    raise SystemExit("Lite changelog 3368 anchor missing")
+history = [
+    '            Pair("12.12.2026 · Build 1250", "Gitarren-Audio-Engine gehärtet: Start-/Stopp-Zugriffe und SoundPool-Ladecallbacks werden synchronisiert. Veraltete Wiedergabeaufträge werden nach dem Stoppen verworfen; geladene Samples bleiben für den nächsten Trainingsmodus verfügbar."),',
+    '            Pair("11.12.2026 · Build 1248", "Audio-Wiedergabe stabilisiert: asynchrone SoundPool-Ladeereignisse werden kontrolliert auf dem Audio-Handler verarbeitet. Das reduziert Start-/Stopp-Rennen zwischen Sample-Ladevorgang und Wiedergabe."),',
+]
+new_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
+if 'Build 3369' not in s:
+    s = s.replace(anchor, new_current + "\n" + anchor + "\n" + "\n".join(history), 1)
+
+history_note = """        appInfoBox.addView(TextView(a).apply {
+            text = "Historischer Hinweis: Zwischen Build 1014 und 1248 wurden überwiegend Funktionen entwickelt, die nicht Teil dieser Lite-Ausgabe sind. Deshalb werden hier nur die erhaltenen Lite-relevanten Meilensteine aufgeführt."
+            textSize = 11f
+            setTextColor(a.getColor(R.color.sw_muted))
+            setPadding(0, 0, 0, a.dp(8))
+        })
+"""
+if "Historischer Hinweis: Zwischen Build 1014 und 1248" not in s:
+    list_anchor = "        val changes = listOf(\n"
+    if list_anchor not in s:
+        raise SystemExit("Could not find changelog list for history note")
+    s = s.replace(list_anchor, history_note + list_anchor, 1)
+
+start = s.find("        val changes = listOf(")
+end = s.find("\n        changes.forEach", start)
+if start < 0 or end < 0:
+    raise SystemExit("In-app changelog list not found after patch")
+block = s[start:end]
+nums = [int(x) for x in re.findall(r'Pair\("[^"]*Build\s+(\d+)"\s*,', block)]
+if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
+    raise SystemExit("Lite changelog contains duplicate or incorrectly sorted build numbers")
+
+checks = {
+    "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
+    "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
+    "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
+    "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
+    "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
+    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
+    "short sessions filtered": "elapsedMillis < 3000L" in s,
+    "historical audio milestones": "Build 1250" in block and "Build 1248" in block,
+    "Lite history explanation": "Historischer Hinweis: Zwischen Build 1014 und 1248" in s,
+}
+failed = [name for name, ok in checks.items() if not ok]
+if failed:
+    raise SystemExit("LITE OPTIMIZATION VALIDATION FAILED: " + ", ".join(failed))
+
+main.write_text(s, encoding="utf-8")
+print("LITE OPTIMIZATION: PASS")
+print("Tuner preload and per-string readiness: PASS")
+print("Audio-priority metronome and absolute beat clock: PASS")
+print("Training-session metrics and Lite changelog: PASS")
