@@ -9,6 +9,13 @@ font_dir = project / "app/src/main/res/font"
 license_dir = project / "app/src/main/assets/licenses"
 kotlin_dir = project / "app/src/main/java/de/saitenwerk/app"
 font_dir.mkdir(parents=True, exist_ok=True)
+# Remove legacy static Inter files from the starter project. They collide with
+# the XML font-family resources generated below (Android resource names ignore
+# file extensions).
+for legacy_name in ("inter_regular.otf", "inter_medium.otf", "inter_semibold.otf"):
+    legacy_file = font_dir / legacy_name
+    if legacy_file.exists():
+        legacy_file.unlink()
 license_dir.mkdir(parents=True, exist_ok=True)
 kotlin_dir.mkdir(parents=True, exist_ok=True)
 
