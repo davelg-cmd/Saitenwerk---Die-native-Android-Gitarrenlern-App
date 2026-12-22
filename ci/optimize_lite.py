@@ -105,6 +105,21 @@ rep(
 "tuner starts as soon as its selected string sample is ready")
 
 rep(
+"""    fun playTick(context: android.content.Context, accented: Boolean) {
+        playString(context, if (accented) 0 else 5, 0, if (accented) 0.62f else 0.38f, 145L)
+    }""",
+"""    @Synchronized
+    fun playTick(context: android.content.Context, accented: Boolean) {
+        val index = if (accented) 0 else 5
+        initialize(context)
+        val sampleId = sampleIds[index]
+        // Skip a beat while samples load; never replay queued ticks as a burst.
+        if (sampleId <= 0 || !loadedIds.contains(sampleId)) return
+        playStringNow(index, 0, if (accented) 0.62f else 0.38f, 145L)
+    }""",
+"metronome tick does not queue late bursts")
+
+rep(
 """        pendingActions.clear()
     }
 }
@@ -332,6 +347,7 @@ checks = {
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
+    "metronome never bursts late ticks": "if (sampleId <= 0 || !loadedIds.contains(sampleId)) return" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
