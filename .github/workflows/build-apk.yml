@@ -2178,14 +2178,6 @@ jobs:
           python3 -m py_compile ci/fix_public_domain_song_progressions.py
           python3 ci/fix_public_domain_song_progressions.py
 
-      - name: Songbook – Akkordzeilen präziser den Liedtextzeilen zuordnen
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          python3 -m py_compile ci/fix_songbook_chord_row_alignment.py
-          python3 ci/fix_songbook_chord_row_alignment.py
-
       - name: Gemeinfreie Songtexte und Akkordzeilen – erste Kataloggruppe vervollständigen
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
