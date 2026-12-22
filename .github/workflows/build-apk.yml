@@ -2263,6 +2263,12 @@ jobs:
           set -euo pipefail
           python3 ci/update_in_app_changelog.py
 
+      - name: CI-Skripte auf vollständige Verwendung prüfen
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/verify_ci_script_references.py
+          python3 ci/verify_ci_script_references.py
+
 
 
       # ------------------------------------------------------------
