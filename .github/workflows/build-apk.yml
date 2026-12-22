@@ -2303,10 +2303,7 @@ jobs:
           empty=re.compile(r'(?s)        if \(lines\.isEmpty\(\)\) lyrics\.addView\(label\(.*?\n        lyricsContainer = lyrics')
           m=empty.search(s)
           if not m: raise SystemExit("Liedtext-Leerzustand konnte nicht eindeutig abgegrenzt werden.")
-          fixed_empty='''        if (lines.isEmpty()) lyrics.addView(label(
-            "Für dieses Lied ist kein lesbarer Liedtext hinterlegt. Bitte die Songdaten prüfen.",
-            14f, Color.LTGRAY))
-        lyricsContainer = lyrics'''
+          fixed_empty="        if (lines.isEmpty()) lyrics.addView(label(\\n            \"Für dieses Lied ist kein lesbarer Liedtext hinterlegt. Bitte die Songdaten prüfen.\",\\n            14f, Color.LTGRAY))\\n        lyricsContainer = lyrics"
           s=s[:m.start()]+fixed_empty+s[m.end():]
           status=re.compile(r'(?ms)^([ \t]*)status\?\.text = \(if \(singAlongActive\).*?^([ \t]*)if \(autoScroll && lineIndex in rows\.indices && beatInLine == 0\.0\)')
           m=status.search(s)
