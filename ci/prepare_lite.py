@@ -215,7 +215,7 @@ for base in (root / "app/src/main",):
                 violations.append(str(path.relative_to(root)))
 if violations:
     raise SystemExit("Lite source still contains Songbook/PDF/online-updater references: " + ", ".join(violations))
-if "versionCode = 3368; versionName = \"3.2.0-lite\"" not in gradle.read_text(encoding="utf-8"):
+if "versionCode = 3369; versionName = \"3.2.1-lite\"" not in gradle.read_text(encoding="utf-8"):
     raise SystemExit("Lite version metadata validation failed.")
 
 # Upgrade to the API 36 toolchain required for new Play Store submissions in 2026.
