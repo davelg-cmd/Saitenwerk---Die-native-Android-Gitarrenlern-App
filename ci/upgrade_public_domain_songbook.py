@@ -264,5 +264,16 @@ for title, video_id in curated_youtube.items():
 # Leave removal of the legacy automatic matcher to the finalizer, which owns
 # the single authoritative cleanup pass after all Songbook transformations.
 
+if "private fun autoLinkYoutubeSongs()" not in s:
+    anchor = "    private fun showSong(song: SongbookSong) {"
+    if anchor not in s:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: Songbook UI anchor missing.")
+    noop_method = """    private fun autoLinkYoutubeSongs() {
+        // Compatibility anchor only; automatic matching is intentionally disabled.
+    }
+
+"""
+    s = s.replace(anchor, noop_method + anchor, 1)
+
 p.write_text(s, encoding="utf-8")
 print("PUBLIC-DOMAIN-SONGBOOK: PASS – 15/15 vorhandene Katalogeinträge erhalten eindeutige kuratierte YouTube-Ziele.")
