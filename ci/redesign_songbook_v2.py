@@ -13,6 +13,12 @@ s=s.replace("        seedPublicDomainSongsIfEmpty()\n","",1)
 a=s.find("    private fun buildHome() {")
 if a < 0: raise SystemExit("buildHome anchor missing")
 b=s.find("    private fun autoLinkYoutubeSongs() {",a)
+if b<0:
+    # The unverified auto-linker is intentionally removed; use the next
+    # SongbookFragment method as the stable end boundary instead.
+    import re
+    match=re.search(r"\\n    private fun [A-Za-z_][A-Za-z0-9_]*\\s*\\(",s[a+1:])
+    if match: b=a+1+match.start()+1
 if a<0 or b<0: raise SystemExit("Songbook home anchors missing")
 manual=r'''    private fun showAddSongDialog() {
         val form=LinearLayout(requireContext()).apply {
