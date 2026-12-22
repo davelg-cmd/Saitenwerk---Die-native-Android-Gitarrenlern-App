@@ -260,6 +260,21 @@ for title, key in catalog_titles:
             if offset is not None and offset > len(lyrics[index]):
                 raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: Akkordanker außerhalb des Textes")
 
+chord_library_source = (app / "MainActivity.kt").read_text(encoding="utf-8")
+chord_names = re.findall(r'ChordShape\("([^"]+)"', chord_library_source)
+available_chords = set(chord_names)
+if len(chord_names) != len(available_chords):
+    raise SystemExit("FEHLER: Doppelte Akkordnamen in ChordLibrary.")
+used_chords = {
+    name
+    for _, key in catalog_titles
+    for row in extract_rows(key)
+    for name, _ in row
+}
+missing_chords = sorted(used_chords - available_chords)
+if missing_chords:
+    raise SystemExit("FEHLER: Griffbilder fehlen in ChordLibrary: " + ", ".join(missing_chords))
+
 ui_path.write_text(ui, encoding="utf-8")
 (root / "PUBLIC_DOMAIN_SONG_CHORD_SOURCES.md").write_text('''# Quellen und Akkordpositionen – gemeinfreier Songkatalog
 
@@ -294,4 +309,4 @@ Die Liedtexte und historischen Melodien sind gemeinfrei. Akkordpositionen werden
 ## Weitere Titel
 Für Titel ohne geprüfte positionsgenaue Gitarrenfassung bleibt vorerst höchstens ein Akkordereignis je Textzeile hinterlegt. Das ist bewusst konservativ und kein Anspruch auf eine vollständige harmonische Transkription.
 ''', encoding="utf-8")
-print("PUBLIC-DOMAIN-CHORD-ANCHORS-V1: PASS – explizite Textpositionen, keine Gleichverteilung, Datenbank-Akkordpalette synchronisiert.")
+print(f"PUBLIC-DOMAIN-CHORD-ANCHORS-V2: PASS – 15 Titel, explizite Textpositionen, max. 4 Akkorde je Zeile, {len(available_chords)} eindeutige Griffbilder, keine fehlenden Akkordformen.")
