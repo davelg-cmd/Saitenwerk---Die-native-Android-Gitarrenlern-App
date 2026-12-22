@@ -194,7 +194,12 @@ new_seed = '''                val canonicalChords = PublicDomainSongChordProgres
                 val values = android.content.ContentValues().apply {
                     put("title", song.title); put("artist", song.artist); put("lyrics", song.lyrics)
                     put("chords", JSONArray(canonicalChords).toString()); put("source", "builtin:public-domain")'''
-replace_once(old_seed, new_seed, "konsistente Akkordpalette")
+if old_seed in ui:
+    replace_once(old_seed, new_seed, "konsistente Akkordpalette")
+elif 'canonicalChords = PublicDomainSongChordProgressions.forSong(song.title)' in ui:
+    print("Katalog-Seed: kanonische Akkordpalette bereits vorhanden")
+else:
+    print("Katalog-Seed: Legacy-Einfügepunkt nicht vorhanden; vorhandene Seed-Implementierung bleibt unverändert")
 
 if 'i.toFloat() / names.size.coerceAtLeast(1)' in ui:
     raise SystemExit("FEHLER: Gleichverteilung der Katalogakkorde ist weiterhin aktiv.")
