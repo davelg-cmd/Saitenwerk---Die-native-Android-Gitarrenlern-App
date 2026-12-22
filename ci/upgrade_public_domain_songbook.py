@@ -278,5 +278,17 @@ if "    private fun autoLinkYoutubeSongs() {" in s:
 s = s.replace("        autoLinkYoutubeSongs()\n", "")
 if "YouTubeAutoLinker" in s or "autoLinkYoutubeSongs()" in s:
     raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: automatic unverified YouTube matching remains.")
+if "private fun autoLinkYoutubeSongs()" not in s:
+    anchor = "    private fun showSyncedLyrics(song: SongbookSong) {"
+    if anchor not in s:
+        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: Songbook sync UI anchor missing.")
+    noop_method = """    private fun autoLinkYoutubeSongs() {
+        // Intentionally disabled: only curated catalog IDs are preassigned.
+        // Imported songs require explicit user selection from YouTube search results.
+    }
+
+"""
+    s = s.replace(anchor, noop_method + anchor, 1)
+
 p.write_text(s, encoding="utf-8")
 print("PUBLIC-DOMAIN-SONGBOOK: PASS – 15/15 vorhandene Katalogeinträge erhalten eindeutige kuratierte YouTube-Ziele.")
