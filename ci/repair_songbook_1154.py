@@ -459,7 +459,8 @@ if "SAITENWERK_PDF_IMPORT_POST_PARSE_PHASES_V1" not in ui:
 
 # The old import parsed the complete PDF a second time even when the layout parser
 # already returned readable songs. Use the text-layer fallback only when needed.
-if ("SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1" not in imp and\n        "val layoutSongs=SongbookLayoutParser.parse(pages,source)" in imp):
+if ("SAITENWERK_IMPORT_SKIP_REDUNDANT_FALLBACK_V1" not in imp and
+        "val layoutSongs=SongbookLayoutParser.parse(pages,source)" in imp):
     imp = rpl(imp,
 '''            val layoutSongs=SongbookLayoutParser.parse(pages,source) { message,current,total ->
                 progress(message,current,total)
