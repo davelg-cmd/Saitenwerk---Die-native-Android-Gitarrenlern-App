@@ -1,15 +1,25 @@
-# Saitenwerk Lite 3.2.0
+# Saitenwerk Lite 3.2.1
 
-Native Android-Gitarrenlern-App für den Google Play Store. Diese Lite-Ausgabe enthält bewusst **kein Songbook**.
+Native Android-Gitarrenlern-App für den Google Play Store. **Build 3369 · Version-Code 3369 · Paket `de.saitenwerk.app`.**
+
+Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad. Sie enthält kein Songbook.
 
 ## Enthaltene Funktionen
 
 - Natives Stimmgerät mit Instrumentenauswahl und alternativen Stimmungen
 - Akkordbibliothek mit Griffbildern und Gitarrenklang-Vorschau
 - Gemeinsamer Gitarrentrainer für Akkordwechsel und Schlagmuster
-- Interaktives Lernstudio mit Übungen, Hörtraining und Trainingsstatistiken
+- Lernstudio mit Akkord-Hörtraining, Rhythmus, Schlagmustern, Tagesroutine und Trainingsstatistiken
 - Persönlicher Lernpfad mit Lernzielen und lokal gespeichertem Fortschritt
 - Offline-first-Audiofunktionen und lokale Datenspeicherung
+
+## Audio- und Lernstudio-Verbesserungen in Build 3369
+
+- Gitarrensamples werden bereits beim App-Start vorgeladen.
+- Das Stimmgerät wartet beim Referenzton nur noch auf das Sample der ausgewählten Saite.
+- Das Metronom verwendet einen eigenen Audio-Prioritäts-Thread und einen absoluten Beat-Zeitplan statt UI-Thread-Timern.
+- Lernzeit und Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet.
+- Metronom- und Trainingsaudio werden beim Verlassen der App zuverlässig beendet.
 
 ## Bewusst nicht enthalten
 
@@ -24,10 +34,10 @@ Native Android-Gitarrenlern-App für den Google Play Store. Diese Lite-Ausgabe e
 - Android SDK 36 / Build Tools 36.0.0
 - Android Gradle Plugin 8.9.1
 - Gradle 8.11.1
-- `./gradlew bundleRelease`
+- `./gradlew lintRelease testReleaseUnitTest assembleRelease bundleRelease`
 
 Das Release-Bundle wird mit dem persistenten Upload-Key signiert. GitHub Actions benötigt die Repository-Secrets `SAITENWERK_KEYSTORE_BASE64`, `SAITENWERK_KEYSTORE_PASSWORD` und `SAITENWERK_KEY_ALIAS`. Der private Keystore wird niemals in das Quellprojekt-Artefakt aufgenommen.
 
 ## Play-Store-Freigabe
 
-Ein erfolgreicher AAB-Build ist eine technische Voraussetzung, aber keine automatische Veröffentlichung. Vor dem Upload sind insbesondere Play App Signing, Store-Eintrag, Datenschutzangaben, Inhalts-/Zielgruppenangaben, Daten-Sicherheitsformular, Screenshots und die vorgeschriebenen Testanforderungen in der Play Console zu vervollständigen.
+Ein erfolgreicher AAB-Build ist eine technische Voraussetzung, aber keine automatische Veröffentlichung. Vor dem Upload sind Play App Signing, Store-Eintrag, Datenschutzangaben, Inhalts-/Zielgruppenangaben, Daten-Sicherheitsformular, Screenshots und die vorgeschriebenen Testanforderungen in der Play Console zu vervollständigen.
