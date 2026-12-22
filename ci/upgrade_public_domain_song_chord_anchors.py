@@ -12,64 +12,85 @@ if not ui_path.is_file() or not progression_path.is_file():
 ui = ui_path.read_text(encoding="utf-8")
 progressions = progression_path.read_text(encoding="utf-8")
 
-heiden_base = [
-    [("G", 0), ("D7", 17)],
-    [("G", 0), ("C", 8), ("D7", 16)],
-    [("G", 0)],
-    [("D7", 0)],
-    [("G", 0), ("D7", 17)],
-    [("G", 0), ("C", 9), ("D7", 18), ("G", 26)],
-    [("D7", 0)],
+heiden_stanzas = [
+    [
+        [("G", 0), ("D7", 25)],
+        [("G", 0), ("C", 8), ("D7", 16)],
+        [("G", 0)],
+        [("D7", 0)],
+        [("G", 0), ("D7", 17)],
+        [("G", 0), ("C", 9), ("D7", 18), ("G", 26)],
+        [("D7", 0)],
+    ],
+    [
+        [("G", 0), ("D7", 25)],
+        [("G", 0), ("C", 8), ("D7", 16)],
+        [("G", 0)],
+        [("D7", 0)],
+        [("G", 0), ("D7", 21)],
+        [("G", 0), ("C", 9), ("D7", 18), ("G", 26)],
+        [("D7", 0)],
+    ],
+    [
+        [("G", 0), ("D7", 20)],
+        [("G", 3), ("C", 11), ("D7", 19)],
+        [("G", 0)],
+        [("D7", 0)],
+        [("G", 0), ("D7", 14)],
+        [("G", 0), ("C", 9), ("D7", 18), ("G", 26)],
+        [("D7", 0)],
+    ],
 ]
+heiden_rows = [row for stanza in heiden_stanzas for row in stanza]
 bunt_stanzas = [
     [
         [("G", 0), ("D", 20), ("G", 23)],
         [("G", 0), ("D7", 16), ("G", 19)],
-        [("D", 0), ("A7", 8), ("D", 15), ("D7", 22)],
+        [("D", 0), ("A7", 8), ("D", 17), ("D7", 23)],
         [("G", 0), ("Em", 5), ("C", 13)],
-        [("Am", 0), ("A7", 6), ("D", 12), ("D7", 16)],
+        [("Am", 0), ("A7", 6), ("D", 12), ("D7", 15)],
         [("G", 0), ("D7", 7), ("G", 16)],
     ],
     [
         [("G", 0), ("D", 14), ("G", 18)],
         [("G", 0), ("D7", 13), ("G", 16)],
-        [("D", 0), ("A7", 6), ("D", 14), ("D7", 20)],
+        [("D", 0), ("A7", 6), ("D", 13), ("D7", 20)],
         [("G", 0), ("Em", 3), ("C", 12)],
-        [("Am", 0), ("A7", 5), ("D", 14), ("D7", 19)],
-        [("G", 0), ("D7", 8), ("G", 13)],
+        [("Am", 0), ("A7", 6), ("D", 15), ("D7", 20)],
+        [("G", 0), ("D7", 8), ("G", 15)],
     ],
     [
         [("G", 0), ("D", 14), ("G", 19)],
         [("G", 0), ("D7", 16), ("G", 19)],
         [("D", 0), ("A7", 6), ("D", 13), ("D7", 17)],
         [("G", 0), ("Em", 6), ("C", 13)],
-        [("Am", 0), ("A7", 9), ("D", 15), ("D7", 18)],
+        [("Am", 0), ("A7", 9), ("D", 15), ("D7", 17)],
         [("G", 0), ("D7", 8), ("G", 16)],
     ],
     [
-        [("G", 0), ("D", 15), ("G", 19)],
-        [("G", 0), ("D7", 14), ("G", 17)],
-        [("D", 0), ("A7", 7), ("D", 14), ("D7", 19)],
+        [("G", 0), ("D", 15), ("G", 18)],
+        [("G", 0), ("D7", 13), ("G", 15)],
+        [("D", 0), ("A7", 7), ("D", 13), ("D7", 19)],
         [("G", 0), ("Em", 6), ("C", 12)],
-        [("Am", 0), ("A7", 7), ("D", 14), ("D7", 17)],
-        [("G", 0), ("D7", 7), ("G", 13)],
+        [("Am", 0), ("A7", 7), ("D", 13), ("D7", 16)],
+        [("G", 0), ("D7", 7), ("G", 12)],
     ],
 ]
 bunt_rows = [row for stanza in bunt_stanzas for row in stanza]
 kein_schoener_land_rows = [
-    [("G", 13), ("D", 27)],
     [("G", 13), ("D", 28)],
-    [("G", 11), ("D", 28)],
+    [("G", 13), ("D", 28)],
+    [("G", 11), ("D", 29)],
     [("G", 10)],
-    [("G", 9), ("D", 24)],
+    [("G", 9), ("D", 23)],
     [("G", 9), ("D", 22)],
     [("G", 10), ("D", 29)],
     [("G", 9)],
-    [("G", 13), ("D", 27)],
     [("G", 13), ("D", 28)],
-    [("G", 12), ("D", 33)],
+    [("G", 13), ("D", 28)],
+    [("G", 12), ("D", 34)],
     [("G", 11)],
-    [("D", 24)],
+    [("G", 15), ("D", 25)],
     [("G", 12), ("D", 25)],
     [("G", 10), ("D", 22)],
     [("G", 9)],
@@ -92,7 +113,7 @@ def replace_song_rows(source: str, key: str, rows: list[list[tuple[str, int]]]) 
         raise SystemExit("FEHLER: Akkordfolge nicht eindeutig gefunden: " + key)
     return result
 
-progressions = replace_song_rows(progressions, "heidenroslein", heiden_base * 3)
+progressions = replace_song_rows(progressions, "heidenroslein", heiden_rows)
 progressions = replace_song_rows(progressions, "bunt sind schon die walder", bunt_rows)
 progressions = replace_song_rows(progressions, "kein schoner land in dieser zeit", kein_schoener_land_rows)
 progressions = replace_song_rows(progressions, "wem gott will rechte gunst erweisen", wem_gott_base * 4)
@@ -267,7 +288,7 @@ Die Liedtexte und historischen Melodien sind gemeinfrei. Akkordpositionen werden
 - Die Noten und Akkorde sind von der Quelle ausdrücklich unter CC0 1.0 freigegeben. Das harmonische Schema der ersten Strophe wird für die wiederkehrende Melodie der weiteren Saitenwerk-Strophen übernommen.
 
 ## Muss i denn zum Städtele hinaus
-- Für die E-Dur-Fassung sind E, A und B7 in der historischen Notenvorlage belegt: https://www.kinder-wollen-singen.de/song/pdf/muss-i-denn-zum-staedtele-hinaus
+- Für die E-Dur-Fassung sind E, A und B7 in der historischen Notenvorlage belegt: https://www.kinder-wollen-singen.de/song/pdf/muss-i-denn-zum-staedtele-hinaus.pdf
 - Die derzeitige Saitenwerk-Textfassung weicht in der Zeileneinteilung von der Notenvorlage ab. Daher werden hier vorerst keine zusätzlichen Textanker erfunden; die Akkordpositionen bleiben je sichtbarer Zeile konservativ.
 
 ## Weitere Titel
