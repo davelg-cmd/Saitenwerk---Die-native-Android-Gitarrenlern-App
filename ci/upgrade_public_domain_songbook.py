@@ -261,34 +261,8 @@ for title, video_id in curated_youtube.items():
     new_seed = seed[:chord_end + 1] + ',"' + video_id + '",95' + (tail[old_target.end():] if old_target else tail)
     s = s[:seed_start] + new_seed + s[seed_end:]
 
-# Never auto-assign search results to imported/user-created songs. Only the curated
-# built-in catalog receives preselected official/label-distributed targets.
-if "private object YouTubeAutoLinker {" in s:
-    start = s.find("private object YouTubeAutoLinker {")
-    end = s.find("\n}\n", start)
-    if end < 0:
-        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: YouTubeAutoLinker boundary missing.")
-    s = s[:start] + s[end + 3:]
-if "    private fun autoLinkYoutubeSongs() {" in s:
-    start = s.find("    private fun autoLinkYoutubeSongs() {")
-    end = s.find("\n    }\n", start)
-    if end < 0:
-        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: autoLinkYoutubeSongs boundary missing.")
-    s = s[:start] + s[end + len("\n    }\n"):]
-s = s.replace("        autoLinkYoutubeSongs()\n", "")
-if "YouTubeAutoLinker" in s or "autoLinkYoutubeSongs()" in s:
-    raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: automatic unverified YouTube matching remains.")
-if "private fun autoLinkYoutubeSongs()" not in s:
-    anchor = "    private fun showSong(song: SongbookSong) {"
-    if anchor not in s:
-        raise SystemExit("PUBLIC-DOMAIN-SONGBOOK: Songbook sync UI anchor missing.")
-    noop_method = """    private fun autoLinkYoutubeSongs() {
-        // Intentionally disabled: only curated catalog IDs are preassigned.
-        // Imported songs require explicit user selection from YouTube search results.
-    }
-
-"""
-    s = s.replace(anchor, noop_method + anchor, 1)
+# Leave removal of the legacy automatic matcher to the finalizer, which owns
+# the single authoritative cleanup pass after all Songbook transformations.
 
 p.write_text(s, encoding="utf-8")
 print("PUBLIC-DOMAIN-SONGBOOK: PASS – 15/15 vorhandene Katalogeinträge erhalten eindeutige kuratierte YouTube-Ziele.")
