@@ -77,8 +77,8 @@ jobs:
       # ------------------------------------------------------------
       # 5. Beta-Projekt finden und entpacken
       # ------------------------------------------------------------
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Letzten geprüften Projektstand entpacken
+      - name: Letzten geprüften Projektstand entpacken
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -711,8 +711,8 @@ jobs:
           python3 ci/configure_stable_signing.py
 
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Verworfenes Songbook vollständig entfernen
+      - name: Verworfenes Songbook vollständig entfernen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -728,24 +728,24 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Rückbau und Restfreiheit validieren
+      - name: Songbook-Rückbau und Restfreiheit validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/remove_songbook.py --verify
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Neues intelligentes Premium-Songbook integrieren
+      - name: Neues intelligentes Premium-Songbook integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_intelligent_songbook.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-OAuth für das Songbook integrieren
+      - name: YouTube-OAuth für das Songbook integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -753,40 +753,40 @@ jobs:
           python3 ci/upgrade_youtube_oauth_songbook.py
 
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-PDF-Import, OCR, PDF-Verwaltung und Navigation erweitern
+      - name: Songbook-PDF-Import, OCR, PDF-Verwaltung und Navigation erweitern
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_pdf_management.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Inhaltsverzeichnis als verlässlichen Songindex auswerten
+      - name: PDF-Inhaltsverzeichnis als verlässlichen Songindex auswerten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_pdf_indexed_parser.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Inhaltsverzeichnis tolerant und seitenversatzsicher erkennen
+      - name: PDF-Inhaltsverzeichnis tolerant und seitenversatzsicher erkennen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_toc_robust.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Songs auf gemeinsam genutzten Seiten exakt trennen
+      - name: PDF-Songs auf gemeinsam genutzten Seiten exakt trennen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_same_page_segments.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Bekannte gemeinfreie Lieder und YouTube-Sync integrieren
+      - name: Bekannte gemeinfreie Lieder und YouTube-Sync integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -795,16 +795,16 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_public_domain_merge.py
           python3 ci/upgrade_songbook_public_domain_merge.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Player mit echter Zeitmarken-Synchronisierung und Akkordpositionen integrieren
+      - name: Songbook-Player mit echter Zeitmarken-Synchronisierung und Akkordpositionen integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_performance_sync.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook auf benutzereigene PDFs umstellen
+      - name: Songbook auf benutzereigene PDFs umstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -813,16 +813,16 @@ jobs:
 
       # Der Performance-Sync ersetzt den showSong-Abschnitt bis openYoutube().
       # Deshalb OAuth-Methoden erst danach final erneut einfügen.
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-OAuth nach Songbook-Erweiterungen final integrieren
+      - name: YouTube-OAuth nach Songbook-Erweiterungen final integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_youtube_oauth_songbook.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Lyrics automatisch mit YouTube-Untertiteln synchronisieren
+      - name: Songbook-Lyrics automatisch mit YouTube-Untertiteln synchronisieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -830,31 +830,31 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_auto_alignment.py
           python3 ci/upgrade_songbook_auto_alignment.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Manuelle und automatische YouTube-Songverknüpfung integrieren
+      - name: Manuelle und automatische YouTube-Songverknüpfung integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_youtube_links.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Layout-basierten PDF-Importer aus Build-752 wiederherstellen
+      - name: Layout-basierten PDF-Importer aus Build-752 wiederherstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_layout_import.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Automatische YouTube-Suche beim PDF-Import deaktivieren
+      - name: Automatische YouTube-Suche beim PDF-Import deaktivieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_pdf_no_auto_youtube.py
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Import ohne automatische YouTube-API-Massensuche validieren
+      - name: PDF-Import ohne automatische YouTube-API-Massensuche validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -876,31 +876,31 @@ jobs:
           print('PDF-IMPORT-NO-AUTO-SEARCH: PASS – Import bleibt lokal, prüft die gespeicherten Songdaten und löst keine YouTube-Massensuche aus.')
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Synchronisierung und sichtbaren Fortschritt validieren
+      - name: Songbook-Synchronisierung und sichtbaren Fortschritt validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/validate_songbook_sync.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
+      - name: Songplayer mit aktuellem Akkord und öffentlicher YouTube-Suche verbessern
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_player_polish.py
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-WebView-Identität und Referer für Videoeinbettung korrigieren
+      - name: YouTube-WebView-Identität und Referer für Videoeinbettung korrigieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_youtube_embed_identity.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-Songverknüpfung validieren
+      - name: YouTube-Songverknüpfung validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -927,8 +927,8 @@ jobs:
           print("YOUTUBE-SONG-LINKING: PASS")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-OAuth-Integration validieren
+      - name: YouTube-OAuth-Integration validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -962,8 +962,8 @@ jobs:
           print("YOUTUBE-OAUTH-SONGBOOK: PASS – per Nutzer autorisierbarer YouTube-Zugriff, Consent-Flow, Token-Verarbeitung und Kanalprüfung vorhanden.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Intelligentes Premium-Songbook validieren
+      - name: Intelligentes Premium-Songbook validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1023,8 +1023,8 @@ jobs:
           print("INTELLIGENTES-SONGBOOK: PASS – PDF-Import, Parser, SQLite-Datenbank, Songdetail, YouTube-Player und Synchronisationsoberfläche geprüft.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook V2 – native Offline-Neuaufbau anwenden
+      - name: Songbook V2 – native Offline-Neuaufbau anwenden
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1123,24 +1123,24 @@ jobs:
           set -euo pipefail
           python3 ci/premium_visual_system.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Einheitliches kontrastreiches Dark-Theme und Songbook-Bedienelemente anwenden
+      - name: Einheitliches kontrastreiches Dark-Theme und Songbook-Bedienelemente anwenden
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_accessible_dark_theme.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook V3 – Premium-Bibliotheksdesign anwenden
+      - name: Songbook V3 – Premium-Bibliotheksdesign anwenden
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/redesign_songbook_visual_v3.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook V4 – Premium-Neuaufbau und vollständiges PDF-Entfernen
+      - name: Songbook V4 – Premium-Neuaufbau und vollständiges PDF-Entfernen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1169,8 +1169,8 @@ jobs:
           print("SONGBOOK PREMIUM V4: PASS – neues Bibliotheksdesign, sichere PDF-Entfernung, Mehrfachquellen-Schutz und Bereinigung geprüft.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook V5 – echte Premium-Bibliotheksoberfläche neu aufbauen
+      - name: Songbook V5 – echte Premium-Bibliotheksoberfläche neu aufbauen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1181,8 +1181,8 @@ jobs:
           echo '--- ENDE DIAGNOSTIK ---'
           echo 'Songbook V5 radius type fix included.'
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook V5 – UI-Neuaufbau validieren
+      - name: Songbook V5 – UI-Neuaufbau validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1209,56 +1209,56 @@ jobs:
           print("SONGBOOK PREMIUM UI V5: PASS – echter UI-Neuaufbau und PDF-Entfernung geprüft.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Songkarten öffnen und Akkorde/Lyrics anzeigen
+      - name: Songbook – Songkarten öffnen und Akkorde/Lyrics anzeigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_open_and_chords.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
+      - name: YouTube-Video mit Songtext synchronisieren und Auto-Scroll aktivieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/upgrade_songbook_youtube_sync_autoscroll.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook Akkordzeile und Start-Auto-Scroll korrigieren
+      - name: Songbook Akkordzeile und Start-Auto-Scroll korrigieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_chord_layout_and_start.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Akkorde exakt positionieren und aktiven Akkord pulsieren lassen
+      - name: Songbook-Akkorde exakt positionieren und aktiven Akkord pulsieren lassen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_chord_pulse_sync.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Lyrics synchron scrollen und Akkord-Layout entzerren
+      - name: Songbook-Lyrics synchron scrollen und Akkord-Layout entzerren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/fix_songbook_scroll_and_chord_layout.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Adaptiven PDF-Import und deutsche Akkorderkennung härten
+      - name: Adaptiven PDF-Import und deutsche Akkorderkennung härten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
           python3 ci/harden_songbook_adaptive_pdf_import.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Akkorderkennung zwischen PDF-Import und Songbook-Anzeige vereinheitlichen
+      - name: Akkorderkennung zwischen PDF-Import und Songbook-Anzeige vereinheitlichen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1266,8 +1266,8 @@ jobs:
           python3 ci/fix_songbook_chord_consistency.py
 
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Akkorde an tatsächliche Bildschirm-Zeilenumbrüche anpassen
+      - name: Songbook-Akkorde an tatsächliche Bildschirm-Zeilenumbrüche anpassen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1306,8 +1306,8 @@ jobs:
           print("SONGBOOK-VISUAL-LINE-VALIDATION: PASS – Akkorde folgen echten Android-Zeilenumbrüchen, jede sichtbare Textzeile besitzt eine eigene Akkordzone, Überlappungsschutz und Playback-Highlight geprüft.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Premium-Songbook-Startseite nach allen Songbook-Umbauten anwenden
+      - name: Premium-Songbook-Startseite nach allen Songbook-Umbauten anwenden
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1323,8 +1323,8 @@ jobs:
           print("SONGBOOK PREMIUM HOME VALIDATION: PASS")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Live-Synchronisierung reparieren und validieren
+      - name: Songbook-Live-Synchronisierung reparieren und validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1357,8 +1357,8 @@ jobs:
           print("SONGBOOK LIVE SYNC VALIDATION: PASS")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' YouTube-Wiedergabe bei noch ladendem Player zuverlässig starten
+      - name: YouTube-Wiedergabe bei noch ladendem Player zuverlässig starten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1366,8 +1366,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_playback_start.py
           python3 ci/fix_songbook_playback_start.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-YouTube-Verknüpfung ohne OAuth oder API-Zugang wiederherstellen
+      - name: Songbook-YouTube-Verknüpfung ohne OAuth oder API-Zugang wiederherstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1405,8 +1405,8 @@ jobs:
           print("SONGBOOK-YOUTUBE-NO-API: PASS – externe Suche, manuelle Video-ID-Speicherung und Untertitelabgleich ohne Google-API-Zugang.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Offline-Gitarrenmelodie für jeden Song integrieren und validieren
+      - name: Offline-Gitarrenmelodie für jeden Song integrieren und validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1427,8 +1427,8 @@ jobs:
           print("GUITAR-MELODY-GENERATOR: PASS – Generator, Tabulatur, Persistenz und Sample-Wiedergabe vorhanden.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-PDF-Anzeige, gemeinfreien Katalog und Melodie-Start korrigieren
+      - name: Songbook-PDF-Anzeige, gemeinfreien Katalog und Melodie-Start korrigieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1460,8 +1460,8 @@ jobs:
           print("SONGBOOK-PDF/KATALOG/MELODIE: PASS – Seed wird beim DB-Start ausgeführt, Songakkorde sichtbar, Liedtext-Leerzustand kenntlich, eigener Start-Button vorhanden.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Eigenen Reiter für gemeinfreie Lieder integrieren und validieren
+      - name: Eigenen Reiter für gemeinfreie Lieder integrieren und validieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1480,8 +1480,8 @@ jobs:
           print("GEMEINFREIE-LIEDER-REITER: PASS – getrennte Songlisten, Suche, Zähler und PDF-Abgrenzung geprüft.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Text, Akkorde und Gitarrenmelodie zuverlässig wiederherstellen
+      - name: PDF-Text, Akkorde und Gitarrenmelodie zuverlässig wiederherstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1512,8 +1512,8 @@ jobs:
           print("PDF-TEXT/AKKORDE/MELODIE: PASS – zweite Text-Extraktion, Titelabgleich, Akkord-Merge, Ersatzmelodie und Importprüfung vorhanden.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' PDF-Import beschleunigen und jede Gitarrenmelodie beim Import erzeugen
+      - name: PDF-Import beschleunigen und jede Gitarrenmelodie beim Import erzeugen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1551,8 +1551,8 @@ jobs:
           print("PDF-IMPORT COMPLETION + MELODY: PASS – ein PDF-Textdurchlauf, begrenzte OCR-Wartezeit, Seitenabschlussstatus und persistierte Melodie je importiertem Song.")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Renderer, gemeinsame Gitarren-Engine und PDF-Prüfung reparieren
+      - name: Songbook-Renderer, gemeinsame Gitarren-Engine und PDF-Prüfung reparieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1575,8 +1575,8 @@ jobs:
           print("SONGBOOK RENDERER/AUDIO/PDF VALIDATION: PASS")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Scrollfenster und PDF-Abgleich endgültig reparieren
+      - name: Songbook-Scrollfenster und PDF-Abgleich endgültig reparieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1596,8 +1596,8 @@ jobs:
           print("SONGBOOK SCROLL + PDF RECONCILIATION VALIDATION: PASS")
           PY
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-TOC-Seitenzahlen auf echte PDF-Seiten abgleichen
+      - name: Songbook-TOC-Seitenzahlen auf echte PDF-Seiten abgleichen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1734,8 +1734,8 @@ jobs:
       # ------------------------------------------------------------
       # Songbook 1151: Scroll-Gesten und Textdarstellung
       # ------------------------------------------------------------
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Scroll-Gesten und Textfenster absichern
+      - name: Songbook – Scroll-Gesten und Textfenster absichern
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -1972,8 +1972,8 @@ jobs:
           echo "Die zentrale Zurück-Navigation wird im unmittelbar folgenden Schritt idempotent angewendet und vollständig validiert."
           echo "Veraltete Fragment-Callback-Patches werden nicht mehr auf die bereits zentralisierte Fragment-Architektur angewendet."
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Zurück-Navigation zentralisieren und Regressionen prüfen
+      - name: Zurück-Navigation zentralisieren und Regressionen prüfen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2034,8 +2034,8 @@ jobs:
           set -euo pipefail
           python3 ci/harden_tuner_ui_recovery.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Premium-Player und scrollbare Songansicht
+      - name: Songbook – Premium-Player und scrollbare Songansicht
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2044,8 +2044,8 @@ jobs:
           python3 ci/upgrade_songbook_premium_player_1153.py
           python3 ci/upgrade_songbook_premium_player_1153.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Scrollfenster, PDF-Abschluss und Text-Synchronisierung reparieren
+      - name: Songbook – Scrollfenster, PDF-Abschluss und Text-Synchronisierung reparieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2062,8 +2062,8 @@ jobs:
           python3 -m py_compile ci/upgrade_original_melody_engine.py
           python3 ci/upgrade_original_melody_engine.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Volkslied-Arrangement und Notenwiedergabe verbessern
+      - name: Songbook – Volkslied-Arrangement und Notenwiedergabe verbessern
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2071,8 +2071,8 @@ jobs:
           python3 -m py_compile ci/improve_songbook_folk_arrangement.py
           python3 ci/improve_songbook_folk_arrangement.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Natürliche Fingerpicking-Begleitung für Der Mond ist aufgegangen
+      - name: Natürliche Fingerpicking-Begleitung für Der Mond ist aufgegangen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2089,8 +2089,8 @@ jobs:
           python3 ci/verify_public_domain_song_chords.py
 
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Sing-along-Gitarrenbegleitung für Gesang integrieren
+      - name: Songbook – Sing-along-Gitarrenbegleitung für Gesang integrieren
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2098,8 +2098,8 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_singalong_arrangement.py
           python3 ci/upgrade_songbook_singalong_arrangement.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – eindeutige Buttons, Pausenlabels, Akkordbegleitungs-Label und notensatzgetreue Akkordfolge für Die Gedanken sind frei
+      - name: Songbook – eindeutige Buttons, Pausenlabels, Akkordbegleitungs-Label und notensatzgetreue Akkordfolge für Die Gedanken sind frei
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2107,8 +2107,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_labels_and_thoughts_chords.py
           python3 ci/fix_songbook_labels_and_thoughts_chords.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Fingerpicking für alle Lieder und synchrones Akkord-/Liedtext-Overlay
+      - name: Songbook – Fingerpicking für alle Lieder und synchrones Akkord-/Liedtext-Overlay
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2116,8 +2116,8 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_global_fingerpicking_overlay.py
           python3 ci/upgrade_songbook_global_fingerpicking_overlay.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Originalmelodie als Tabulatur-Overlay und passende Schlag-/Zupfmuster anzeigen
+      - name: Songbook – Originalmelodie als Tabulatur-Overlay und passende Schlag-/Zupfmuster anzeigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2125,8 +2125,8 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_tab_overlay_and_patterns.py
           python3 ci/upgrade_songbook_tab_overlay_and_patterns.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Stopp-Symbol ins Overlay verlegen und Wiedergabe-Buttons eindeutig benennen
+      - name: Songbook – Stopp-Symbol ins Overlay verlegen und Wiedergabe-Buttons eindeutig benennen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2134,15 +2134,15 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_overlay_stop_control.py
           python3 ci/upgrade_songbook_overlay_stop_control.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Video-Play und Akkordbegleitung eindeutig beschriften
+      - name: Songbook – Video-Play und Akkordbegleitung eindeutig beschriften
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ github.workspace }}/extracted-project
         run: |
           python3 -m py_compile ci/fix_songbook_play_button_labels.py
           python3 ci/fix_songbook_play_button_labels.py
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Stoppquadrat im Kupferton und BPM auf Originaltempo zurücksetzen
+      - name: Songbook – Stoppquadrat im Kupferton und BPM auf Originaltempo zurücksetzen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2150,8 +2150,8 @@ jobs:
           python3 -m py_compile ci/polish_songbook_stop_and_tempo_reset.py
           python3 ci/polish_songbook_stop_and_tempo_reset.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – eindeutige Einzeltaste für Video und Scrollposition beim Stopp wiederherstellen
+      - name: Songbook – eindeutige Einzeltaste für Video und Scrollposition beim Stopp wiederherstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2159,8 +2159,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_controls_and_restore_scroll.py
           python3 ci/fix_songbook_controls_and_restore_scroll.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Buttonbeschriftungen auf schmalen Displays vollständig anzeigen
+      - name: Songbook – Buttonbeschriftungen auf schmalen Displays vollständig anzeigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2168,8 +2168,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_control_label_layout.py
           python3 ci/fix_songbook_control_label_layout.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – App-Hintergrund weichzeichnen und Akkord, Liedtext sowie Stopp orange leuchten lassen (korrigierte Stoppbutton-Verankerung)
+      - name: Songbook – App-Hintergrund weichzeichnen und Akkord, Liedtext sowie Stopp orange leuchten lassen (korrigierte Stoppbutton-Verankerung)
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2177,8 +2177,8 @@ jobs:
           python3 -m py_compile ci/polish_songbook_orange_blur_overlay.py
           python3 ci/polish_songbook_orange_blur_overlay.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Akkorde und Liedtext mittig animieren, Griffbild ausblenden und Systemleisten freihalten
+      - name: Songbook – Akkorde und Liedtext mittig animieren, Griffbild ausblenden und Systemleisten freihalten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2186,8 +2186,8 @@ jobs:
           python3 -m py_compile ci/redesign_songbook_centered_chords_lyrics.py
           python3 ci/redesign_songbook_centered_chords_lyrics.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Wiedergabe nach Ende und Stopp zuverlässig erneut starten
+      - name: Songbook-Wiedergabe nach Ende und Stopp zuverlässig erneut starten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2195,8 +2195,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_repeat_playback.py
           python3 ci/fix_songbook_repeat_playback.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Overlay von YouTube-Playerzuständen entkoppeln
+      - name: Songbook-Overlay von YouTube-Playerzuständen entkoppeln
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2212,8 +2212,8 @@ jobs:
           python3 -m py_compile ci/fix_guitar_audio_engine_restart.py
           python3 ci/fix_guitar_audio_engine_restart.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – alle drei Wiedergabearten für jedes Lied bereitstellen
+      - name: Songbook – alle drei Wiedergabearten für jedes Lied bereitstellen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2221,8 +2221,8 @@ jobs:
           python3 -m py_compile ci/upgrade_songbook_all_playback_modes.py
           python3 ci/upgrade_songbook_all_playback_modes.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Audio beim Wechsel zwischen den Wiedergabearten sauber stoppen
+      - name: Songbook – Audio beim Wechsel zwischen den Wiedergabearten sauber stoppen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2230,8 +2230,8 @@ jobs:
           python3 -m py_compile ci/harden_songbook_mode_switching.py
           python3 ci/harden_songbook_mode_switching.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Wiedergabe nach Stopp erneut starten, ohne Offscreen-Zeilen abzuwarten
+      - name: Songbook – Wiedergabe nach Stopp erneut starten, ohne Offscreen-Zeilen abzuwarten
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2239,8 +2239,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_replay_layout.py
           python3 ci/fix_songbook_replay_layout.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Android-Zurück-Taste beendet Overlay und Wiedergabe sicher
+      - name: Songbook – Android-Zurück-Taste beendet Overlay und Wiedergabe sicher
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2248,8 +2248,8 @@ jobs:
           python3 -m py_compile ci/fix_songbook_system_back_overlay.py
           python3 ci/fix_songbook_system_back_overlay.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Akkordfolgen des gesamten gemeinfreien Katalogs zuordnen
+      - name: Songbook – Akkordfolgen des gesamten gemeinfreien Katalogs zuordnen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2257,8 +2257,8 @@ jobs:
           python3 -m py_compile ci/fix_public_domain_song_progressions.py
           python3 ci/fix_public_domain_song_progressions.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Gemeinfreie Songtexte und Akkordzeilen – erste Kataloggruppe vervollständigen
+      - name: Gemeinfreie Songtexte und Akkordzeilen – erste Kataloggruppe vervollständigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2266,8 +2266,8 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_a.py
           python3 ci/repair_public_domain_catalog_lyrics_a.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Gemeinfreie Songtexte und Akkordzeilen – zweite Kataloggruppe vervollständigen
+      - name: Gemeinfreie Songtexte und Akkordzeilen – zweite Kataloggruppe vervollständigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2275,8 +2275,8 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_b.py
           python3 ci/repair_public_domain_catalog_lyrics_b.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Gemeinfreie Songtexte und Akkordzeilen – dritte Kataloggruppe vervollständigen
+      - name: Gemeinfreie Songtexte und Akkordzeilen – dritte Kataloggruppe vervollständigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2284,8 +2284,8 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_c.py
           python3 ci/repair_public_domain_catalog_lyrics_c.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Gemeinfreie Songtexte und Akkordzeilen – restlichen Katalog vervollständigen
+      - name: Gemeinfreie Songtexte und Akkordzeilen – restlichen Katalog vervollständigen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2293,8 +2293,8 @@ jobs:
           python3 -m py_compile ci/repair_public_domain_catalog_lyrics_d.py
           python3 ci/repair_public_domain_catalog_lyrics_d.py
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook – Akkorde an tatsächlichen Textpositionen verankern
+      - name: Songbook – Akkorde an tatsächlichen Textpositionen verankern
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2340,8 +2340,8 @@ jobs:
 
 
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook endgültig auf gemeinfreien Katalog begrenzen und Importreste entfernen
+      - name: Songbook endgültig auf gemeinfreien Katalog begrenzen und Importreste entfernen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2361,8 +2361,8 @@ jobs:
             fi
           fi
 
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' Songbook-Synchronisation mit gemeinsamer YouTube-Zeitachse neu aufbauen
+      - name: Songbook-Synchronisation mit gemeinsamer YouTube-Zeitachse neu aufbauen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
@@ -2424,8 +2424,8 @@ jobs:
       # ------------------------------------------------------------
       # 9. APK bauen
       # ------------------------------------------------------------
-      - name:
-        if: env.SONGBOOK_BASE_FINALIZED != 'true' APK bauen
+      - name: APK bauen
+        if: env.SONGBOOK_BASE_FINALIZED != 'true'
         env:
           SAITENWERK_KEYSTORE_PASSWORD: ${{ secrets.SAITENWERK_KEYSTORE_PASSWORD }}
           SAITENWERK_KEY_ALIAS: ${{ secrets.SAITENWERK_KEY_ALIAS }}
