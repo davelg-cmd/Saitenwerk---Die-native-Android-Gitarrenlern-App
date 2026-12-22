@@ -40,18 +40,20 @@ replacement = r'''    private fun attachChordRows(chordRows:List<LayoutLine>,tex
                 matches += Match(chordLine,textLine,score)
             }
         }
-        // Global best-first matching avoids the old many-to-one behavior where
-        // several nearby chord rows all landed on the same short lyric line.
-        val assignedChords=mutableSetOf<LayoutLine>()
-        val assignedLyrics=mutableSetOf<LayoutLine>()
-        val attached=linkedMapOf<LayoutLine,MutableList<LayoutLine>>()
-        matches.sortedBy{it.score}.forEach { match ->
-            if(match.chord !in assignedChords && match.lyric !in assignedLyrics) {
-                assignedChords += match.chord
-                assignedLyrics += match.lyric
-                attached.getOrPut(match.lyric){mutableListOf()}.add(match.chord)
-            }
+        // Each chord row keeps only its geometrically best lyric candidate.
+        // If several chord rows target one lyric row, retain only the strongest
+        // match instead of pushing the others onto neighboring short lyric rows.
+        val bestPerChord=matches.groupBy{it.chord}.values.mapNotNull{candidates ->
+            candidates.minByOrNull{it.score}
         }
+        val selected=bestPerChord.groupBy{it.lyric}.values.mapNotNull{candidates ->
+            candidates.minByOrNull{it.score}
+        }
+        val attached=linkedMapOf<LayoutLine,MutableList<LayoutLine>>()
+        selected.forEach { match ->
+            attached.getOrPut(match.lyric){mutableListOf()}.add(match.chord)
+        }
+        val assignedChords=selected.map{it.chord}.toSet()
         val unattached=chordRows.filter{it !in assignedChords}
         return attached to unattached
     }
@@ -75,7 +77,7 @@ required = [
     "data class Match(val chord:LayoutLine,val lyric:LayoutLine,val score:Float)",
     "val assignedChords=mutableSetOf<LayoutLine>()",
     "val assignedLyrics=mutableSetOf<LayoutLine>()",
-    "matches.sortedBy{it.score}.forEach",
+    "selected.forEach",
     "val attached=attachChordRows(chordRows,textRows).first",
 ]
 missing = [marker for marker in required if marker not in source]
