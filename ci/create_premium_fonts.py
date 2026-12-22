@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Bindet die lokal gebündelte Inter-Schriftfamilie samt OFL-Lizenz ein."""
+"""Bindet Inter 4.1 als lokale variable Android-Schrift samt OFL-Lizenz ein."""
 from pathlib import Path
 from urllib.request import Request, urlopen
-from zipfile import ZipFile
-from io import BytesIO
 import os
 
 project = Path(os.environ["PROJECT_DIR"])
@@ -14,73 +12,79 @@ font_dir.mkdir(parents=True, exist_ok=True)
 license_dir.mkdir(parents=True, exist_ok=True)
 kotlin_dir.mkdir(parents=True, exist_ok=True)
 
-url = "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
-request = Request(url, headers={"User-Agent": "Saitenwerk-Android-Build/1.0"})
-try:
-    with urlopen(request, timeout=60) as response:
-        payload = response.read()
-except Exception as exc:
-    raise SystemExit(f"FEHLER: Offizielles Inter-4.1-Archiv konnte nicht geladen werden: {exc}")
-
-if len(payload) < 100_000:
-    raise SystemExit("FEHLER: Das geladene Inter-Archiv ist unerwartet klein.")
-
-wanted = {
-    "Inter-Regular.otf": "inter_regular.otf",
-    "Inter-Medium.otf": "inter_medium.otf",
-    "Inter-SemiBold.otf": "inter_semibold.otf",
+headers = {"User-Agent": "Saitenwerk-Android-Build/1.0"}
+sources = {
+    "font": "https://raw.githubusercontent.com/rsms/inter/master/docs/font-files/InterVariable.ttf",
+    "license": "https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt",
 }
-license_data = None
-found = {}
+def download(url: str) -> bytes:
+    request = Request(url, headers=headers)
+    with urlopen(request, timeout=60) as response:
+        return response.read()
+
 try:
-    with ZipFile(BytesIO(payload)) as archive:
-        for name in archive.namelist():
-            base = Path(name).name
-            if base in wanted and base not in found:
-                found[base] = archive.read(name)
-            if base.lower() == "license.txt" and license_data is None:
-                license_data = archive.read(name)
+    font_data = download(sources["font"])
+    license_data = download(sources["license"])
 except Exception as exc:
-    raise SystemExit(f"FEHLER: Inter-Archiv ist ungültig: {exc}")
+    raise SystemExit(f"FEHLER: Offizielle Inter-Dateien konnten nicht geladen werden: {exc}")
 
-missing = sorted(set(wanted) - set(found))
-if missing:
-    raise SystemExit("FEHLER: Inter-Archiv enthält nicht alle benötigten statischen Schnitte: " + ", ".join(missing))
+if len(font_data) < 100_000 or font_data[:4] not in (b"\x00\x01\x00\x00", b"OTTO"):
+    raise SystemExit("FEHLER: InterVariable.ttf ist leer oder kein gültiger OpenType-Font.")
 if not license_data or b"SIL OPEN FONT LICENSE" not in license_data.upper():
-    raise SystemExit("FEHLER: Die originale SIL-OFL-Lizenz fehlt im Inter-Archiv.")
+    raise SystemExit("FEHLER: Die originale SIL-OFL-Lizenz fehlt.")
 
-for original, target_name in wanted.items():
-    data = found[original]
-    if len(data) < 10_000 or data[:4] not in (b"OTTO", b"\x00\x01\x00\x00"):
-        raise SystemExit(f"FEHLER: Font-Datei {original} ist leer oder kein gültiger OpenType-Font.")
-    (font_dir / target_name).write_bytes(data)
-
+(font_dir / "inter_variable.ttf").write_bytes(font_data)
 (license_dir / "Inter-OFL-1.1.txt").write_bytes(license_data)
 
-typography = r'''package de.saitenwerk.app
+# Android 8+ unterstützt variable Schriftachsen. Jede XML-Ressource definiert
+# einen expliziten Gewichtspunkt, alle drei verweisen auf dieselbe geprüfte Datei.
+for name, weight in (("inter_regular", 400), ("inter_medium", 500), ("inter_semibold", 600)):
+    xml = f\'''<?xml version="1.0" encoding="utf-8"?>
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/inter_variable"
+        android:fontStyle="normal"
+        android:fontWeight="{weight}" />
+</font-family>
+\'''
+    (font_dir / f"{name}.xml").write_text(xml, encoding="utf-8")
+
+typography = r\'''package de.saitenwerk.app
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import androidx.core.content.res.ResourcesCompat
 
-/** Zentraler Zugriff auf die lokal eingebetteten Inter-Schnitte. */
+/** Zentraler Zugriff auf die lokal eingebettete variable Inter-Schriftfamilie. */
 object SaitenwerkTypography {
-    fun regular(context: Context): Typeface =
+    private fun variable(context: Context): Typeface =
         ResourcesCompat.getFont(context, R.font.inter_regular) ?: Typeface.DEFAULT
 
+    fun regular(context: Context): Typeface =
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(variable(context), 400, false)
+        else variable(context)
+
     fun medium(context: Context): Typeface =
-        ResourcesCompat.getFont(context, R.font.inter_medium) ?: regular(context)
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(variable(context), 500, false)
+        else Typeface.create(variable(context), Typeface.BOLD)
 
     fun semiBold(context: Context): Typeface =
-        ResourcesCompat.getFont(context, R.font.inter_semibold) ?: medium(context)
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(variable(context), 600, false)
+        else Typeface.create(variable(context), Typeface.BOLD)
 }
-'''
+\'''
 (kotlin_dir / "SaitenwerkTypography.kt").write_text(typography, encoding="utf-8")
 
-for filename in wanted.values():
-    if not (font_dir / filename).is_file():
-        raise SystemExit(f"FEHLER: Schriftdatei fehlt nach dem Schreiben: {filename}")
-if not (license_dir / "Inter-OFL-1.1.txt").is_file():
-    raise SystemExit("FEHLER: Lizenzdatei wurde nicht abgelegt.")
+required = [
+    font_dir / "inter_variable.ttf",
+    font_dir / "inter_regular.xml",
+    font_dir / "inter_medium.xml",
+    font_dir / "inter_semibold.xml",
+    license_dir / "Inter-OFL-1.1.txt",
+]
+missing = [str(path) for path in required if not path.is_file() or path.stat().st_size == 0]
+if missing:
+    raise SystemExit("FEHLER: Inter-Ressourcen fehlen: " + ", ".join(missing))
 
-print("SAITENWERK INTER-FONTS: PASS – Regular, Medium, SemiBold und originale OFL-1.1-Lizenz lokal eingebunden.")
+print("SAITENWERK INTER-FONTS: PASS – variable Inter 4.1, Gewichtspunkte 400/500/600 und originale OFL-1.1-Lizenz lokal eingebunden.")
