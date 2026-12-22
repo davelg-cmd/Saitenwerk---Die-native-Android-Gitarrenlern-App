@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Use explicit lyric offsets for sourced public-domain song chord events."""
+from pathlib import Path
+import os, re
+
+root = Path(os.environ["PROJECT_DIR"])
+app = root / "app/src/main/java/de/saitenwerk/app"
+ui_path = app / "IntelligentSongbook.kt"
+progression_path = app / "PublicDomainSongChordProgressions.kt"
+if not ui_path.is_file() or not progression_path.is_file():
+    raise SystemExit("FEHLER: Gemeinfreier Songkatalog oder Songbook-Renderer fehlt.")
+ui = ui_path.read_text(encoding="utf-8")
+progressions = progression_path.read_text(encoding="utf-8")
+
+heiden_base = [
+    [("G", 0), ("D7", 17)],
+    [("G", 0), ("C", 8), ("D7", 16)],
+    [("G", 0)],
+    [("D7", 0)],
+    [("G", 0), ("D7", 17)],
+    [("G", 0), ("C", 9), ("D7", 18), ("G", 26)],
+    [("D7", 0)],
+]
+bunt_stanzas = [
+    [
+        [("G", 0), ("D", 20), ("G", 23)],
+        [("G", 0), ("D7", 16), ("G", 19)],
+        [("D", 0), ("A7", 8), ("D", 15), ("D7", 22)],
+        [("G", 0), ("Em", 5), ("C", 13)],
+        [("Am", 0), ("A7", 6), ("D", 12), ("D7", 16)],
+        [("G", 0), ("D7", 7), ("G", 16)],
+    ],
+    [
+        [("G", 0), ("D", 14), ("G", 18)],
+        [("G", 0), ("D7", 13), ("G", 16)],
+        [("D", 0), ("A7", 6), ("D", 14), ("D7", 20)],
+        [("G", 0), ("Em", 3), ("C", 12)],
+        [("Am", 0), ("A7", 5), ("D", 14), ("D7", 19)],
+        [("G", 0), ("D7", 8), ("G", 13)],
+    ],
+    [
+        [("G", 0), ("Em", 7), ("C", 14)],
+        [("Am", 0), ("A7", 8), ("D", 16), ("D7", 19)],
+        [("G", 0), ("D7", 6), ("G", 13)],
+        [("G", 0), ("Em", 6), ("C", 13)],
+        [("Am", 0), ("A7", 9), ("D", 15), ("D7", 18)],
+        [("G", 0), ("D7", 8), ("G", 16)],
+    ],
+    [
+        [("G", 0), ("D", 15), ("G", 19)],
+        [("G", 0), ("D7", 14), ("G", 17)],
+        [("D", 0), ("A7", 7), ("D", 14), ("D7", 19)],
+        [("G", 0), ("Em", 6), ("C", 12)],
+        [("Am", 0), ("A7", 7), ("D", 14), ("D7", 17)],
+        [("G", 0), ("D7", 7), ("G", 13)],
+    ],
+]
+bunt_rows = [row for stanza in bunt_stanzas for row in stanza]
+
+def replace_song_rows(source: str, key: str, rows: list[list[tuple[str, int]]]) -> str:
+    pattern = re.compile(r'("' + re.escape(key) + r'" to listOf\()(.*?)(\n        \))', re.S)
+    block = '"' + key + '" to listOf(\n' + ',\n'.join(
+        '            listOf(' + ', '.join(f'"{name}@#{offset}"' for name, offset in row) + ')'
+        for row in rows
+    ) + '\n        )'
+    result, count = pattern.subn(lambda _m: block, source, count=1)
+    if count != 1:
+        raise SystemExit("FEHLER: Akkordfolge nicht eindeutig gefunden: " + key)
+    return result
+
+progressions = replace_song_rows(progressions, "heidenroslein", heiden_base * 3)
+progressions = replace_song_rows(progressions, "bunt sind schon die walder", bunt_rows)
+progressions = progressions.replace(
+    " * Ein Eintrag entspricht exakt einer sichtbaren Liedtextzeile; mehrere Akkorde\n * innerhalb einer Zeile werden gleichmäßig über die Zeile verteilt.",
+    " * Ein Eintrag entspricht exakt einer sichtbaren Liedtextzeile. Mehrere Akkorde\n * tragen explizite Zeichenpositionen als name@#offset; es gibt keine Gleichverteilung."
+)
+progression_path.write_text(progressions, encoding="utf-8")
+
+def replace_once(old: str, new: str, label: str, expected: int = 1):
+    global ui
+    count = ui.count(old)
+    if count != expected:
+        raise SystemExit(f"FEHLER: {label}: {count} statt {expected} Treffer")
+    ui = ui.replace(old, new, expected)
+
+replace_once('chordMap.put(lineIndex.toString(), names.joinToString(" · "))',
+             'chordMap.put(lineIndex.toString(), names.joinToString(","))', "Katalog-Akkordmap")
+replace_once('chordMap.put(index.toString(), chordNames.joinToString(" · "))',
+             'chordMap.put(index.toString(), chordNames.joinToString(","))', "Gedanken-Akkordmap")
+replace_once('catalogChordProgression.flatten().distinct()',
+             'catalogChordProgression.flatten().map { it.substringBefore("@").trim() }.filter { it.isNotBlank() }.distinct()',
+             "sichtbare Akkordliste")
+replace_once('isGedankenSindFrei -> gedankenChordProgression.getOrNull(lineIndex).orEmpty()',
+             'isGedankenSindFrei -> gedankenChordProgression.getOrNull(lineIndex).orEmpty().map { it.substringBefore("@").trim() }',
+             "Gedanken-Player")
+replace_once('catalogChordProgression != null -> catalogChordProgression.getOrNull(lineIndex).orEmpty()',
+             'catalogChordProgression != null -> catalogChordProgression.getOrNull(lineIndex).orEmpty().map { it.substringBefore("@").trim() }',
+             "Katalog-Player")
+replace_once('val mapped = chordMap.optString(lineIndex.toString(), "").split("·").map { it.trim() }.filter { it.isNotBlank() }',
+             'val mapped = chordMap.optString(lineIndex.toString(), "").split(",").map { it.trim() }.filter { it.isNotBlank() }',
+             "Overlay-Akkordmap")
+replace_once('val chordFromMap = chordMap.optString(index.toString(), "").split("·")\n                .firstOrNull()?.trim().orEmpty()',
+             'val chordFromMap = chordMap.optString(index.toString(), "").substringBefore(",").substringBefore("@").trim()',
+             "aktueller Overlay-Akkord")
+replace_once('val fallback = chordMap.optString(lineIndex.toString(), "").split("·")\n                .map { it.trim() }.filter { it.isNotBlank() }',
+             'val fallback = chordMap.optString(lineIndex.toString(), "").split(",")\n                .map { it.substringBefore("@").trim() }.filter { it.isNotBlank() }',
+             "Akkorde für lokale Wiedergabe")
+
+old_timeline = '''                    val mapped = chordMap.optString(lineIndex.toString(), "").split(",").map { it.trim() }.filter { it.isNotBlank() }
+                    val names = tagged.ifEmpty { mapped }.ifEmpty {
+                        if (song.chords.isNotEmpty()) listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)]) else emptyList()
+                    }
+                    names.forEachIndexed { i, name -> add(KaraokeChord(lineIndex, i.toFloat() / names.size.coerceAtLeast(1), name)) }'''
+new_timeline = '''                    val mapped = chordMap.optString(lineIndex.toString(), "").split(",").map { it.trim() }.filter { it.isNotBlank() }
+                    val names = tagged.ifEmpty { mapped }.ifEmpty {
+                        if (song.chords.isNotEmpty()) listOf(song.chords[(lineIndex / 2).coerceAtMost(song.chords.lastIndex)]) else emptyList()
+                    }
+                    val lyricText = line.replaceFirst(Regex("""^\\[\\[CHORDS:[^]]+]]"""), "")
+                    names.forEach { rawEvent ->
+                        val parts = rawEvent.split("@", limit = 2)
+                        val name = parts.firstOrNull()?.trim().orEmpty()
+                        val rawPosition = parts.getOrNull(1).orEmpty()
+                        val position = if (rawPosition.startsWith("#")) {
+                            (rawPosition.drop(1).toFloatOrNull()?.takeIf { it.isFinite() } ?: 0f) /
+                                lyricText.length.coerceAtLeast(1)
+                        } else rawPosition.toFloatOrNull()?.takeIf { it.isFinite() } ?: 0f
+                        if (name.isNotBlank()) add(KaraokeChord(lineIndex, position.coerceIn(0f, 1f), name))
+                    }'''
+replace_once(old_timeline, new_timeline, "Overlay-Timeline")
+
+old_render = '''            val fallback=chords.optString(index.toString(),"")
+            val entries=if(payload.isNotBlank()) payload.split(",") else if(fallback.isNotBlank()) listOf(fallback+"@0") else emptyList()'''
+new_render = '''            val fallback=chords.optString(index.toString(),"")
+            val fallbackEntries=fallback.split(",").map { raw ->
+                val entry=raw.trim()
+                if (entry.isBlank()) "" else if (entry.contains("@")) entry else entry+"@#0"
+            }.filter { it.isNotBlank() }
+            val entries=if(payload.isNotBlank()) payload.split(",") else fallbackEntries'''
+replace_once(old_render, new_render, "statische Akkordzeilen")
+
+old_seed = '''                val values = android.content.ContentValues().apply {
+                    put("title", song.title); put("artist", song.artist); put("lyrics", song.lyrics)
+                    put("chords", JSONArray(song.chords).toString()); put("source", "builtin:public-domain")'''
+new_seed = '''                val canonicalChords = PublicDomainSongChordProgressions.forSong(song.title)
+                    ?.flatten()?.map { it.substringBefore("@").trim() }?.filter { it.isNotBlank() }?.distinct()
+                    ?: song.chords
+                val values = android.content.ContentValues().apply {
+                    put("title", song.title); put("artist", song.artist); put("lyrics", song.lyrics)
+                    put("chords", JSONArray(canonicalChords).toString()); put("source", "builtin:public-domain")'''
+replace_once(old_seed, new_seed, "konsistente Akkordpalette")
+
+if 'i.toFloat() / names.size.coerceAtLeast(1)' in ui:
+    raise SystemExit("FEHLER: Gleichverteilung der Katalogakkorde ist weiterhin aktiv.")
+if 'rawPosition.startsWith("#")' not in ui:
+    raise SystemExit("FEHLER: Explizite Akkordpositionen werden im Overlay nicht gelesen.")
+if 'fallbackEntries=fallback.split(",")' not in ui:
+    raise SystemExit("FEHLER: Explizite Akkordpositionen werden in der Songansicht nicht gelesen.")
+
+def extract_rows(key: str):
+    match = re.search(r'"' + re.escape(key) + r'" to listOf\((.*?)\n        \)', progressions, re.S)
+    if not match:
+        raise SystemExit("FEHLER: Katalogeintrag fehlt: " + key)
+    rows = []
+    for row in re.findall(r'listOf\(([^()]*)\)', match.group(1)):
+        events = []
+        for raw in re.findall(r'"([^"]+)"', row):
+            name, sep, position = raw.partition("@")
+            offset = int(position[1:]) if sep and position.startswith("#") and position[1:].isdigit() else (None if not sep else -1)
+            if not name or offset == -1:
+                raise SystemExit("FEHLER: Ungültiger Akkordanker: " + raw)
+            events.append((name, offset))
+        if len(events) > 1 and any(offset is None for _, offset in events):
+            raise SystemExit("FEHLER: Mehrere Akkorde ohne explizite Textposition in " + key)
+        rows.append(events)
+    return rows
+
+for title, key, expected_lines in [
+    ("Heidenröslein", "heidenroslein", 21),
+    ("Bunt sind schon die Wälder", "bunt sind schon die walder", 24),
+]:
+    seed = re.search(r'Seed\("' + re.escape(title) + r'".*?"""(.*?)"""', ui, re.S)
+    if not seed:
+        raise SystemExit("FEHLER: Liedtext fehlt: " + title)
+    lyrics = [line.strip() for line in seed.group(1).splitlines() if line.strip()]
+    rows = extract_rows(key)
+    if len(lyrics) != expected_lines or len(rows) != len(lyrics):
+        raise SystemExit(f"FEHLER: {title}: {len(rows)} Akkordzeilen / {len(lyrics)} Textzeilen")
+    for index, events in enumerate(rows):
+        if not events:
+            raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: keine Akkordereignisse")
+        for _, offset in events:
+            if offset is not None and offset > len(lyrics[index]):
+                raise SystemExit(f"FEHLER: {title}, Zeile {index+1}: Akkordanker außerhalb des Textes")
+
+ui_path.write_text(ui, encoding="utf-8")
+(root / "PUBLIC_DOMAIN_SONG_CHORD_SOURCES.md").write_text('''# Quellen und Akkordpositionen – gemeinfreier Songkatalog
+
+Die Liedtexte und historischen Melodien sind gemeinfrei. Akkordpositionen werden als Zeichenoffsets zur sichtbaren Textzeile gespeichert (Akkord@#Offset); sie werden nicht mehr pauschal gleichmäßig verteilt.
+
+## Heidenröslein
+- Text: Johann Wolfgang von Goethe; Melodie: Heinrich Werner.
+- Gewählte Gitarrenfassung: G-Dur, G / C / D7; die drei Strophen verwenden dieselbe Melodieform.
+- Akkordpositionen nach der veröffentlichten Gitarrenfassung: https://www.gitarrenbeginner.de/heidenroeslein-akkorde/
+- Die Zeichenoffsets sind auf die sichtbaren Saitenwerk-Zeilen übertragen.
+
+## Bunt sind schon die Wälder
+- Text: Johann Gaudenz von Salis-Seewis; Melodie: Johann Friedrich Reichardt; G-Dur, 6/8.
+- Gewählte Gitarrenfassung und Akkordzuordnung: https://de.wikibooks.org/wiki/Liederbuch/_Bunt_sind_schon_die_W%C3%A4lder
+- Die Wikibooks-Fassung steht unter CC BY-SA 4.0; bei Weitergabe dieser Bearbeitung ist die entsprechende Namensnennung und Share-Alike-Bedingung zu beachten.
+- Die Akkordwechsel sind anhand der Text-/Silbenpositionen verankert und auf die vier in Saitenwerk enthaltenen Strophen übertragen.
+
+## Muss i denn zum Städtele hinaus
+- Für die E-Dur-Fassung sind E, A und B7 in der historischen Notenvorlage belegt: https://www.kinder-wollen-singen.de/song/pdf/muss-i-denn-zum-staedtele-hinaus
+- Die derzeitige Saitenwerk-Textfassung weicht in der Zeileneinteilung von der Notenvorlage ab. Daher werden hier vorerst keine zusätzlichen Textanker erfunden; die Akkordpositionen bleiben je sichtbarer Zeile konservativ.
+
+## Weitere Titel
+Für Titel ohne geprüfte positionsgenaue Gitarrenfassung bleibt vorerst höchstens ein Akkordereignis je Textzeile hinterlegt. Das ist bewusst konservativ und kein Anspruch auf eine vollständige harmonische Transkription.
+''', encoding="utf-8")
+print("PUBLIC-DOMAIN-CHORD-ANCHORS-V1: PASS – explizite Textpositionen, keine Gleichverteilung, Datenbank-Akkordpalette synchronisiert.")
