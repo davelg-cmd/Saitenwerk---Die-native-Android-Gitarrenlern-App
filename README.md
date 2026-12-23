@@ -17,6 +17,7 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 
 - Lernserien entstehen nur durch tatsächlich erfasste Übungszeit; das manuelle Abhaken der Tagesroutine löst keine Serie aus.
 - Wochenziele verwenden das ISO-Wochenjahr; die Berechnung des Vortags berücksichtigt Sommerzeitwechsel.
+- Die Tagesroutine zeigt nur den Abhakstatus an und behauptet nicht, dass dadurch zehn Minuten Übungszeit gemessen wurden.
 - Akkordwechsel-Fortschritt wird als abgeschlossene statt gestartete Übungseinheit ausgewiesen.
 
 ## Historie und Fortschrittskorrekturen in Build 3374
