@@ -1,3 +1,7 @@
+## 23.12.2026 · Build 3376
+- Lernserie: Vortage werden kalenderbasiert statt über feste 24-Stunden-Abstände ermittelt; Sommer-/Winterzeitwechsel verfälschen den Serienverlauf nicht.
+- Wochenziel: ISO-Wochenjahr und ISO-Kalenderwoche bilden am Jahreswechsel eine eindeutige Wochenzuordnung.
+
 ## 23.12.2026 · Build 3375
 - Lernserie: manuelles Abhaken einer Tagesroutine zählt nicht mehr als Übungstag. Die Serie wird ausschließlich durch echte, mindestens drei Sekunden erfasste Trainingszeit fortgeschrieben.
 - Lernstudio: Akkordwechsel-Skills werden korrekt als abgeschlossene Übungseinheiten bezeichnet.
@@ -10,10 +14,6 @@
 - Rhythmustrainer: 6/8 zählt jetzt hörbar sechs Achtel-Unterteilungen statt wie zuvor nur zwei punktierte Viertelpulse; der zweite Dreiergruppen-Schwerpunkt wird in der Anzeige markiert. 2/4 bleibt bei zwei Viertelschlägen.
 - Geführter Trainingsplan öffnet echte Übungsbereiche; fingierte XP- und Zeitgutschriften beim bloßen Antippen entfernt.
 - Akkordwechsel- und Schlagmuster-Skills werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet.
-
-## 23.12.2026 · Build 3376
-- Lernserie: Vortage werden kalenderbasiert statt über feste 24-Stunden-Abstände ermittelt; Sommer-/Winterzeitwechsel verfälschen den Serienverlauf nicht.
-- Wochenziel: ISO-Wochenjahr und ISO-Kalenderwoche bilden am Jahreswechsel eine eindeutige Wochenzuordnung.
 
 # Saitenwerk Lite – Changelog
 
