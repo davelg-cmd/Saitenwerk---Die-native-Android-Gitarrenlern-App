@@ -45,9 +45,11 @@ rep(
     private var progressionTask""",
 """    private val pendingActions = mutableListOf<() -> Unit>()
     private val pendingSampleActions = mutableMapOf<Int, MutableList<() -> Unit>>()
-    // Dedicated, pre-rendered mechanical metronome clicks; never reuse guitar samples.
-    private val metronomeTracks = arrayOfNulls<android.media.AudioTrack>(2)
-    private val metronomeSamples = arrayOfNulls<ShortArray>(2)
+    // Reuse Android SoundPool, the audio path already proven by guitar playback.
+    private var metronomePool: android.media.SoundPool? = null
+    private var metronomeAccentId = 0
+    private var metronomeClickId = 0
+    private val pendingMetronomeTicks = mutableListOf<Boolean>()
     private var progressionTask""",
 "per-sample readiness queue")
 
@@ -161,81 +163,56 @@ rep(
 """    fun playTick(context: android.content.Context, accented: Boolean) {
         playString(context, if (accented) 0 else 5, 0, if (accented) 0.62f else 0.38f, 145L)
     }""",
-"""    /** Builds two short, dry wooden-click samples before the first beat. */
+"""    /** Loads mechanical woodblock samples through the same SoundPool path used by guitar audio. */
     @Synchronized
     fun prepareMetronome(context: android.content.Context) {
-        if (metronomeTracks.all { it != null }) return
-        val sampleRate = 44100
-        for (index in 0..1) {
-            val accented = index == 0
-            val frameCount = (sampleRate * 0.032).toInt()
-            val pcm = ShortArray(frameCount) { frame ->
-                val t = frame.toDouble() / sampleRate
-                val attack = kotlin.math.exp(-t * 155.0)
-                val transient = if (frame < sampleRate / 700) {
-                    val noise = kotlin.math.sin(frame * 127.1) * kotlin.math.cos(frame * 311.7)
-                    noise * 0.22
-                } else 0.0
-                val low = kotlin.math.sin(2.0 * Math.PI * (if (accented) 920.0 else 760.0) * t)
-                val mid = kotlin.math.sin(2.0 * Math.PI * (if (accented) 2350.0 else 1900.0) * t)
-                val high = kotlin.math.sin(2.0 * Math.PI * (if (accented) 3450.0 else 2850.0) * t)
-                val body = (low * 0.18 + mid * 0.58 + high * 0.24) * attack
-                val amplitude = (body + transient) * if (accented) 0.78 else 0.58
-                (amplitude.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
-            }
-            val track = android.media.AudioTrack.Builder()
-                .setAudioAttributes(
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                .setAudioFormat(
-                    android.media.AudioFormat.Builder()
-                        .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                // Streaming mode avoids static-track rewind/state failures on repeated beats.
-                .setBufferSizeInBytes(pcm.size * 8)
-                .setTransferMode(android.media.AudioTrack.MODE_STREAM)
-                .build()
-            if (track.state == android.media.AudioTrack.STATE_INITIALIZED) {
-                track.setVolume(1.0f)
-                metronomeSamples[index] = pcm
-                metronomeTracks[index] = track
-            } else {
-                track.release()
+        if (metronomePool != null) return
+        val attributes = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val pool = android.media.SoundPool.Builder()
+            .setMaxStreams(4)
+            .setAudioAttributes(attributes)
+            .build()
+        metronomePool = pool
+        pool.setOnLoadCompleteListener { loadedPool, sampleId, status ->
+            synchronized(GuitarAudioEngine) {
+                if (status == 0) {
+                    if (sampleId == metronomeAccentId || sampleId == metronomeClickId) {
+                        val waiting = pendingMetronomeTicks.toList()
+                        pendingMetronomeTicks.clear()
+                        waiting.forEach { accented ->
+                            val id = if (accented) metronomeAccentId else metronomeClickId
+                            if (id != 0) loadedPool.play(id, 1f, 1f, 3, 0, 1f)
+                        }
+                    }
+                } else {
+                    android.util.Log.e("SaitenwerkAudio", "Metronome sample load failed: id=$sampleId status=$status")
+                }
             }
         }
-        // Keep both dedicated streams primed; actual PCM is written only on each beat.
-        metronomeTracks.forEach { track ->
-            if (track != null && track.playState != android.media.AudioTrack.PLAYSTATE_PLAYING) {
-                runCatching { track.play() }
-            }
+        metronomeAccentId = pool.load(context.applicationContext, R.raw.metronome_accent, 1)
+        metronomeClickId = pool.load(context.applicationContext, R.raw.metronome_click, 1)
+        if (metronomeAccentId == 0 || metronomeClickId == 0) {
+            android.util.Log.e("SaitenwerkAudio", "Metronome SoundPool returned an invalid sample id")
         }
     }
 
     @Synchronized
     fun playTick(context: android.content.Context, accented: Boolean) {
-        if (metronomeTracks.any { it == null } || metronomeSamples.any { it == null }) {
-            runCatching { prepareMetronome(context) }
+        if (metronomePool == null) prepareMetronome(context)
+        val pool = metronomePool ?: return
+        val id = if (accented) metronomeAccentId else metronomeClickId
+        if (id == 0) {
+            if (pendingMetronomeTicks.size < 8) pendingMetronomeTicks.add(accented)
+            return
         }
-        val index = if (accented) 0 else 1
-        val track = metronomeTracks[index] ?: return
-        val pcm = metronomeSamples[index] ?: return
-        runCatching {
-            if (track.state != android.media.AudioTrack.STATE_INITIALIZED) return
-            if (track.playState != android.media.AudioTrack.PLAYSTATE_PLAYING) track.play()
-            val written = track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
-            if (written <= 0) {
-                // Recover a stalled stream instead of silently dropping all later beats.
-                track.pause()
-                track.flush()
-                track.play()
-                track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
-            }
+        val stream = runCatching { pool.play(id, 1f, 1f, 3, 0, 1f) }
+            .onFailure { android.util.Log.e("SaitenwerkAudio", "Metronome playback failed", it) }
+            .getOrDefault(0)
+        if (stream == 0) {
+            android.util.Log.w("SaitenwerkAudio", "Metronome SoundPool could not start sample id=$id")
         }
     }""",
 "metronome tick does not queue late bursts")
@@ -486,7 +463,7 @@ checks = {
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
-    "metronome uses dedicated streaming mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "AudioTrack.MODE_STREAM" in s and "metronomeSamples" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "WRITE_BLOCKING" in s,
+    "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "pendingMetronomeTicks" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
