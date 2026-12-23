@@ -84,6 +84,7 @@ rep(
     private var metronomePool: android.media.SoundPool? = null
     private var metronomeAccentId = 0
     private var metronomeClickId = 0
+    private val loadedMetronomeIds = mutableSetOf<Int>()
     private val pendingMetronomeTicks = mutableListOf<Boolean>()
     private var progressionTask""",
 "per-sample readiness queue")
@@ -214,7 +215,8 @@ rep(
         pool.setOnLoadCompleteListener { loadedPool, sampleId, status ->
             synchronized(GuitarAudioEngine) {
                 if (status == 0) {
-                    if (sampleId == metronomeAccentId || sampleId == metronomeClickId) {
+                    loadedMetronomeIds.add(sampleId)
+                    if (metronomeAccentId in loadedMetronomeIds && metronomeClickId in loadedMetronomeIds) {
                         val waiting = pendingMetronomeTicks.toList()
                         pendingMetronomeTicks.clear()
                         waiting.forEach { accented ->
@@ -260,6 +262,7 @@ rep(
 open class ChordDiagramView""",
 """        pendingActions.clear()
         pendingSampleActions.clear()
+        pendingMetronomeTicks.clear()
     }
 }
 
