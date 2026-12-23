@@ -47,6 +47,7 @@ rep(
     private val pendingSampleActions = mutableMapOf<Int, MutableList<() -> Unit>>()
     // Dedicated, pre-rendered mechanical metronome clicks; never reuse guitar samples.
     private val metronomeTracks = arrayOfNulls<android.media.AudioTrack>(2)
+    private val metronomeSamples = arrayOfNulls<ShortArray>(2)
     private var progressionTask""",
 "per-sample readiness queue")
 
@@ -196,23 +197,45 @@ rep(
                         .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
                         .build()
                 )
-                .setBufferSizeInBytes(pcm.size * 2)
-                .setTransferMode(android.media.AudioTrack.MODE_STATIC)
+                // Streaming mode avoids static-track rewind/state failures on repeated beats.
+                .setBufferSizeInBytes(pcm.size * 8)
+                .setTransferMode(android.media.AudioTrack.MODE_STREAM)
                 .build()
-            val written = track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
-            if (written > 0) metronomeTracks[index] = track else track.release()
+            if (track.state == android.media.AudioTrack.STATE_INITIALIZED) {
+                track.setVolume(1.0f)
+                metronomeSamples[index] = pcm
+                metronomeTracks[index] = track
+            } else {
+                track.release()
+            }
+        }
+        // Keep both dedicated streams primed; actual PCM is written only on each beat.
+        metronomeTracks.forEach { track ->
+            if (track != null && track.playState != android.media.AudioTrack.PLAYSTATE_PLAYING) {
+                runCatching { track.play() }
+            }
         }
     }
 
     @Synchronized
     fun playTick(context: android.content.Context, accented: Boolean) {
-        if (metronomeTracks[0] == null || metronomeTracks[1] == null) prepareMetronome(context)
-        val track = metronomeTracks[if (accented) 0 else 1] ?: return
+        if (metronomeTracks.any { it == null } || metronomeSamples.any { it == null }) {
+            runCatching { prepareMetronome(context) }
+        }
+        val index = if (accented) 0 else 1
+        val track = metronomeTracks[index] ?: return
+        val pcm = metronomeSamples[index] ?: return
         runCatching {
-            if (track.playState == android.media.AudioTrack.PLAYSTATE_PLAYING) track.stop()
-            track.setPlaybackHeadPosition(0)
-            track.setVolume(1.0f)
-            track.play()
+            if (track.state != android.media.AudioTrack.STATE_INITIALIZED) return
+            if (track.playState != android.media.AudioTrack.PLAYSTATE_PLAYING) track.play()
+            val written = track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
+            if (written <= 0) {
+                // Recover a stalled stream instead of silently dropping all later beats.
+                track.pause()
+                track.flush()
+                track.play()
+                track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
+            }
         }
     }""",
 "metronome tick does not queue late bursts")
@@ -463,7 +486,7 @@ checks = {
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
-    "metronome uses dedicated mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "AudioTrack.MODE_STATIC" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s,
+    "metronome uses dedicated streaming mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "AudioTrack.MODE_STREAM" in s and "metronomeSamples" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
