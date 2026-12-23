@@ -27,6 +27,7 @@ rep(
         super.onCreate(savedInstanceState)
         // Preload guitar samples while the home screen is being created.
         GuitarAudioEngine.prepare(applicationContext)
+        GuitarAudioEngine.prepareMetronome(applicationContext)
         val rhythmStats = getSharedPreferences("saitenwerk", MODE_PRIVATE)
         if (!rhythmStats.getBoolean("lite_rhythm_session_counter_v2", false)) {
             val legacyCount = rhythmStats.getInt("learn_skill_rhythm", 0)
@@ -44,6 +45,8 @@ rep(
     private var progressionTask""",
 """    private val pendingActions = mutableListOf<() -> Unit>()
     private val pendingSampleActions = mutableMapOf<Int, MutableList<() -> Unit>>()
+    // Dedicated, pre-rendered mechanical metronome clicks; never reuse guitar samples.
+    private val metronomeTracks = arrayOfNulls<android.media.AudioTrack>(2)
     private var progressionTask""",
 "per-sample readiness queue")
 
@@ -157,14 +160,60 @@ rep(
 """    fun playTick(context: android.content.Context, accented: Boolean) {
         playString(context, if (accented) 0 else 5, 0, if (accented) 0.62f else 0.38f, 145L)
     }""",
-"""    @Synchronized
+"""    /** Builds two short, dry wooden-click samples before the first beat. */
+    @Synchronized
+    fun prepareMetronome(context: android.content.Context) {
+        if (metronomeTracks.all { it != null }) return
+        val sampleRate = 44100
+        for (index in 0..1) {
+            val accented = index == 0
+            val frameCount = (sampleRate * 0.032).toInt()
+            val pcm = ShortArray(frameCount) { frame ->
+                val t = frame.toDouble() / sampleRate
+                val attack = kotlin.math.exp(-t * 155.0)
+                val transient = if (frame < sampleRate / 700) {
+                    val noise = kotlin.math.sin(frame * 127.1) * kotlin.math.cos(frame * 311.7)
+                    noise * 0.22
+                } else 0.0
+                val low = kotlin.math.sin(2.0 * Math.PI * (if (accented) 920.0 else 760.0) * t)
+                val mid = kotlin.math.sin(2.0 * Math.PI * (if (accented) 2350.0 else 1900.0) * t)
+                val high = kotlin.math.sin(2.0 * Math.PI * (if (accented) 3450.0 else 2850.0) * t)
+                val body = (low * 0.18 + mid * 0.58 + high * 0.24) * attack
+                val amplitude = (body + transient) * if (accented) 0.78 else 0.58
+                (amplitude.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+            }
+            val track = android.media.AudioTrack.Builder()
+                .setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    android.media.AudioFormat.Builder()
+                        .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(pcm.size * 2)
+                .setTransferMode(android.media.AudioTrack.MODE_STATIC)
+                .build()
+            val written = track.write(pcm, 0, pcm.size, android.media.AudioTrack.WRITE_BLOCKING)
+            if (written > 0) metronomeTracks[index] = track else track.release()
+        }
+    }
+
+    @Synchronized
     fun playTick(context: android.content.Context, accented: Boolean) {
-        val index = if (accented) 0 else 5
-        initialize(context)
-        val sampleId = sampleIds[index]
-        // Skip a beat while samples load; never replay queued ticks as a burst.
-        if (sampleId <= 0 || !loadedIds.contains(sampleId)) return
-        playStringNow(index, 0, if (accented) 0.62f else 0.38f, 145L)
+        if (metronomeTracks[0] == null || metronomeTracks[1] == null) prepareMetronome(context)
+        val track = metronomeTracks[if (accented) 0 else 1] ?: return
+        runCatching {
+            if (track.playState == android.media.AudioTrack.PLAYSTATE_PLAYING) track.stop()
+            track.setPlaybackHeadPosition(0)
+            track.setVolume(1.0f)
+            track.play()
+        }
     }""",
 "metronome tick does not queue late bursts")
 
@@ -406,14 +455,14 @@ if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
     raise SystemExit("Lite changelog contains duplicate or incorrectly sorted build numbers")
 
 checks = {
-    "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s,
+    "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
     "numeric build number": "val buildNumber = code.toString()" in s,
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
-    "metronome never bursts late ticks": "if (sampleId <= 0 || !loadedIds.contains(sampleId)) return" in s,
+    "metronome uses dedicated mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "AudioTrack.MODE_STATIC" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
