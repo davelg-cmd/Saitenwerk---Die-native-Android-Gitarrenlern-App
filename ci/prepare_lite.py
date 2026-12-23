@@ -147,7 +147,7 @@ manifest.write_text(s, encoding="utf-8")
 
 s = gradle.read_text(encoding="utf-8")
 s = s.replace('namespace = "de.saitenwerk.app"; compileSdk = 35', 'namespace = "de.saitenwerk.app"; compileSdk = 36')
-s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3373; versionName = "3.2.5-lite"')
+s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3374; versionName = "3.2.6-lite"')
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
