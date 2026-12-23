@@ -521,12 +521,31 @@ rep(
 "remove obsolete guided-session progress refresh")
 
 rep(
+"""    private var quizStartedAt = 0L""",
+"""    private var quizPracticeMillis = 0L""",
+"quiz practice time starts only with answered questions")
+
+rep(
+"""            quizStartedAt = android.os.SystemClock.elapsedRealtime()""",
+"""            quizPracticeMillis = 0L""",
+"reset answered-question practice time on quiz start")
+
+rep(
+"""                val responseMs = (android.os.SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L)
+                answered++""",
+"""                val responseMs = (android.os.SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L)
+                // Count only time spent on a question that receives an answer; cap idle delay per question.
+                quizPracticeMillis += responseMs.coerceAtMost(30000L)
+                answered++""",
+"accumulate answered-question time with a per-question idle cap")
+
+rep(
 """    private fun finishQuizSession() {
         quizCountdownHandler?.removeCallbacksAndMessages(null)
         quizCountdownHandler = null
-        val started = quizStartedAt
-        quizStartedAt = 0L
-        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
+        val practiceMillis = quizPracticeMillis
+        quizPracticeMillis = 0L
+        if (practiceMillis >= 3000L) onSessionElapsed?.invoke((practiceMillis / 1000L).toInt())
     }
 
     private fun stopStrumming() {""",
@@ -638,7 +657,8 @@ retained_history = [
 for build, entry in retained_history:
     if f"Build {build}" not in s:
         history.append(entry)
-new_current = '            Pair("23.12.2026 · Build 3377", "Wochenzielanzeige vereinheitlicht: Startseite, Lernstudio und Trainingsspeicherung verwenden dieselbe ISO-Kalenderwoche."),\n            Pair("23.12.2026 · Build 3376", "Lernserie und Wochenziel kalenderfest: Vortagsberechnung berücksichtigt Zeitumstellungen; Wochenfortschritt verwendet das ISO-Wochenjahr."),\n            Pair("23.12.2026 · Build 3375", "Lernserie und Tagesroutine präzisiert: manuelles Abhaken startet keine Serie; nur echte Übungszeit zählt. Akkordwechsel-Skills zeigen abgeschlossene Einheiten."),\n            Pair("23.12.2026 · Build 3374", "Lernstudio-Changelog vervollständigt: historische Lite-Meilensteine von Lernpfad, Lernstudio, Akkordbibliothek, Stimmgerät und Bedienoberfläche sind wieder nachvollziehbar. Trainingsfortschritt bleibt an tatsächlich absolvierte Übungen gebunden."),\n            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
+new_current = '            Pair("23.12.2026 · Build 3378", "Quiz-Lernzeit zählt ausschließlich beantwortete Fragen; pro Frage werden höchstens 30 Sekunden angerechnet. Bloßes Öffnen oder Warten erzeugt keine Übungszeit."),
+            Pair("23.12.2026 · Build 3377", "Wochenzielanzeige vereinheitlicht: Startseite, Lernstudio und Trainingsspeicherung verwenden dieselbe ISO-Kalenderwoche."),\n            Pair("23.12.2026 · Build 3376", "Lernserie und Wochenziel kalenderfest: Vortagsberechnung berücksichtigt Zeitumstellungen; Wochenfortschritt verwendet das ISO-Wochenjahr."),\n            Pair("23.12.2026 · Build 3375", "Lernserie und Tagesroutine präzisiert: manuelles Abhaken startet keine Serie; nur echte Übungszeit zählt. Akkordwechsel-Skills zeigen abgeschlossene Einheiten."),\n            Pair("23.12.2026 · Build 3374", "Lernstudio-Changelog vervollständigt: historische Lite-Meilensteine von Lernpfad, Lernstudio, Akkordbibliothek, Stimmgerät und Bedienoberfläche sind wieder nachvollziehbar. Trainingsfortschritt bleibt an tatsächlich absolvierte Übungen gebunden."),\n            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
 previous_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3371' not in s:
     s = s.replace(anchor, new_current + "\n" + previous_current + "\n" + anchor + "\n" + "\n".join(history), 1)
@@ -741,6 +761,8 @@ checks = {
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
+    "quiz time only counts answered questions": "quizPracticeMillis += responseMs.coerceAtMost(30000L)" in s and "quizStartedAt" not in s,
+    "quiz time requires meaningful answer duration": "if (practiceMillis >= 3000L)" in s,
     "streak uses calendar day arithmetic across DST": "yesterdayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)" in s and "System.currentTimeMillis() - 86400000L" not in s,
     "weekly goal uses ISO week-based year": "java.time.temporal.WeekFields.ISO" in s and "weekBasedYear()" in s,
     "home weekly goal uses ISO week key": "homeWeekDate.get(homeIsoWeek.weekBasedYear())" in s and "weekCalendar.get(java.util.Calendar.YEAR)" not in s,
