@@ -665,6 +665,50 @@ nums = [int(x) for x in re.findall(r'Pair\("[^"]*Build\s+(\d+)"\s*,', block)]
 if len(nums) != len(set(nums)) or nums != sorted(nums, reverse=True):
     raise SystemExit("Lite changelog contains duplicate or incorrectly sorted build numbers")
 
+rep(
+"""        fun recordPracticeDay() {
+            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())
+            val last = prefs.getString("learn_last_session_day", "")
+            val streak = prefs.getInt("learn_streak", 0)
+            val yesterday = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() - 86400000L))
+            if (last != day) {
+                prefs.edit().putString("learn_last_session_day", day).putInt("learn_streak", if (last == yesterday) streak + 1 else 1).apply()
+            }
+        }""",
+"""        fun recordPracticeDay() {
+            val today = java.util.Calendar.getInstance()
+            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(today.time)
+            val yesterdayCalendar = today.clone() as java.util.Calendar
+            yesterdayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            val yesterday = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(yesterdayCalendar.time)
+            val last = prefs.getString("learn_last_session_day", "")
+            val streak = prefs.getInt("learn_streak", 0)
+            if (last != day) {
+                prefs.edit().putString("learn_last_session_day", day).putInt("learn_streak", if (last == yesterday) streak + 1 else 1).apply()
+            }
+        }""",
+"calculate previous practice day safely across DST")
+
+rep(
+"""        fun recordSession(seconds: Int) {
+            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())
+            recordPracticeDay()
+            val oldSeconds = if (prefs.getString("learn_daily_day", "") == day) prefs.getInt("learn_daily_seconds", prefs.getInt("learn_daily_minutes", 0) * 60) else 0
+            val totalSeconds = oldSeconds + seconds.coerceAtLeast(1)
+            val cal = java.util.Calendar.getInstance()
+            val weekKey = cal.get(java.util.Calendar.YEAR).toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()
+            val oldWeekSeconds = if (prefs.getString("learn_week_key", "") == weekKey) prefs.getInt("learn_week_seconds", 0) else 0""",
+"""        fun recordSession(seconds: Int) {
+            val today = java.time.LocalDate.now()
+            val day = today.toString()
+            recordPracticeDay()
+            val oldSeconds = if (prefs.getString("learn_daily_day", "") == day) prefs.getInt("learn_daily_seconds", prefs.getInt("learn_daily_minutes", 0) * 60) else 0
+            val totalSeconds = oldSeconds + seconds.coerceAtLeast(1)
+            val isoWeek = java.time.temporal.WeekFields.ISO
+            val weekKey = today.get(isoWeek.weekBasedYear()).toString() + "-" + today.get(isoWeek.weekOfWeekBasedYear()).toString()
+            val oldWeekSeconds = if (prefs.getString("learn_week_key", "") == weekKey) prefs.getInt("learn_week_seconds", 0) else 0""",
+"calculate weekly totals with ISO week-year")
+
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
@@ -681,6 +725,8 @@ checks = {
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
+    "streak uses calendar day arithmetic across DST": "yesterdayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)" in s and "System.currentTimeMillis() - 86400000L" not in s,
+    "weekly goal uses ISO week-based year": "java.time.temporal.WeekFields.ISO" in s and "weekBasedYear()" in s,
     "routine checkbox does not fake a practice streak": "if (checked && previous == 0) recordPracticeDay()" not in s and "recordPracticeDay()" in s,
     "routine checkbox does not claim measured minutes": "Tagesroutine vollständig abgehakt" in s and "10 Minuten geschafft" not in s,
     "chord-change label reflects completed sessions": "Abgeschlossene Übungseinheiten:" in s,
