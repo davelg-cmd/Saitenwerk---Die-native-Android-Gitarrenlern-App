@@ -147,7 +147,7 @@ manifest.write_text(s, encoding="utf-8")
 
 s = gradle.read_text(encoding="utf-8")
 s = s.replace('namespace = "de.saitenwerk.app"; compileSdk = 35', 'namespace = "de.saitenwerk.app"; compileSdk = 36')
-s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3377; versionName = "3.2.9-lite"')
+s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3378; versionName = "3.3.0-lite"')
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
@@ -236,7 +236,7 @@ if wrapper.is_file():
     wrapper.write_text(w, encoding="utf-8")
 
 print("SAITENWERK LITE PREPARATION: PASS")
-print("Lite release: 3.2.9 (versionCode 3377).")
+print("Lite release: 3.3.0 (versionCode 3378).")
 print("Songbook sources/navigation/resources, PDF/OCR and YouTube OAuth removed.")
 print("External APK updater and sideload permission removed; Play Store owns app updates.")
 print("Remaining app source passed the no-Songbook/no-PDF/no-updater scan.")
