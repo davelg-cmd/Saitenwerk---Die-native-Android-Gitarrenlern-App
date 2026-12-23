@@ -376,6 +376,15 @@ rep(
                 }""",
 "audio-priority absolute metronome clock")
 
+
+rep(
+"""            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())
+            val doneKey = "learn_guided_day"; val doneCountKey = "learn_guided_done"
+            val already = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0
+            val tasks = listOf(""",
+"""            val tasks = listOf(""",
+"remove stale guided-plan progress keys")
+
 rep(
 """                row.addView(a.button("Start").apply {
                     minWidth = a.dp(74)
@@ -599,7 +608,7 @@ history = [
     '            Pair("12.12.2026 · Build 1250", "Gitarren-Audio-Engine gehärtet: Start-/Stopp-Zugriffe und SoundPool-Ladecallbacks werden synchronisiert. Veraltete Wiedergabeaufträge werden nach dem Stoppen verworfen; geladene Samples bleiben für den nächsten Trainingsmodus verfügbar."),',
     '            Pair("11.12.2026 · Build 1248", "Audio-Wiedergabe stabilisiert: asynchrone SoundPool-Ladeereignisse werden kontrolliert auf dem Audio-Handler verarbeitet. Das reduziert Start-/Stopp-Rennen zwischen Sample-Ladevorgang und Wiedergabe."),',
 ]
-new_current = '            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über dauerhaft initialisierte Streaming-AudioTracks geschrieben. Der fehleranfällige statische AudioTrack-Neustart entfällt; fehlgeschlagene Schreibvorgänge lösen eine Stream-Wiederherstellung aus."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples. Die Klick-Samples werden vorab erzeugt und im statischen AudioTrack ohne Sample-Ladeverzögerung abgespielt."),'
+new_current = '            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
 previous_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3371' not in s:
     s = s.replace(anchor, new_current + "\n" + previous_current + "\n" + anchor + "\n" + "\n".join(history), 1)
