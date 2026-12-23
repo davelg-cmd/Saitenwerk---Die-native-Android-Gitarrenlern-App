@@ -467,6 +467,31 @@ rep(
                 strumStartedAt = android.os.SystemClock.elapsedRealtime()""",
 "do not award skill progress merely for starting")
 
+
+rep(
+"""            val progressLabel = TextView(a).apply { textSize = 13f; setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, 0, 0, a.dp(8)) }
+            val progress = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 10; this.progress = already.coerceIn(0, 10) }
+            box.addView(progressLabel); box.addView(progress, LinearLayout.LayoutParams(-1, a.dp(10)).apply { bottomMargin = a.dp(10) })
+            fun updateGuided() {
+                val n = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0
+                progress.progress = n.coerceIn(0, 10)
+                progressLabel.text = if (n >= 10) "Heute abgeschlossen · +10 XP" else n.toString() + "/10 Minuten abgeschlossen"
+            }""",
+"""            box.addView(a.body("Die Zeitangaben sind Empfehlungen. Nur die tatsächlich ausgeführten Übungen fließen in Lernzeit, XP und Fortschritt ein.", 12f))""",
+"remove fabricated guided-session progress display")
+s = s.replace('panel("🎯 Geführte 10-Minuten-Session", "Eine kompakte, adaptive Trainingseinheit. Die Reihenfolge passt sich deinem bisherigen Lernstand an.")','panel("Geführter Trainingsplan", "Fünf kurze Übungsblöcke. Öffne jeweils die echte Übung; Lernzeit und Fortschritt werden nur durch tatsächliches Training erfasst.")')
+rep(
+"""            updateGuided()
+            content.addView(card)
+        }
+
+        fun showRoutine()""",
+"""            content.addView(card)
+        }
+
+        fun showRoutine()""",
+"remove obsolete guided-session progress refresh")
+
 rep(
 """    private fun finishQuizSession() {
         quizCountdownHandler?.removeCallbacksAndMessages(null)
