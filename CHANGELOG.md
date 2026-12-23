@@ -1,3 +1,8 @@
+## 23.12.2026 · Build 3378
+- Akkordtrainer: Lernzeit wird aus beantworteten Fragen berechnet, nicht aus der Zeit seit dem Öffnen des Quiz.
+- Pro Frage werden höchstens 30 Sekunden angerechnet; unbeantwortete Fragen und Leerlauf zählen nicht.
+- XP, Trefferquoten und Quizstatistiken bleiben unverändert.
+
 ## 23.12.2026 · Build 3377
 - Wochenzielanzeige: Startseite und Lernstudio verwenden dieselbe ISO-Wochenzuordnung wie die gespeicherten Trainingszeiten; am Jahreswechsel wird kein falscher Wochenstand angezeigt.
 
