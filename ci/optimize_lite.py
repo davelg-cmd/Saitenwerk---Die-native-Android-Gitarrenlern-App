@@ -498,7 +498,6 @@ rep(
 "remove fabricated guided-session progress display")
 s = s.replace('panel("🎯 Geführte 10-Minuten-Session", "Eine kompakte, adaptive Trainingseinheit. Die Reihenfolge passt sich deinem bisherigen Lernstand an.")','panel("Geführter Trainingsplan", "Fünf kurze Übungsblöcke. Öffne jeweils die echte Übung; Lernzeit und Fortschritt werden nur durch tatsächliches Training erfasst.")')
 s = s.replace(
-    's = s.replace(
     'cal.get(java.util.Calendar.YEAR).toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()',
     'cal.getWeekYear().toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()',
 )
@@ -510,10 +509,12 @@ s = s.replace(
     'Heute komplett · 10 Minuten geschafft',
     'Tagesroutine vollständig abgehakt',
 )
-if (checked && previous == 0) recordPracticeDay()',
+s = s.replace(
+    'if (checked && previous == 0) recordPracticeDay()',
     '// Daily streaks are awarded only by recordSession after real practice; routine checkboxes are self-tracking only.',
     1,
 )
+
 
 rep(
 """            updateGuided()
