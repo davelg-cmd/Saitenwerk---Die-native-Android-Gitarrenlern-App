@@ -325,23 +325,6 @@ rep(
 
 rep(
 """                else {
-                    rhythmRunning = true; rhythmStartedAt = android.os.SystemClock.elapsedRealtime(); rhythmBeat = 0; rhythmHandler = Handler(Looper.getMainLooper()); start.text = "Metronom stoppen"
-                    val compoundSixEight = rhythmMeter == "6/8"
-                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
-                    val pulseInterval = if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm
-                    val task = object : Runnable {
-                        override fun run() {
-                            if (!rhythmRunning) return
-                            val beatInBar = rhythmBeat % beatsPerBar
-                            val strong = beatInBar == 0
-                            GuitarAudioEngine.playTick(a, strong)
-                            beat.text = if (strong) "1 · TAKT" else "${beatInBar + 1}"
-                            rhythmBeat++; rhythmHandler?.postDelayed(this, pulseInterval.coerceAtLeast(100L))
-                        }
-                    }
-                    rhythmHandler?.post(task)
-                }""",
-"""                else {
                     rhythmRunning = true
                     rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
                     rhythmBeat = 0
@@ -374,7 +357,130 @@ rep(
                     }
                     audioHandler.postAtTime(task, nextBeatAt)
                 }""",
-"audio-priority absolute metronome clock")
+"""                else {
+                    rhythmRunning = true
+                    rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
+                    rhythmBeat = 0
+                    start.text = "Metronom stoppen"
+                    val compoundSixEight = rhythmMeter == "6/8"
+                    // Simple meters click quarter notes; 6/8 clicks all six eighth-note subdivisions.
+                    val beatsPerBar = if (compoundSixEight) 6 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                    val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
+                    val audioThread = android.os.HandlerThread(
+                        "Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO
+                    ).apply { start() }
+                    rhythmThread = audioThread
+                    val audioHandler = Handler(audioThread.looper)
+                    rhythmHandler = audioHandler
+                    var nextBeatAt = android.os.SystemClock.uptimeMillis()
+                    val task = object : Runnable {
+                        override fun run() {
+                            if (!rhythmRunning) return
+                            val beatInBar = rhythmBeat % beatsPerBar
+                            val strong = beatInBar == 0
+                            GuitarAudioEngine.playTick(a, strong)
+                            val label = if (compoundSixEight) {
+                                when (beatInBar) {
+                                    0 -> "1 · TAKT"
+                                    3 -> "4 · PULS"
+                                    else -> (beatInBar + 1).toString()
+                                }
+                            } else if (strong) "1 · TAKT" else "${beatInBar + 1}"
+                            beat.post { if (rhythmRunning) beat.text = label }
+                            rhythmBeat++
+                            nextBeatAt += pulseInterval
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (nextBeatAt <= now - pulseInterval) nextBeatAt = now + pulseInterval
+                            rhythmHandler?.postAtTime(this, nextBeatAt)
+                        }
+                    }
+                    audioHandler.postAtTime(task, nextBeatAt)
+                }""",
+"distinguish 6/8 with six eighth-note clicks")
+
+rep(
+"""                row.addView(a.button("Start").apply {
+                    minWidth = a.dp(74)
+                    setOnClickListener {
+                        val current = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0
+                        val next = (current + task.third).coerceAtMost(10)
+                        prefs.edit().putString(doneKey, day).putInt(doneCountKey, next).putInt("learn_xp", prefs.getInt("learn_xp", 0) + task.third * 10).apply()
+                        updateGuided()
+                        (it as Button).text = "✓"; it.isEnabled = false
+                        recordSession(task.third * 60)
+                    }
+                })""",
+"""                row.addView(a.button("Übung öffnen").apply {
+                    minWidth = a.dp(104)
+                    setOnClickListener {
+                        when (tasks.indexOf(task)) {
+                            0 -> showQuiz()
+                            1 -> showChanges()
+                            2 -> showRhythm()
+                            3 -> showStrumming()
+                            else -> showStrumming()
+                        }
+                    }
+                })""",
+"guided plan opens real practice instead of granting fictitious XP and time")
+rep(
+"""    private var strumStartedAt = 0L""",
+"""    private var strumStartedAt = 0L
+    private var activeStrumMode = "strumming"
+    private var onStrumCompleted: ((String) -> Unit)? = null""",
+"track completed strumming mode")
+rep(
+"""        onRhythmCompleted = {
+            prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
+        }""",
+"""        onRhythmCompleted = {
+            prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
+        }
+        onStrumCompleted = { mode ->
+            val key = if (mode == "changes") "learn_skill_changes" else "learn_skill_strum_sessions"
+            prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
+        }""",
+"count strumming and chord-change skills after completed sessions")
+rep(
+"""        onRhythmCompleted = null
+        super.onDestroyView()""",
+"""        onRhythmCompleted = null
+        onStrumCompleted = null
+        super.onDestroyView()""",
+"clear strumming completion callback")
+rep(
+"""                if (trainingMode == "changes") prefs.edit().putInt("learn_skill_changes", prefs.getInt("learn_skill_changes", 0) + 1)
+                    .putInt("chord_training_sessions", prefs.getInt("chord_training_sessions", 0) + 1).apply()
+                else prefs.edit().putInt("learn_skill_strum", prefs.getInt("learn_skill_strum", 0) + 1).apply()
+                phase = "play"
+                start.text = "Training stoppen"
+                step = -1; hits = 0; misses = 0; score = 0; combo = 0; bestCombo = 0; round = 0; answered = false
+                strumRunning = true
+                strumStartedAt = android.os.SystemClock.elapsedRealtime()""",
+"""                if (trainingMode == "changes") prefs.edit()
+                    .putInt("chord_training_sessions", prefs.getInt("chord_training_sessions", 0) + 1).apply()
+                activeStrumMode = trainingMode
+                phase = "play"
+                start.text = "Training stoppen"
+                step = -1; hits = 0; misses = 0; score = 0; combo = 0; bestCombo = 0; round = 0; answered = false
+                strumRunning = true
+                strumStartedAt = android.os.SystemClock.elapsedRealtime()""",
+"do not award skill progress merely for starting")
+rep(
+"""        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm()""",
+"""        completedPracticeSeconds(started)?.let {
+            onSessionElapsed?.invoke(it)
+            onStrumCompleted?.invoke(activeStrumMode)
+        }
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm()""",
+"award strumming skill only after a real session")
 
 rep(
 """    private fun finishQuizSession() {
@@ -505,6 +611,9 @@ checks = {
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
+    "6/8 has six eighth-note subdivisions": "if (compoundSixEight) 30000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
+    "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
+    "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
     "historical audio milestones": "Build 1250" in block and "Build 1248" in block,
     "Lite history explanation": "Historischer Hinweis: Zwischen Build 1014 und 1248" in s,
