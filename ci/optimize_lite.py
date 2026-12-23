@@ -431,7 +431,7 @@ history = [
 new_current = '            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples. Die Klick-Samples werden vorab erzeugt und im statischen AudioTrack ohne Sample-Ladeverzögerung abgespielt."),'
 previous_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3370' not in s:
-    s = s.replace(anchor, new_current + "\n" + anchor + "\n" + "\n".join(history), 1)
+    s = s.replace(anchor, new_current + "\n" + previous_current + "\n" + anchor + "\n" + "\n".join(history), 1)
 
 history_note = """        appInfoBox.addView(TextView(a).apply {
             text = "Historischer Hinweis: Zwischen Build 1014 und 1248 wurden überwiegend Funktionen entwickelt, die nicht Teil dieser Lite-Ausgabe sind. Deshalb werden hier nur die erhaltenen Lite-relevanten Meilensteine aufgeführt."
