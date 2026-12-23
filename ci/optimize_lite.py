@@ -325,6 +325,23 @@ rep(
 
 rep(
 """                else {
+                    rhythmRunning = true; rhythmStartedAt = android.os.SystemClock.elapsedRealtime(); rhythmBeat = 0; rhythmHandler = Handler(Looper.getMainLooper()); start.text = "Metronom stoppen"
+                    val compoundSixEight = rhythmMeter == "6/8"
+                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                    val pulseInterval = if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm
+                    val task = object : Runnable {
+                        override fun run() {
+                            if (!rhythmRunning) return
+                            val beatInBar = rhythmBeat % beatsPerBar
+                            val strong = beatInBar == 0
+                            GuitarAudioEngine.playTick(a, strong)
+                            beat.text = if (strong) "1 · TAKT" else "${beatInBar + 1}"
+                            rhythmBeat++; rhythmHandler?.postDelayed(this, pulseInterval.coerceAtLeast(100L))
+                        }
+                    }
+                    rhythmHandler?.post(task)
+                }""",
+"""                else {
                     rhythmRunning = true
                     rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
                     rhythmBeat = 0
@@ -357,46 +374,7 @@ rep(
                     }
                     audioHandler.postAtTime(task, nextBeatAt)
                 }""",
-"""                else {
-                    rhythmRunning = true
-                    rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
-                    rhythmBeat = 0
-                    start.text = "Metronom stoppen"
-                    val compoundSixEight = rhythmMeter == "6/8"
-                    // Simple meters click quarter notes; 6/8 clicks all six eighth-note subdivisions.
-                    val beatsPerBar = if (compoundSixEight) 6 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
-                    val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
-                    val audioThread = android.os.HandlerThread(
-                        "Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO
-                    ).apply { start() }
-                    rhythmThread = audioThread
-                    val audioHandler = Handler(audioThread.looper)
-                    rhythmHandler = audioHandler
-                    var nextBeatAt = android.os.SystemClock.uptimeMillis()
-                    val task = object : Runnable {
-                        override fun run() {
-                            if (!rhythmRunning) return
-                            val beatInBar = rhythmBeat % beatsPerBar
-                            val strong = beatInBar == 0 || (compoundSixEight && beatInBar == 3)
-                            GuitarAudioEngine.playTick(a, strong)
-                            val label = if (compoundSixEight) {
-                                when (beatInBar) {
-                                    0 -> "1 · TAKT"
-                                    3 -> "4 · PULS"
-                                    else -> (beatInBar + 1).toString()
-                                }
-                            } else if (strong) "1 · TAKT" else "${beatInBar + 1}"
-                            beat.post { if (rhythmRunning) beat.text = label }
-                            rhythmBeat++
-                            nextBeatAt += pulseInterval
-                            val now = android.os.SystemClock.uptimeMillis()
-                            if (nextBeatAt <= now - pulseInterval) nextBeatAt = now + pulseInterval
-                            rhythmHandler?.postAtTime(this, nextBeatAt)
-                        }
-                    }
-                    audioHandler.postAtTime(task, nextBeatAt)
-                }""",
-"distinguish 6/8 with six eighth-note clicks")
+"audio-priority absolute metronome clock")
 
 rep(
 """                row.addView(a.button("Start").apply {
@@ -467,6 +445,22 @@ rep(
                 strumStartedAt = android.os.SystemClock.elapsedRealtime()""",
 "do not award skill progress merely for starting")
 
+
+
+s = s.replace(
+    "val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore(\"/\").toIntOrNull() ?: 4",
+    "val beatsPerBar = if (compoundSixEight) 6 else rhythmMeter.substringBefore(\"/\").toIntOrNull() ?: 4",
+)
+s = s.replace(
+    "val pulseInterval = (if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)",
+    "val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)",
+)
+s = s.replace(
+    'val strong = beatInBar == 0\n                            // Audio scheduling is independent from UI rendering.\n                            GuitarAudioEngine.playTick(a, strong)\n                            val label = if (strong) "1 · TAKT" else "\${beatInBar + 1}"',
+    'val strong = beatInBar == 0 || (compoundSixEight && beatInBar == 3)\n                            // Audio scheduling is independent from UI rendering.\n                            GuitarAudioEngine.playTick(a, strong)\n                            val label = if (compoundSixEight) {\n                                when (beatInBar) {\n                                    0 -> "1 · TAKT"\n                                    3 -> "4 · PULS"\n                                    else -> (beatInBar + 1).toString()\n                                }\n                            } else if (strong) "1 · TAKT" else "\${beatInBar + 1}"',
+)
+s = s.replace('Trainiere Puls, Taktgefühl und Geschwindigkeit. Im 6/8-Takt hörst du zwei große Pulse pro Takt.', 'Trainiere Puls, Taktgefühl und Geschwindigkeit. 2/4 zählt Viertelnoten; 6/8 zeigt sechs Achtel mit Schwerpunkten auf 1 und 4.')
+s = s.replace('if (rhythmMeter == "6/8") "Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel." else "Ein Puls pro Zählzeit."', 'if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + rhythmMeter.substringBefore("/").toIntOrNull().coerceAtLeast(2) + " Schläge pro Takt.")
 
 rep(
 """            val progressLabel = TextView(a).apply { textSize = 13f; setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, 0, 0, a.dp(8)) }
