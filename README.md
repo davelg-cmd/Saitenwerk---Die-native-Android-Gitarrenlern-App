@@ -1,6 +1,6 @@
-# Saitenwerk Lite 3.2.8
+# Saitenwerk Lite 3.2.9
 
-Native Android-Gitarrenlern-App für den Google Play Store. **Build 3376 · Version-Code 3376 · Paket `de.saitenwerk.app`.**
+Native Android-Gitarrenlern-App für den Google Play Store. **Build 3377 · Version-Code 3377 · Paket `de.saitenwerk.app`.**
 
 Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad. Sie enthält kein Songbook.
 
@@ -13,8 +13,9 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 - Persönlicher Lernpfad mit Lernzielen und lokal gespeichertem Fortschritt
 - Offline-first-Audiofunktionen und lokale Datenspeicherung
 
-## Lernstudio- und Changelog-Verbesserungen in Build 3376
+## Lernstudio- und Changelog-Verbesserungen in Build 3377
 
+- Wochenzielanzeige: Startseite und Lernstudio verwenden dieselbe ISO-Wochenzuordnung wie die gespeicherten Trainingszeiten.
 - Lernserien: Vortagsberechnung ist robust gegenüber Sommer-/Winterzeitwechseln.
 - Wochenziele: ISO-Wochenjahr und Kalenderwoche werden gemeinsam verwendet, auch am Jahreswechsel.
 - Lernserien entstehen nur durch tatsächlich erfasste Übungszeit; das manuelle Abhaken der Tagesroutine löst keine Serie aus.
