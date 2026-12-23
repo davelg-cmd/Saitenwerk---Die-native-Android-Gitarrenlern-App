@@ -1,3 +1,6 @@
+## 23.12.2026 · Build 3377
+- Wochenzielanzeige: Startseite und Lernstudio verwenden dieselbe ISO-Wochenzuordnung wie die gespeicherten Trainingszeiten; am Jahreswechsel wird kein falscher Wochenstand angezeigt.
+
 ## 23.12.2026 · Build 3376
 - Lernserie: Vortage werden kalenderbasiert statt über feste 24-Stunden-Abstände ermittelt; Sommer-/Winterzeitwechsel verfälschen den Serienverlauf nicht.
 - Wochenziel: ISO-Wochenjahr und ISO-Kalenderwoche bilden am Jahreswechsel eine eindeutige Wochenzuordnung.
