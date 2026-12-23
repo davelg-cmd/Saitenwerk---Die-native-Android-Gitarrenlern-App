@@ -506,6 +506,10 @@ s = s.replace(
     'java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() - 86400000L))',
     'java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -1) }.time)',
 )
+s = s.replace(
+    'Heute komplett · 10 Minuten geschafft',
+    'Tagesroutine vollständig abgehakt',
+)
 if (checked && previous == 0) recordPracticeDay()',
     '// Daily streaks are awarded only by recordSession after real practice; routine checkboxes are self-tracking only.',
     1,
@@ -685,6 +689,7 @@ checks = {
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
     "routine checkbox does not fake a practice streak": "if (checked && previous == 0) recordPracticeDay()" not in s and "recordPracticeDay()" in s,
+    "routine checkbox does not claim measured minutes": "Tagesroutine vollständig abgehakt" in s and "10 Minuten geschafft" not in s,
     "chord-change label reflects completed sessions": "Abgeschlossene Übungseinheiten:" in s,
     "week key uses ISO week-year": "cal.getWeekYear().toString()" in s,
     "streak yesterday handles daylight-saving changes": "add(java.util.Calendar.DAY_OF_YEAR, -1)" in s and "System.currentTimeMillis() - 86400000L" not in s,
