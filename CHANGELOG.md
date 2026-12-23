@@ -1,8 +1,13 @@
 # Saitenwerk Lite – Changelog
 
-Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten sind. Buildnummern bleiben die ursprünglichen Entwicklungs-Buildnummern; die Lite-Play-Store-Version wird separat als 3368/3369 geführt.
+Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten sind. Buildnummern bleiben die ursprünglichen Entwicklungs-Buildnummern; die Lite-Play-Store-Version wird separat als 3368/3369/3370 geführt.
 
 **Historische Einordnung:** Zwischen Build 1014 und 1248 lag der Schwerpunkt der Entwicklung auf Funktionen, die nicht in Lite übernommen wurden. Diese werden hier nicht als enthaltene Lite-Funktionen dargestellt. Die erhaltenen Audio-Engine-Meilensteine aus Build 1248 und 1250 sind ausdrücklich dokumentiert.
+
+## 23.12.2026 · Build 3370
+- Metronom: Gitarrensaiten-Samples vollständig aus der Takterzeugung entfernt.
+- Zwei kurze, trockene mechanische Klick-Samples mit klar betontem erstem Taktschlag werden vorab synthetisiert.
+- Wiedergabe über vorbereitete statische AudioTracks, damit keine Sample-Ladeverzögerung oder Gitarrenton-Färbung den Takt verändert.
 
 ## 23.12.2026 · Build 3369
 - Lernstudio: Rhythmus-Sessions werden erst nach mindestens drei Sekunden tatsächlichem Training gezählt; bloßes Öffnen erhöht keine Skill-Werte mehr. Die alte, unzuverlässige Startzählung wird einmalig als Altwert gesichert.
