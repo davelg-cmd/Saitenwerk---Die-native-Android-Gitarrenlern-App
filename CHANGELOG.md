@@ -4,6 +4,10 @@ Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten
 
 **Historische Einordnung:** Zwischen Build 1014 und 1248 lag der Schwerpunkt der Entwicklung auf Funktionen, die nicht in Lite übernommen wurden. Diese werden hier nicht als enthaltene Lite-Funktionen dargestellt. Die erhaltenen Audio-Engine-Meilensteine aus Build 1248 und 1250 sind ausdrücklich dokumentiert.
 
+## 23.12.2026 · Build 3372
+- Metronom: Wiedergabe auf SoundPool umgestellt, nachdem AudioTrack-basierte Varianten auf dem Testgerät stumm blieben.
+- Zwei vorab geladene mechanische Klick-Samples und ein Lade-Callback verhindern verlorene Startschläge.
+
 ## 23.12.2026 · Build 3371
 - Metronom: Wiedergabe auf dauerhaft initialisierte Streaming-AudioTracks umgestellt.
 - Jeder Taktschlag schreibt sein eigenes, vorab synthetisiertes Holz-Klick-Sample direkt in den Stream; statische Track-Neustarts entfallen.
