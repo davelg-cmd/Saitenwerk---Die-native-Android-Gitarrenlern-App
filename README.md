@@ -16,7 +16,9 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 ## Metronom- und Lernstudio-Verbesserungen in Build 3373
 
 - Der Metronomklang wird über dedizierte mechanische Samples via SoundPool ausgegeben.
-- 2/4 zählt Viertelnoten; 6/8 spielt sechs Achtel-Unterteilungen mit Schwerpunkten auf 1 und 4.\n- Der geführte Trainingsplan öffnet echte Übungen statt XP und Übungsminuten pauschal beim Antippen gutzuschreiben.\n- Akkordwechsel- und Schlagmuster-Skills zählen erst nach einer tatsächlich absolvierten Trainingseinheit.
+- 2/4 zählt Viertelnoten; 6/8 spielt sechs Achtel-Unterteilungen mit Schwerpunkten auf 1 und 4.
+- Der geführte Trainingsplan öffnet echte Übungen statt XP und Übungsminuten pauschal beim Antippen gutzuschreiben.
+- Akkordwechsel- und Schlagmuster-Skills zählen erst nach einer tatsächlich absolvierten Trainingseinheit.
 
 ## Audio- und Lernstudio-Verbesserungen in Build 3370
 
