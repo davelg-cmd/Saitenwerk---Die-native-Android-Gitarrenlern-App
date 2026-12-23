@@ -466,21 +466,6 @@ rep(
                 strumRunning = true
                 strumStartedAt = android.os.SystemClock.elapsedRealtime()""",
 "do not award skill progress merely for starting")
-rep(
-"""        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
-        GuitarAudioEngine.stopAll()
-    }
-
-    private fun stopRhythm()""",
-"""        completedPracticeSeconds(started)?.let {
-            onSessionElapsed?.invoke(it)
-            onStrumCompleted?.invoke(activeStrumMode)
-        }
-        GuitarAudioEngine.stopAll()
-    }
-
-    private fun stopRhythm()""",
-"award strumming skill only after a real session")
 
 rep(
 """    private fun finishQuizSession() {
@@ -523,6 +508,22 @@ rep(
 
     private fun stopRhythm() {""",
 "ignore accidental short strumming sessions")
+
+rep(
+"""        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm()""",
+"""        completedPracticeSeconds(started)?.let {
+            onSessionElapsed?.invoke(it)
+            onStrumCompleted?.invoke(activeStrumMode)
+        }
+        GuitarAudioEngine.stopAll()
+    }
+
+    private fun stopRhythm()""",
+"award strumming skill only after a real session")
 
 rep(
 """    private fun stopRhythm() {
