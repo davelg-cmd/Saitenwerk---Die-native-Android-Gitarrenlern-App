@@ -5,6 +5,41 @@ import re
 import sys
 
 root = Path(sys.argv[1]).resolve()
+
+# Create short, dry, inharmonic woodblock clicks as WAV resources. SoundPool is
+# the same playback backend already used successfully by the guitar samples.
+import math
+import struct
+import wave
+
+raw_dir = root / "app/src/main/res/raw"
+raw_dir.mkdir(parents=True, exist_ok=True)
+
+def write_metronome_wav(filename: str, accent: bool) -> None:
+    rate = 44100
+    duration = 0.038 if accent else 0.032
+    count = int(rate * duration)
+    frames = bytearray()
+    partials = (1420.0, 2380.0, 3710.0) if accent else (1260.0, 2160.0, 3340.0)
+    gains = (0.55, 0.30, 0.15)
+    for n in range(count):
+        t = n / rate
+        envelope = math.exp(-t * (118.0 if accent else 135.0))
+        body = sum(g * math.sin(2.0 * math.pi * hz * t) for g, hz in zip(gains, partials))
+        # Deterministic short attack transient, avoiding random build output.
+        transient = 0.0
+        if n < 180:
+            transient = (((n * 7919) % 101) / 50.0 - 1.0) * math.exp(-n / 38.0) * 0.18
+        value = max(-1.0, min(1.0, (body * envelope + transient) * (0.88 if accent else 0.72)))
+        frames.extend(struct.pack("<h", int(value * 32767)))
+    with wave.open(str(raw_dir / filename), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(frames)
+
+write_metronome_wav("metronome_accent.wav", True)
+write_metronome_wav("metronome_click.wav", False)
 main = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 if not main.is_file():
     raise SystemExit(f"MainActivity.kt not found: {main}")
