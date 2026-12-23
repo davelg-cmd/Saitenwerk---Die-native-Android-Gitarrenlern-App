@@ -497,6 +497,12 @@ rep(
 """            box.addView(a.body("Die Zeitangaben sind Empfehlungen. Nur die tatsächlich ausgeführten Übungen fließen in Lernzeit, XP und Fortschritt ein.", 12f))""",
 "remove fabricated guided-session progress display")
 s = s.replace('panel("🎯 Geführte 10-Minuten-Session", "Eine kompakte, adaptive Trainingseinheit. Die Reihenfolge passt sich deinem bisherigen Lernstand an.")','panel("Geführter Trainingsplan", "Fünf kurze Übungsblöcke. Öffne jeweils die echte Übung; Lernzeit und Fortschritt werden nur durch tatsächliches Training erfasst.")')
+s = s.replace(
+    'if (checked && previous == 0) recordPracticeDay()',
+    '// Daily streaks are awarded only by recordSession after real practice; routine checkboxes are self-tracking only.',
+    1,
+)
+
 rep(
 """            updateGuided()
             content.addView(card)
@@ -605,7 +611,7 @@ rep(
 "show the numeric Lite build code in app information",
 )
 
-s = s.replace('"Trainerstarts: " + prefs.getInt("learn_skill_changes", 0)', '"Gestartete Übungseinheiten: " + prefs.getInt("learn_skill_changes", 0)')
+s = s.replace('"Trainerstarts: " + prefs.getInt("learn_skill_changes", 0)', '"Abgeschlossene Übungseinheiten: " + prefs.getInt("learn_skill_changes", 0)')
 s = s.replace('"Metronom-Sessions: " + prefs.getInt("learn_skill_rhythm", 0)', '"Abgeschlossene Sessions: " + prefs.getInt("learn_skill_rhythm", 0)')
 
 anchor = 'Pair("22.12.2026 · Build 3368", "Play-Store-Lite-Ausgabe: Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad in einer eigenständigen, offline-orientierten Version. Android 16 / API 36."),'
@@ -627,7 +633,7 @@ retained_history = [
 for build, entry in retained_history:
     if f"Build {build}" not in s:
         history.append(entry)
-new_current = '            Pair("23.12.2026 · Build 3374", "Lernstudio-Changelog vervollständigt: historische Lite-Meilensteine von Lernpfad, Lernstudio, Akkordbibliothek, Stimmgerät und Bedienoberfläche sind wieder nachvollziehbar. Trainingsfortschritt bleibt an tatsächlich absolvierte Übungen gebunden."),\n            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
+new_current = '            Pair("23.12.2026 · Build 3375", "Lernserie und Tagesroutine präzisiert: manuelles Abhaken einer Routine startet keine Lernserie mehr; Serien entstehen ausschließlich durch echte Übungszeit. Akkordwechsel-Skills werden als abgeschlossene statt gestartete Einheiten angezeigt."),\n            Pair("23.12.2026 · Build 3374", "Lernstudio-Changelog vervollständigt: historische Lite-Meilensteine von Lernpfad, Lernstudio, Akkordbibliothek, Stimmgerät und Bedienoberfläche sind wieder nachvollziehbar. Trainingsfortschritt bleibt an tatsächlich absolvierte Übungen gebunden."),\n            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
 previous_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3371' not in s:
     s = s.replace(anchor, new_current + "\n" + previous_current + "\n" + anchor + "\n" + "\n".join(history), 1)
@@ -670,6 +676,8 @@ checks = {
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
+    "routine checkbox does not fake a practice streak": "if (checked && previous == 0) recordPracticeDay()" not in s and "recordPracticeDay()" in s,
+    "chord-change label reflects completed sessions": "Abgeschlossene Übungseinheiten:" in s,
     "historical audio milestones": "Build 1250" in block and "Build 1248" in block,
     "retained Lite history": all(f"Build {n}" in block for n in (1014, 1010, 1006, 997, 995, 982, 959)),
     "Lite history explanation": "Projekt-Historie: Diese älteren Meilensteine" in s,
