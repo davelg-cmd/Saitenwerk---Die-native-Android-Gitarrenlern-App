@@ -473,6 +473,13 @@ s = s.replace('"Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel."'
 s = s.replace('"Ein Puls pro Zählzeit."', '"Viertelnoten zählen: " + (rhythmMeter.substringBefore("/").toIntOrNull() ?: 4) + " Schläge pro Takt."')
 s = s.replace('text = "BPM $rhythmBpm"', 'text = "Viertel-BPM $rhythmBpm"')
 s = s.replace('tempoLabel.text = "BPM $rhythmBpm"', 'tempoLabel.text = "Viertel-BPM $rhythmBpm"')
+s = s.replace('quickButton("🎯 10-Min-Session")', 'quickButton("🎯 Trainingsplan")')
+s = s.replace(
+    '            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())\n            val doneKey = "learn_guided_day"; val doneCountKey = "learn_guided_done"\n            val already = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0\n            val tasks = listOf(',
+    '            val tasks = listOf(',
+    1,
+)
+
 s = s.replace(
     """if (rhythmMeter == "6/8") "Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel." else "Ein Puls pro Zählzeit." """,
     """if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + (rhythmMeter.substringBefore("/").toIntOrNull() ?: 4) + " Schläge pro Takt." """,
