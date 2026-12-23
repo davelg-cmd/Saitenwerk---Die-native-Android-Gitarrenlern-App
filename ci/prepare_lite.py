@@ -129,8 +129,7 @@ if insert_at is None:
     raise SystemExit("In-app changelog anchor not found.")
 filtered.insert(
     insert_at + 1,
-    '            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples. Die beiden Klick-Samples werden vorab erzeugt und im statischen AudioTrack ohne Sample-Ladeverzögerung abgespielt."),
-            Pair("22.12.2026 · Build 3368", "Play-Store-Lite-Ausgabe: Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad in einer eigenständigen, offline-orientierten Version. Android 16 / API 36."),'
+    '            Pair("22.12.2026 · Build 3368", "Play-Store-Lite-Ausgabe: Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad in einer eigenständigen, offline-orientierten Version. Android 16 / API 36."),'
 )
 main.write_text("\n".join(filtered) + "\n", encoding="utf-8")
 
