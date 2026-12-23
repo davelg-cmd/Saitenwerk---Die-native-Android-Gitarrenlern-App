@@ -15,7 +15,8 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 
 ## Lernstudio- und Changelog-Verbesserungen in Build 3375
 
-- Lernserien entstehen nur noch durch tatsächlich erfasste Übungszeit; das manuelle Abhaken einer Tagesroutine löst keine Serie aus.
+- Lernserien entstehen nur durch tatsächlich erfasste Übungszeit; das manuelle Abhaken der Tagesroutine löst keine Serie aus.
+- Wochenziele verwenden das ISO-Wochenjahr; die Berechnung des Vortags berücksichtigt Sommerzeitwechsel.
 - Akkordwechsel-Fortschritt wird als abgeschlossene statt gestartete Übungseinheit ausgewiesen.
 
 ## Historie und Fortschrittskorrekturen in Build 3374
