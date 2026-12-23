@@ -461,12 +461,12 @@ s = s.replace(
 )
 s = s.replace('Trainiere Puls, Taktgefühl und Geschwindigkeit. Im 6/8-Takt hörst du zwei große Pulse pro Takt.', 'Trainiere Puls, Taktgefühl und Geschwindigkeit. 2/4 zählt Viertelnoten; 6/8 zeigt sechs Achtel mit Schwerpunkten auf 1 und 4.')
 s = s.replace('"Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel."', '"Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen."')
-s = s.replace('"Ein Puls pro Zählzeit."', '"Viertelnoten zählen: " + rhythmMeter.substringBefore("/").toIntOrNull().coerceAtLeast(2) + " Schläge pro Takt."')
+s = s.replace('"Ein Puls pro Zählzeit."', '"Viertelnoten zählen: " + (rhythmMeter.substringBefore("/").toIntOrNull() ?: 4) + " Schläge pro Takt."')
 s = s.replace('text = "BPM $rhythmBpm"', 'text = "Viertel-BPM $rhythmBpm"')
 s = s.replace('tempoLabel.text = "BPM $rhythmBpm"', 'tempoLabel.text = "Viertel-BPM $rhythmBpm"')
 s = s.replace(
     """if (rhythmMeter == "6/8") "Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel." else "Ein Puls pro Zählzeit." """,
-    """if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + rhythmMeter.substringBefore("/").toIntOrNull().coerceAtLeast(2) + " Schläge pro Takt." """,
+    """if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + (rhythmMeter.substringBefore("/").toIntOrNull() ?: 4) + " Schläge pro Takt." """,
 )
 
 rep(
