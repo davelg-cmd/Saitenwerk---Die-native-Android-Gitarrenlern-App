@@ -1,8 +1,13 @@
 # Saitenwerk Lite – Changelog
 
-Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten sind. Buildnummern bleiben die ursprünglichen Entwicklungs-Buildnummern; die Lite-Play-Store-Version wird separat als 3368/3369/3370 geführt.
+Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten sind. Buildnummern bleiben die ursprünglichen Entwicklungs-Buildnummern; die Lite-Play-Store-Version wird separat als 3368/3369/3370/3371 geführt.
 
 **Historische Einordnung:** Zwischen Build 1014 und 1248 lag der Schwerpunkt der Entwicklung auf Funktionen, die nicht in Lite übernommen wurden. Diese werden hier nicht als enthaltene Lite-Funktionen dargestellt. Die erhaltenen Audio-Engine-Meilensteine aus Build 1248 und 1250 sind ausdrücklich dokumentiert.
+
+## 23.12.2026 · Build 3371
+- Metronom: Wiedergabe auf dauerhaft initialisierte Streaming-AudioTracks umgestellt.
+- Jeder Taktschlag schreibt sein eigenes, vorab synthetisiertes Holz-Klick-Sample direkt in den Stream; statische Track-Neustarts entfallen.
+- Fehlerhafte Stream-Zustände werden vor dem nächsten Taktschlag wiederhergestellt.
 
 ## 23.12.2026 · Build 3370
 - Metronom: Gitarrensaiten-Samples vollständig aus der Takterzeugung entfernt.
