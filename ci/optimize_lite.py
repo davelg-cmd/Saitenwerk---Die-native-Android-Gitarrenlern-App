@@ -615,19 +615,31 @@ history = [
     '            Pair("12.12.2026 · Build 1250", "Gitarren-Audio-Engine gehärtet: Start-/Stopp-Zugriffe und SoundPool-Ladecallbacks werden synchronisiert. Veraltete Wiedergabeaufträge werden nach dem Stoppen verworfen; geladene Samples bleiben für den nächsten Trainingsmodus verfügbar."),',
     '            Pair("11.12.2026 · Build 1248", "Audio-Wiedergabe stabilisiert: asynchrone SoundPool-Ladeereignisse werden kontrolliert auf dem Audio-Handler verarbeitet. Das reduziert Start-/Stopp-Rennen zwischen Sample-Ladevorgang und Wiedergabe."),',
 ]
-new_current = '            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
+retained_history = [
+    (1014, '            Pair("Historisch · Build 1014", "Premium-Lernpfad: persönliche Lernziele, aufeinander aufbauende Lernschritte und lokal gespeicherter Lernfortschritt."),'),
+    (1010, '            Pair("Historisch · Build 1010", "Premium-Lernstudio: zentrale Trainingsübersicht mit Lernübungen, Tagesroutine und Trainingsstatistiken."),'),
+    (1006, '            Pair("Historisch · Build 1006", "Premium-Akkordbibliothek: strukturierte Akkordübersicht mit Griffbildern und direktem Zugriff auf die Akkordpraxis."),'),
+    (997, '            Pair("Historisch · Build 997", "Stimmgerät-Oberfläche überarbeitet: Instrumentenauswahl und alternative Stimmungen übersichtlich erreichbar."),'),
+    (995, '            Pair("Historisch · Build 995", "Startseite und Einstellungen neu strukturiert; zentrale App-Funktionen und Lernfortschritt leichter erreichbar."),'),
+    (982, '            Pair("Historisch · Build 982", "Einheitliche Regler und Kontrollkästchen für konsistente Bedienung und bessere Lesbarkeit."),'),
+    (959, '            Pair("Historisch · Build 959", "Premium-Oberflächenelemente und visuelle Konsistenz in den zentralen App-Bereichen verbessert."),'),
+]
+for build, entry in retained_history:
+    if f"Build {build}" not in s:
+        history.append(entry)
+new_current = '            Pair("23.12.2026 · Build 3374", "Lernstudio-Changelog vervollständigt: historische Lite-Meilensteine von Lernpfad, Lernstudio, Akkordbibliothek, Stimmgerät und Bedienoberfläche sind wieder nachvollziehbar. Trainingsfortschritt bleibt an tatsächlich absolvierte Übungen gebunden."),\n            Pair("23.12.2026 · Build 3373", "Rhythmustrainer unterscheidet 2/4 und 6/8: sechs Achtel mit Gruppenakzenten auf 1 und 4. Der geführte Trainingsplan öffnet echte Übungen; Lernzeit und XP werden nicht mehr pauschal vergeben."),\n            Pair("23.12.2026 · Build 3372", "Metronom-Wiedergabe auf SoundPool umgestellt: zwei vorab geladene mechanische Klick-Samples und kontrollierte Lade-Callbacks stellen hörbare Taktschläge sicher."),\n            Pair("23.12.2026 · Build 3371", "Metronom-Wiedergabe korrigiert: dedizierte mechanische Klick-Samples werden über einen eigenen Audiostream ausgegeben."),\n            Pair("23.12.2026 · Build 3370", "Metronom: eigener, mechanisch klingender Holz-Klick mit betontem erstem Taktschlag statt Gitarrensaiten-Samples."),'
 previous_current = '            Pair("23.12.2026 · Build 3369", "Lernstudio und Audio überarbeitet: Rhythmus-Sessions zählen erst nach tatsächlichem Training; die alte Startzählung wird einmalig gesichert; das Metronom läuft auf einem Audio-Prioritäts-Thread mit absolutem Beat-Zeitplan. Gitarrensamples werden beim App-Start vorgeladen; Referenztöne des Stimmgeräts warten nur noch auf das benötigte Saitensample. Die Lite-Ausgabe konzentriert sich auf die verbleibenden Lern- und Audiofunktionen."),'
 if 'Build 3371' not in s:
     s = s.replace(anchor, new_current + "\n" + previous_current + "\n" + anchor + "\n" + "\n".join(history), 1)
 
 history_note = """        appInfoBox.addView(TextView(a).apply {
-            text = "Historischer Hinweis: Zwischen Build 1014 und 1248 wurden überwiegend Funktionen entwickelt, die nicht Teil dieser Lite-Ausgabe sind. Deshalb werden hier nur die erhaltenen Lite-relevanten Meilensteine aufgeführt."
+            text = "Projekt-Historie: Diese älteren Meilensteine dokumentieren Lite-relevante Bereiche der früheren Vollversion. Entfernte Songbook-, PDF- und YouTube-Funktionen sind keine Bestandteile dieser Lite-Ausgabe."
             textSize = 11f
             setTextColor(a.getColor(R.color.sw_muted))
             setPadding(0, 0, 0, a.dp(8))
         })
 """
-if "Historischer Hinweis: Zwischen Build 1014 und 1248" not in s:
+if "Projekt-Historie: Diese älteren Meilensteine" not in s:
     list_anchor = "        val changes = listOf(\n"
     if list_anchor not in s:
         raise SystemExit("Could not find changelog list for history note")
@@ -653,13 +665,13 @@ checks = {
     "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "pendingMetronomeTicks" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
-    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
+    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,\n    "foreground cleanup": "finishQuizSession()\\n        stopRhythm()\\n        stopStrumming()" in s,\n    "completed strumming only": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "6/8 has six eighth-note subdivisions": "if (compoundSixEight) 30000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
-    "historical audio milestones": "Build 1250" in block and "Build 1248" in block,
-    "Lite history explanation": "Historischer Hinweis: Zwischen Build 1014 und 1248" in s,
+    "historical audio milestones": "Build 1250" in block and "Build 1248" in block,\n    "retained Lite history": all(f"Build {n}" in block for n in (1014, 1010, 1006, 997, 995, 982, 959)),
+    "Lite history explanation": "Projekt-Historie: Diese älteren Meilensteine" in s,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
