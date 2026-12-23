@@ -460,7 +460,10 @@ s = s.replace(
     'val strong = beatInBar == 0 || (compoundSixEight && beatInBar == 3)\n                            // Audio scheduling is independent from UI rendering.\n                            GuitarAudioEngine.playTick(a, strong)\n                            val label = if (compoundSixEight) {\n                                when (beatInBar) {\n                                    0 -> "1 · TAKT"\n                                    3 -> "4 · PULS"\n                                    else -> (beatInBar + 1).toString()\n                                }\n                            } else if (strong) "1 · TAKT" else "\${beatInBar + 1}"',
 )
 s = s.replace('Trainiere Puls, Taktgefühl und Geschwindigkeit. Im 6/8-Takt hörst du zwei große Pulse pro Takt.', 'Trainiere Puls, Taktgefühl und Geschwindigkeit. 2/4 zählt Viertelnoten; 6/8 zeigt sechs Achtel mit Schwerpunkten auf 1 und 4.')
-s = s.replace('if (rhythmMeter == "6/8") "Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel." else "Ein Puls pro Zählzeit."', 'if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + rhythmMeter.substringBefore("/").toIntOrNull().coerceAtLeast(2) + " Schläge pro Takt.")
+s = s.replace(
+    """if (rhythmMeter == "6/8") "Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel." else "Ein Puls pro Zählzeit." """,
+    """if (rhythmMeter == "6/8") "Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen." else "Viertelnoten zählen: " + rhythmMeter.substringBefore("/").toIntOrNull().coerceAtLeast(2) + " Schläge pro Takt." """,
+)
 
 rep(
 """            val progressLabel = TextView(a).apply { textSize = 13f; setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0, 0, 0, a.dp(8)) }
