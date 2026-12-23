@@ -543,9 +543,9 @@ rep(
 """    private fun finishQuizSession() {
         quizCountdownHandler?.removeCallbacksAndMessages(null)
         quizCountdownHandler = null
-        val practiceMillis = quizPracticeMillis
-        quizPracticeMillis = 0L
-        if (practiceMillis >= 3000L) onSessionElapsed?.invoke((practiceMillis / 1000L).toInt())
+        val started = quizStartedAt
+        quizStartedAt = 0L
+        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
     }
 
     private fun stopStrumming() {""",
@@ -560,13 +560,14 @@ rep(
     private fun finishQuizSession() {
         quizCountdownHandler?.removeCallbacksAndMessages(null)
         quizCountdownHandler = null
-        val started = quizStartedAt
-        quizStartedAt = 0L
-        completedPracticeSeconds(started)?.let { onSessionElapsed?.invoke(it) }
+        val practiceMillis = quizPracticeMillis
+        quizPracticeMillis = 0L
+        if (practiceMillis >= 3000L) onSessionElapsed?.invoke((practiceMillis / 1000L).toInt())
     }
 
     private fun stopStrumming() {""",
 "count only meaningful training sessions")
+
 
 rep(
 """        if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
