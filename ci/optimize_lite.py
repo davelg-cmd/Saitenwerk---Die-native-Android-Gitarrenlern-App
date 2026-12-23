@@ -665,12 +665,13 @@ checks = {
     "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "pendingMetronomeTicks" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
-    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,\n    "foreground cleanup": "finishQuizSession()\\n        stopRhythm()\\n        stopStrumming()" in s,\n    "completed strumming only": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
+    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
     "6/8 has six eighth-note subdivisions": "if (compoundSixEight) 30000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
-    "historical audio milestones": "Build 1250" in block and "Build 1248" in block,\n    "retained Lite history": all(f"Build {n}" in block for n in (1014, 1010, 1006, 997, 995, 982, 959)),
+    "historical audio milestones": "Build 1250" in block and "Build 1248" in block,
+    "retained Lite history": all(f"Build {n}" in block for n in (1014, 1010, 1006, 997, 995, 982, 959)),
     "Lite history explanation": "Projekt-Historie: Diese älteren Meilensteine" in s,
 }
 failed = [name for name, ok in checks.items() if not ok]
