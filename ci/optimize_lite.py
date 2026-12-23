@@ -377,7 +377,7 @@ rep(
                         override fun run() {
                             if (!rhythmRunning) return
                             val beatInBar = rhythmBeat % beatsPerBar
-                            val strong = beatInBar == 0
+                            val strong = beatInBar == 0 || (compoundSixEight && beatInBar == 3)
                             GuitarAudioEngine.playTick(a, strong)
                             val label = if (compoundSixEight) {
                                 when (beatInBar) {
@@ -437,7 +437,7 @@ rep(
             prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
         }
         onStrumCompleted = { mode ->
-            val key = if (mode == "changes") "learn_skill_changes" else "learn_skill_strum_sessions"
+            val key = if (mode == "changes") "learn_skill_changes" else "learn_skill_strum"
             prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
         }""",
 "count strumming and chord-change skills after completed sessions")
