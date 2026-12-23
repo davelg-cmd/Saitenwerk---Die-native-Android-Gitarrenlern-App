@@ -6,7 +6,16 @@
 - Historische Lite-relevante Lernstudio-, Lernpfad-, Akkordbibliothek-, Stimmgerät- und UI-Meilensteine wieder nachvollziehbar gemacht.
 - Fortschritts- und Changelog-Historie klar von entfernten Songbook-/PDF-/YouTube-Funktionen abgegrenzt.
 
-## 23.12.2026 · Build 3373\n- Rhythmustrainer: 6/8 zählt jetzt hörbar sechs Achtel-Unterteilungen statt wie zuvor nur zwei punktierte Viertelpulse; der zweite Dreiergruppen-Schwerpunkt wird in der Anzeige markiert. 2/4 bleibt bei zwei Viertelschlägen.\n- Geführter Trainingsplan öffnet echte Übungsbereiche; fingierte XP- und Zeitgutschriften beim bloßen Antippen entfernt.\n- Akkordwechsel- und Schlagmuster-Skills werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet.\n\n# Saitenwerk Lite – Changelog
+## 23.12.2026 · Build 3373
+- Rhythmustrainer: 6/8 zählt jetzt hörbar sechs Achtel-Unterteilungen statt wie zuvor nur zwei punktierte Viertelpulse; der zweite Dreiergruppen-Schwerpunkt wird in der Anzeige markiert. 2/4 bleibt bei zwei Viertelschlägen.
+- Geführter Trainingsplan öffnet echte Übungsbereiche; fingierte XP- und Zeitgutschriften beim bloßen Antippen entfernt.
+- Akkordwechsel- und Schlagmuster-Skills werden erst nach mindestens drei Sekunden tatsächlichem Training gewertet.
+
+## 23.12.2026 · Build 3376
+- Lernserie: Vortage werden kalenderbasiert statt über feste 24-Stunden-Abstände ermittelt; Sommer-/Winterzeitwechsel verfälschen den Serienverlauf nicht.
+- Wochenziel: ISO-Wochenjahr und ISO-Kalenderwoche bilden am Jahreswechsel eine eindeutige Wochenzuordnung.
+
+# Saitenwerk Lite – Changelog
 
 Dieses Changelog dokumentiert nur Änderungen, die in der Lite-Ausgabe enthalten sind. Buildnummern bleiben die ursprünglichen Entwicklungs-Buildnummern; die Lite-Play-Store-Version wird separat als 3368/3369/3370/3371/3372/3373 geführt.
 
