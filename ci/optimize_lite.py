@@ -709,6 +709,22 @@ rep(
             val oldWeekSeconds = if (prefs.getString("learn_week_key", "") == weekKey) prefs.getInt("learn_week_seconds", 0) else 0""",
 "calculate weekly totals with ISO week-year")
 
+rep(
+"""        val weekCalendar = java.util.Calendar.getInstance()
+        val weekKey = weekCalendar.get(java.util.Calendar.YEAR).toString() + "-" + weekCalendar.get(java.util.Calendar.WEEK_OF_YEAR).toString()""",
+"""        val homeWeekDate = java.time.LocalDate.now()
+        val homeIsoWeek = java.time.temporal.WeekFields.ISO
+        val weekKey = homeWeekDate.get(homeIsoWeek.weekBasedYear()).toString() + "-" + homeWeekDate.get(homeIsoWeek.weekOfWeekBasedYear()).toString()""",
+"home weekly goal uses the same ISO week key as session storage")
+
+rep(
+"""            val cal = java.util.Calendar.getInstance()
+            val weekKey = cal.get(java.util.Calendar.YEAR).toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()""",
+"""            val overviewWeekDate = java.time.LocalDate.now()
+            val overviewIsoWeek = java.time.temporal.WeekFields.ISO
+            val weekKey = overviewWeekDate.get(overviewIsoWeek.weekBasedYear()).toString() + "-" + overviewWeekDate.get(overviewIsoWeek.weekOfWeekBasedYear()).toString()""",
+"learning studio overview uses the same ISO week key as session storage")
+
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
@@ -727,6 +743,8 @@ checks = {
     "short sessions filtered": "elapsedMillis < 3000L" in s,
     "streak uses calendar day arithmetic across DST": "yesterdayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)" in s and "System.currentTimeMillis() - 86400000L" not in s,
     "weekly goal uses ISO week-based year": "java.time.temporal.WeekFields.ISO" in s and "weekBasedYear()" in s,
+    "home weekly goal uses ISO week key": "homeWeekDate.get(homeIsoWeek.weekBasedYear())" in s and "weekCalendar.get(java.util.Calendar.YEAR)" not in s,
+    "learning studio overview uses ISO week key": "overviewWeekDate.get(overviewIsoWeek.weekBasedYear())" in s and "cal.get(java.util.Calendar.YEAR).toString() + \"-\" + cal.get(java.util.Calendar.WEEK_OF_YEAR)" not in s,
     "routine checkbox does not fake a practice streak": "if (checked && previous == 0) recordPracticeDay()" not in s and "recordPracticeDay()" in s,
     "routine checkbox does not claim measured minutes": "Tagesroutine vollständig abgehakt" in s and "10 Minuten geschafft" not in s,
     "chord-change label reflects completed sessions": "Abgeschlossene Übungseinheiten:" in s,
