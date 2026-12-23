@@ -236,6 +236,7 @@ if wrapper.is_file():
     wrapper.write_text(w, encoding="utf-8")
 
 print("SAITENWERK LITE PREPARATION: PASS")
+print("Lite release: 3.2.7 (versionCode 3375).")
 print("Songbook sources/navigation/resources, PDF/OCR and YouTube OAuth removed.")
 print("External APK updater and sideload permission removed; Play Store owns app updates.")
 print("Remaining app source passed the no-Songbook/no-PDF/no-updater scan.")
