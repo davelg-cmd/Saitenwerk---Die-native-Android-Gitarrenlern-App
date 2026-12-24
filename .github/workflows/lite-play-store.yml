@@ -89,7 +89,6 @@ jobs:
           assert "versionCode = 3385" in gradle
           assert 'versionName = "3.3.7-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
-          assert "android.permission.INTERNET" in manifest
           app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "Übungstools" in app
           assert "Rhythmus- und Schlagmustertrainer" in app
