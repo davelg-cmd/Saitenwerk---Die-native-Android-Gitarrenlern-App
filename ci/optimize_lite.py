@@ -390,7 +390,7 @@ rep(
                         start.text = "Metronom stoppen"
                         val compoundSixEight = rhythmMeter == "6/8"
                         val beatsPerBar = if (compoundSixEight) 6 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
-                        val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
+                        val pulseInterval = (if (compoundSixEight) 20000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
                         val audioThread = android.os.HandlerThread("Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO).apply { start() }
                         rhythmThread = audioThread
                         val audioHandler = Handler(audioThread.looper)
@@ -519,7 +519,7 @@ s = s.replace(
 )
 s = s.replace(
     "val pulseInterval = (if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)",
-    "val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)",
+    "val pulseInterval = (if (compoundSixEight) 20000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)",
 )
 s = s.replace(
     'val strong = beatInBar == 0\n                            // Audio scheduling is independent from UI rendering.\n                            GuitarAudioEngine.playTick(a, strong)\n                            val label = if (strong) "1 · TAKT" else "${beatInBar + 1}"',
@@ -528,8 +528,8 @@ s = s.replace(
 s = s.replace('Trainiere Puls, Taktgefühl und Geschwindigkeit. Im 6/8-Takt hörst du zwei große Pulse pro Takt.', 'Trainiere Puls, Taktgefühl und Geschwindigkeit. 2/4 zählt Viertelnoten; 6/8 zeigt sechs Achtel mit Schwerpunkten auf 1 und 4.')
 s = s.replace('"Zwei große Pulse pro Takt (1–2), jeweils über drei Achtel."', '"Sechs Achtel pro Takt · Schwerpunkt auf 1 und 4 · zwei Dreiergruppen."')
 s = s.replace('"Ein Puls pro Zählzeit."', '"Viertelnoten zählen: " + (rhythmMeter.substringBefore("/").toIntOrNull() ?: 4) + " Schläge pro Takt."')
-s = s.replace('text = "BPM $rhythmBpm"', 'text = "Viertel-BPM $rhythmBpm"')
-s = s.replace('tempoLabel.text = "BPM $rhythmBpm"', 'tempoLabel.text = "Viertel-BPM $rhythmBpm"')
+s = s.replace('text = "BPM $rhythmBpm"', 'text = if (rhythmMeter == "6/8") "Punktierte-Viertel-BPM $rhythmBpm" else "Viertel-BPM $rhythmBpm"')
+s = s.replace('tempoLabel.text = "BPM $rhythmBpm"', 'tempoLabel.text = if (rhythmMeter == "6/8") "Punktierte-Viertel-BPM $rhythmBpm" else "Viertel-BPM $rhythmBpm"')
 s = s.replace('quickButton("🎯 10-Min-Session")', 'quickButton("🎯 Trainingsplan")')
 s = s.replace(
     '            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())\n            val doneKey = "learn_guided_day"; val doneCountKey = "learn_guided_done"\n            val already = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0\n            val tasks = listOf(',
@@ -715,7 +715,8 @@ retained_history = [
 for build, entry in retained_history:
     if f"Build {build}" not in s:
         history.append(entry)
-new_current = """            Pair("24.12.2026 · Build 3380", "Audio-Lifecycle verbessert: Rhythmus- und Schlagmustertraining stoppen im Hintergrund sofort und setzen beim Zurückkehren den Übungsstand fort. 6/8-Schlagmuster zählen sechs Achtelpositionen; Haupt- und Nebenakzent des Metronoms sind klar unterscheidbar."),
+new_current = """            Pair("24.12.2026 · Build 3381", "6/8-Metronom musikalisch korrigiert: Tempo wird als punktierte Viertel gezählt; jede der zwei großen Zählzeiten teilt sich in drei gleichmäßige Achtel. Betonung auf Zählzeit 1 und 4."),
+            Pair("24.12.2026 · Build 3380", "Audio-Lifecycle verbessert: Rhythmus- und Schlagmustertraining stoppen im Hintergrund sofort und setzen beim Zurückkehren den Übungsstand fort. 6/8-Schlagmuster zählen sechs Achtelpositionen; Haupt- und Nebenakzent des Metronoms sind klar unterscheidbar."),
             Pair("24.12.2026 · Build 3379", "Trainingsunterbrechungen sauber erfasst: Beim Wechsel in den Hintergrund bleibt absolvierte Lernzeit erhalten, aber Metronom- und Gitarrentraining vergeben keinen fälschlichen Abschluss-Skill."),
             Pair("23.12.2026 · Build 3378", "Quiz-Lernzeit zählt ausschließlich beantwortete Fragen; pro Frage werden höchstens 30 Sekunden angerechnet. Bloßes Öffnen oder Warten erzeugt keine Übungszeit."),
             Pair("23.12.2026 · Build 3377", "Wochenzielanzeige vereinheitlicht: Startseite, Lernstudio und Trainingsspeicherung verwenden dieselbe ISO-Kalenderwoche."),
@@ -866,7 +867,7 @@ checks = {
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "if (countAsCompleted) onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
-    "6/8 has six eighth-note subdivisions": "if (compoundSixEight) 30000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
+    "6/8 has six eighth-note subdivisions at dotted-quarter BPM": "if (compoundSixEight) 20000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "app interruption does not award completed skill": "stopRhythm(countAsCompleted = false)" in s and "stopStrumming(countAsCompleted = false)" in s,
