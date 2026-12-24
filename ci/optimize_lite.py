@@ -87,15 +87,12 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
-import java.util.Locale
 
 /** Offline-first coach avatar. Motion and spoken tips are local; no cloud service is required. */
 class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
@@ -105,9 +102,6 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
     private val status = TextView(context)
     private var motion: Animator? = null
     private var idleBreath: ValueAnimator? = null
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var activeSpeechText: String = ""
     private val portraitId = resources.getIdentifier("coach_portrait", "drawable", context.packageName)
         .takeIf { it != 0 } ?: resources.getIdentifier("saitenwerk_coach_portrait", "drawable", context.packageName)
     var coachState: CoachState = CoachState.IDLE
@@ -129,43 +123,22 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
             }
             addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(30), Gravity.BOTTOM))
             contentDescription = "Lebendige Gitarren-Coachin"
-            tts = TextToSpeech(context.applicationContext) { result ->
-                ttsReady = result == TextToSpeech.SUCCESS
-                if (ttsReady) {
-                    tts?.language = Locale.GERMANY
-                    tts?.setSpeechRate(0.96f)
-                    tts?.setPitch(1.02f)
-                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { post { setCoachState(CoachState.SPEAKING) } }
-                        override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
-                            val spoken = activeSpeechText.substring(start.coerceIn(0, activeSpeechText.length), end.coerceIn(0, activeSpeechText.length))
-                            val vowels = spoken.count { it.lowercaseChar() in "aäeéiíoöuüy" }
-                            val opening = when {
-                                spoken.isBlank() -> 0.08f
-                                vowels == 0 -> 0.12f
-                                vowels >= 3 -> 0.92f
-                                vowels == 2 -> 0.68f
-                                else -> 0.38f
-                            }
-                            post { faceMotion.setSpeechMouth(opening) }
-                        }
-                        override fun onDone(utteranceId: String?) { post { faceMotion.setSpeechMouth(0f); setCoachState(CoachState.IDLE) } }
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) { post { setCoachState(CoachState.IDLE) } }
-                    })
-                }
-            }
             setCoachState(CoachState.IDLE)
         }
     }
 
     fun speak(text: String) {
         if (portraitId == 0 || text.isBlank()) return
-        activeSpeechText = text
-        setCoachState(CoachState.SPEAKING)
-        status.text = "Ich erkläre dir das"
-        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "saitenwerk-coach-" + System.nanoTime().toString())
-        else status.text = "Sprachausgabe wird vorbereitet"
+        setCoachState(CoachState.THINKING)
+        status.text = "Ich bereite meine Stimme vor"
+        SaitenwerkCoachSpeechClient.speak(
+            context.applicationContext,
+            text,
+            onStart = { post { setCoachState(CoachState.SPEAKING) } },
+            onComplete = { post { faceMotion.setSpeechMouth(0f); setCoachState(CoachState.IDLE) } },
+            onError = { message -> post { status.text = message; setCoachState(CoachState.IDLE) } },
+            onMouth = { amount -> post { faceMotion.setSpeechMouth(amount) } }
+        )
     }
 
     fun setCoachState(next: CoachState) {
@@ -211,7 +184,7 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
 
     override fun onDetachedFromWindow() {
         motion?.cancel(); idleBreath?.cancel(); portrait.animate().cancel()
-        tts?.stop(); tts?.shutdown(); tts = null
+        SaitenwerkCoachSpeechClient.stop()
         super.onDetachedFromWindow()
     }
 
@@ -344,6 +317,154 @@ object SaitenwerkAiCoachClient {
 }
 ''', encoding="utf-8")
 
+
+# Natural German neural voice with word-level timing for synchronized mouth movement.
+speech_client_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt"
+speech_client_file.write_text(r'''package de.saitenwerk.app
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Online neural German female voice; no Android system TTS and no client API key. */
+object SaitenwerkCoachSpeechClient {
+    private const val ENDPOINT = "https://saitenwerk-ai-coach.onrender.com/v1/speech"
+    private val main = Handler(Looper.getMainLooper())
+    private val generation = AtomicInteger(0)
+    private var player: MediaPlayer? = null
+    private var audioFile: File? = null
+
+    fun speak(
+        context: Context,
+        text: String,
+        onStart: () -> Unit,
+        onComplete: () -> Unit,
+        onError: (String) -> Unit,
+        onMouth: (Float) -> Unit
+    ) {
+        val requestId = generation.incrementAndGet()
+        Thread {
+            var connection: HttpURLConnection? = null
+            var temp: File? = null
+            try {
+                val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 35000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                connection = conn
+                val body = JSONObject().put("text", text.take(1800)).toString()
+                conn.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body) }
+                val status = conn.responseCode
+                val response = (if (status in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = runCatching { JSONObject(response).optString("detail") }.getOrNull()
+                    throw IllegalStateException(detail?.takeIf { it.isNotBlank() } ?: "Die Coach-Stimme ist nicht erreichbar.")
+                }
+                val json = JSONObject(response)
+                val audio = Base64.decode(json.getString("audio_base64"), Base64.DEFAULT)
+                if (audio.isEmpty()) throw IllegalStateException("Die Coach-Stimme hat kein Audio geliefert.")
+                val words = json.optJSONArray("word_boundaries")
+                temp = File.createTempFile("saitenwerk-coach-", ".mp3", context.cacheDir)
+                temp.writeBytes(audio)
+                val readyFile = temp
+                main.post {
+                    if (generation.get() != requestId) { readyFile.delete(); return@post }
+                    releasePlayer()
+                    val mp = MediaPlayer()
+                    player = mp
+                    audioFile = readyFile
+                    mp.setAudioAttributes(AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                    mp.setOnPreparedListener { prepared ->
+                        if (generation.get() != requestId) { releasePlayer(); return@setOnPreparedListener }
+                        onStart()
+                        prepared.start()
+                        if (words != null && words.length() > 0) {
+                            for (i in 0 until words.length()) {
+                                val word = words.optJSONObject(i) ?: continue
+                                val offset = word.optLong("offset_ms", 0L).coerceAtLeast(0L)
+                                val duration = word.optLong("duration_ms", 100L).coerceIn(55L, 700L)
+                                val value = word.optString("text")
+                                val vowels = value.count { it.lowercaseChar() in "aäeéiíoöuüy" }
+                                val opening = when {
+                                    vowels >= 3 -> 0.88f
+                                    vowels == 2 -> 0.68f
+                                    vowels == 1 -> 0.42f
+                                    else -> 0.16f
+                                }
+                                main.postDelayed({
+                                    if (generation.get() == requestId && player === mp && mp.isPlaying) {
+                                        onMouth(opening)
+                                        main.postDelayed({
+                                            if (generation.get() == requestId && player === mp) onMouth(0f)
+                                        }, duration)
+                                    }
+                                }, offset)
+                            }
+                        }
+                    }
+                    mp.setOnCompletionListener {
+                        onMouth(0f)
+                        onComplete()
+                        releasePlayer()
+                    }
+                    mp.setOnErrorListener { _, _, _ ->
+                        releasePlayer()
+                        onError("Die Sprachausgabe konnte nicht abgespielt werden.")
+                        true
+                    }
+                    try {
+                        mp.setDataSource(readyFile.absolutePath)
+                        mp.prepareAsync()
+                    } catch (_: Exception) {
+                        releasePlayer()
+                        onError("Die Sprachausgabe konnte nicht vorbereitet werden.")
+                    }
+                }
+            } catch (error: Exception) {
+                temp?.delete()
+                val message = when (error) {
+                    is java.net.SocketTimeoutException -> "Die Coach-Stimme braucht zu lange."
+                    is java.net.UnknownHostException, is java.net.ConnectException -> "Keine Verbindung zur Coach-Stimme."
+                    else -> error.message ?: "Die Coach-Stimme ist vorübergehend nicht verfügbar."
+                }
+                main.post { if (generation.get() == requestId) onError(message) }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    fun stop() {
+        generation.incrementAndGet()
+        releasePlayer()
+    }
+
+    private fun releasePlayer() {
+        runCatching { player?.setOnCompletionListener(null); player?.setOnPreparedListener(null); player?.stop() }
+        runCatching { player?.release() }
+        player = null
+        runCatching { audioFile?.delete() }
+        audioFile = null
+    }
+}
+''', encoding="utf-8")
+
 manifest_file = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest_file.read_text(encoding="utf-8")
 if "android.permission.INTERNET" not in manifest_text:
@@ -352,8 +473,8 @@ manifest_file.write_text(manifest_text, encoding="utf-8")
 
 gradle_file = root / "app/build.gradle.kts"
 gradle_text = gradle_file.read_text(encoding="utf-8")
-gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3384", gradle_text, count=1)
-gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.6-lite"', gradle_text, count=1)
+gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3385", gradle_text, count=1)
+gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.7-lite"', gradle_text, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Could not safely advance Saitenwerk Lite version for AI integration")
 gradle_file.write_text(gradle_text, encoding="utf-8")
@@ -437,7 +558,7 @@ overview_block = r'''
                 }
             }
             overviewCoachBox.addView(askCoach, LinearLayout.LayoutParams(-1, a.dp(48)).apply { topMargin = a.dp(8) })
-            overviewCoachCard.addView(overviewCoachBox); content.addView(overviewCoachCard); addGap(10)
+            overviewCoachCard.addView(overviewCoachBox); content.addView(overviewCoachCard); overviewCoach.speak("Hey, schön, dass du da bist! Ich bin deine Gitarren-Coachin. Lass uns heute gemeinsam üben. Wir gehen Schritt für Schritt vor – und du wirst merken, wie du sicherer wirst. Worauf hast du Lust?"); addGap(10)
 '''
 if main_text.count(overview_anchor) == 1:
     main_text = main_text.replace(overview_anchor, overview_anchor + "\n" + overview_block, 1)
