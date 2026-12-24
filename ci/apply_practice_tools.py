@@ -140,7 +140,7 @@ once('    fun openSettings() {\n        navigateTo(SettingsFragment())\n    }',
     fun setPracticeFullscreen(enabled: Boolean) {
         bottomNav?.visibility = if (enabled) View.GONE else View.VISIBLE
     }''',"fullscreen navigation")
-once('''    fun enterLearnSubscreen() {
+once('''    private fun enterLearnSubscreen() {
         learnSubscreenOpen = true
     }''',
 '''    fun enterLearnSubscreen() {
