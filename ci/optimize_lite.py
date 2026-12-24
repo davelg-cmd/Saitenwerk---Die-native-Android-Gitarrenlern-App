@@ -794,11 +794,13 @@ rep(
 "clear metronome resume after explicit stop")
 rep(
 """                    stopStrumming()
-                    phase = "ready"""",
+                    phase = "ready"
+""",
 """                    resumeStrummingOnForeground = false
                     resumeStrummingAction = null
                     stopStrumming()
-                    phase = "ready" """,
+                    phase = "ready"
+""",
 "clear strumming resume after explicit stop")
 rep(
 """                status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"
