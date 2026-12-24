@@ -714,7 +714,8 @@ retained_history = [
 for build, entry in retained_history:
     if f"Build {build}" not in s:
         history.append(entry)
-new_current = """            Pair("23.12.2026 · Build 3378", "Quiz-Lernzeit zählt ausschließlich beantwortete Fragen; pro Frage werden höchstens 30 Sekunden angerechnet. Bloßes Öffnen oder Warten erzeugt keine Übungszeit."),
+new_current = """            Pair("24.12.2026 · Build 3379", "Trainingsunterbrechungen sauber erfasst: Beim Wechsel in den Hintergrund bleibt absolvierte Lernzeit erhalten, aber Metronom- und Gitarrentraining vergeben keinen fälschlichen Abschluss-Skill."),
+            Pair("23.12.2026 · Build 3378", "Quiz-Lernzeit zählt ausschließlich beantwortete Fragen; pro Frage werden höchstens 30 Sekunden angerechnet. Bloßes Öffnen oder Warten erzeugt keine Übungszeit."),
             Pair("23.12.2026 · Build 3377", "Wochenzielanzeige vereinheitlicht: Startseite, Lernstudio und Trainingsspeicherung verwenden dieselbe ISO-Kalenderwoche."),
             Pair("23.12.2026 · Build 3376", "Lernserie und Wochenziel kalenderfest: Vortagsberechnung berücksichtigt Zeitumstellungen; Wochenfortschritt verwendet das ISO-Wochenjahr."),
             Pair("23.12.2026 · Build 3375", "Lernserie und Tagesroutine präzisiert: manuelles Abhaken startet keine Serie; nur echte Übungszeit zählt. Akkordwechsel-Skills zeigen abgeschlossene Einheiten."),
