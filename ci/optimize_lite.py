@@ -297,9 +297,9 @@ rep(
 "clear rhythm callback on view destruction")
 
 rep(
-"""    override fun onPause() {
-        requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        super.onPause()
+"""    override fun onResume() {
+        super.onResume()
+        requireActivity().window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }""",
 """    override fun onResume() {
         super.onResume()
@@ -312,9 +312,15 @@ rep(
             resumeStrummingOnForeground = false
             resumeStrummingAction?.invoke()
         }
-    }
+    }""",
+"resume training audio when app returns to foreground")
 
-    override fun onPause() {
+rep(
+"""    override fun onPause() {
+        requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }""",
+"""    override fun onPause() {
         requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Stop audio immediately, but resume the same exercise state on return.
         resumeRhythmOnForeground = rhythmRunning
