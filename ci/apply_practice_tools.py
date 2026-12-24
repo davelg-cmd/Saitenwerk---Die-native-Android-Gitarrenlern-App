@@ -115,6 +115,81 @@ helpers=r'''        fun showFretboardNavigator() {
         }
 '''
 s=s.replace(anchor,helpers+anchor)
+
+# One automatic free-play mode: chord changes and strumming playback run together.
+s=s.replace('var trainingMode = initialMode','var trainingMode = "strumming"',1)
+s=s.replace('val modeButton = a.button(if (trainingMode == "changes") "Trainingsmodus · Akkordwechsel" else "Trainingsmodus · Schlagmuster")','val modeButton = a.button("Freies Akkordspiel").apply { visibility = View.GONE }',1)
+# Keep chord sequence and diagram visible alongside the selected strumming pattern.
+pat=r'            fun updateTrainingModeUi\(\) \{.*?\n            \}\n            modeButton\.setOnClickListener \{.*?\n            \}\n            chordButton\.setOnClickListener'
+rep='''            fun updateTrainingModeUi() {
+                levelButton.visibility = View.GONE
+                patternButton.visibility = View.VISIBLE
+                beatRow.visibility = View.VISIBLE
+                gestureHint.visibility = View.GONE
+                chordSequenceLabel.visibility = View.VISIBLE
+                chordDiagram.visibility = View.VISIBLE
+                timing.visibility = View.GONE
+                status.text = "Akkordfolge und Schlagmuster werden automatisch abgespielt."
+            }
+            chordButton.setOnClickListener'''
+s,n=re.subn(pat,rep,s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not unify the two trainer modes")
+# Remove all evaluation / achievement displays from the free-play screen.
+anchor='''            box.addView(start, LinearLayout.LayoutParams(-1, a.dp(48)).apply { topMargin = a.dp(4) })'''
+if s.count(anchor)!=1: raise SystemExit("Free-play layout anchor missing")
+s=s.replace(anchor,anchor+'''
+            box.removeView(modeButton)
+            box.removeView(levelButton)
+            box.removeView(gestureHint)
+            box.removeView(roundLabel)
+            box.removeView(timing)
+            box.removeView(stats)''',1)
+# Free play has no manual timing gesture, score, streak or hit counter.
+s,n=re.subn(r'            fun userHit\(direction: String\) \{.*?\n            \}\n\n            var gestureStartX.*?\n            \}\n\n            start\.setOnClickListener', '            start.setOnClickListener', s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not remove score and gesture evaluation")
+# The single playback button only starts or stops the automatic accompaniment.
+old='''                if (phase == "play") {
+                    if (trainingMode == "strumming") {
+                        prefs.edit().putInt("learn_strum_best_score", maxOf(sessionBest, score))
+                            .putInt("learn_strum_best_rounds", maxOf(roundBest, round))
+                            .putInt("learn_strum_best_combo", maxOf(prefs.getInt("learn_strum_best_combo", 0), bestCombo)).apply()
+                        sessionBest = maxOf(sessionBest, score); roundBest = maxOf(roundBest, round)
+                    } else prefs.edit().putInt("chord_training_best_streak", maxOf(prefs.getInt("chord_training_best_streak", 0), round)).apply()
+                    resumeStrummingOnForeground = false
+                    resumeStrummingAction = null
+                    stopStrumming()
+                    phase = "ready"
+                    start.text = "Training starten"
+                    status.text = "Pausiert · " + score + " Punkte"
+                    return@setOnClickListener
+                }
+
+                if (trainingMode == "changes" && selectedChords.size < 2) {
+                    android.widget.Toast.makeText(a, "Wähle zuerst mindestens zwei Akkorde aus.", android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (trainingMode == "changes") prefs.edit()
+                    .putInt("chord_training_sessions", prefs.getInt("chord_training_sessions", 0) + 1).apply()
+                activeStrumMode = trainingMode'''
+new='''                if (phase == "play") {
+                    resumeStrummingOnForeground = false
+                    resumeStrummingAction = null
+                    stopStrumming(countAsCompleted = false)
+                    phase = "ready"
+                    start.text = "Wiedergabe starten"
+                    status.text = "Wiedergabe pausiert"
+                    return@setOnClickListener
+                }
+                activeStrumMode = "freeplay"'''
+if(s.count(old)!=1) throw new Error("Free-play start/stop block anchor count "+s.count(old));
+s=s.replace(old,new,1)
+s=s.replace('val interval = (if (trainingMode == "changes" && selectedMeter == "6/8") 90000L / bpm else 60000L / bpm / (if (trainingMode == "changes") 1 else 2)).coerceAtLeast(100L)','val interval = (if (selectedMeter == "6/8") 20000L / bpm else 30000L / bpm).coerceAtLeast(100L)',1)
+s=s.replace('start.text = "Training stoppen"','start.text = "Wiedergabe stoppen"',2)
+s=s.replace('status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"','status.text = "Freies Akkordspiel läuft"',2)
+s=s.replace('start.text = "Training starten"','start.text = "Wiedergabe starten"',1)
+# Hide obsolete score state from source-generated UI and ensure no completion callback is awarded.
+s=s.replace('stopStrumming(countAsCompleted = false)','stopStrumming(countAsCompleted = false)')
+
 for rel in ["app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt","app/src/main/res/drawable-nodpi/coach_portrait.jpg"]:
  p=root/rel
  if p.exists(): p.unlink()
