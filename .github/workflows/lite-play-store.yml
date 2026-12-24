@@ -1,4 +1,4 @@
-name: Saitenwerk – Designentwicklung und Qualitätssicherung
+name: Saitenwerk – KI-Coach Integration und Qualitätssicherung
 
 on:
   workflow_dispatch:
@@ -69,11 +69,11 @@ jobs:
           tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/saitenwerk-lite"
           PROJECT_DIR="$(find "$RUNNER_TEMP/saitenwerk-lite" -type f -name settings.gradle.kts -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           python3 ci/prepare_lite.py "$PROJECT_DIR"
           python3 -m py_compile ci/optimize_lite.py
           python3 ci/optimize_lite.py "$PROJECT_DIR"
           cp README.md "$PROJECT_DIR/README.md"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Entwicklungsstand validieren
         run: |
