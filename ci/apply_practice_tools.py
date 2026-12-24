@@ -202,11 +202,11 @@ for required in ("Übungstools","Rhythmus- und Schlagmustertrainer","Akkordquiz"
 # Set a fresh installable Lite version after all source transformations.
 gradle=root/"app/build.gradle.kts"
 g=gradle.read_text(encoding="utf-8")
-g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3386",g,count=1)
-g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.8-lite"',g,count=1)
+g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3387",g,count=1)
+g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.9-lite"',g,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Lite version metadata anchor missing")
 gradle.write_text(g,encoding="utf-8")
-changelog='            Pair("24.12.2026 · Build 3386", "KI-Coach, geführte Lernbereiche und Fortschrittsübersicht entfernt. Übungstools und sechs Offline-Hilfen gebündelt; Stimmgerät und Akkordbibliothek bleiben erhalten."),'
+changelog='            Pair("24.12.2026 · Build 3387", "Freies Akkordspiel: Akkordwechsel und Schlagmuster werden gemeinsam automatisch abgespielt. Punkte, Timing-Bewertung und Erfolgszähler entfernt."),'
 if s.count("val changes = listOf(")!=1: raise SystemExit("Changelog anchor missing")
 s=s.replace("val changes = listOf(", "val changes = listOf(\n"+changelog,1)
 main.write_text(s,encoding="utf-8")
