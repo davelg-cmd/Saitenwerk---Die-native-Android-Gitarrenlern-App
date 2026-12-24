@@ -115,6 +115,20 @@ helpers=r'''        fun showFretboardNavigator() {
         }
 '''
 s=s.replace(anchor,helpers+anchor)
+# Add the same full-screen return control to the three offline helper screens.
+for fn in ["showFretboardNavigator()","showTransposer()","showScaleFinder()"]:
+    start=s.find("fun "+fn)
+    if start>=0:
+        end=s.find("\n        fun ",start+5)
+        if end<0: end=len(s)
+        part=s[start:end]
+        if "content.removeAllViews()" in part and "addToolBackButton()" not in part:
+            part=part.replace("content.removeAllViews()","content.removeAllViews()\n            addToolBackButton()",1)
+            s=s[:start]+part+s[end:]
+# The older scored fretboard game is no longer reachable; route any legacy entry to the passive navigator.
+s,n=re.subn(r'        fun showFretboard\(\) \{.*?\n        \}\n\n        fun showFretboardNavigator', '        fun showFretboard() { showFretboardNavigator() }\n\n        fun showFretboardNavigator',s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not replace the old scored fretboard exercise")
+
 
 
 # Make all exercise screens full-screen and remove performance tracking.
@@ -404,11 +418,11 @@ for required in ("Übungstools","Rhythmus- und Schlagmustertrainer","Akkordquiz"
 # Set a fresh installable Lite version after all source transformations.
 gradle=root/"app/build.gradle.kts"
 g=gradle.read_text(encoding="utf-8")
-g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3387",g,count=1)
-g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.9-lite"',g,count=1)
+g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3388",g,count=1)
+g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.10-lite"',g,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Lite version metadata anchor missing")
 gradle.write_text(g,encoding="utf-8")
-changelog='            Pair("24.12.2026 · Build 3387", "Freies Akkordspiel: Akkordwechsel und Schlagmuster werden gemeinsam automatisch abgespielt. Punkte, Timing-Bewertung und Erfolgszähler entfernt."),'
+changelog='            Pair("24.12.2026 · Build 3388", "Alle Übungstools im Vollbild für freies Üben. Akkordwechsel und Schlagmuster laufen gemeinsam; Punktestände, Zeitlimits und Erfolgszähler entfallen."),'
 if s.count("val changes = listOf(")!=1: raise SystemExit("Changelog anchor missing")
 s=s.replace("val changes = listOf(", "val changes = listOf(\n"+changelog,1)
 main.write_text(s,encoding="utf-8")
