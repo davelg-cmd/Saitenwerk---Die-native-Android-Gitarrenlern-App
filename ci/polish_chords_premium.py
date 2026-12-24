@@ -15,6 +15,14 @@ end = source.find("\nclass ", start + 10)
 if start < 0 or end < 0:
     raise SystemExit("FEHLER: ChordsFragment-Grenzen nicht eindeutig gefunden.")
 block = source[start:end]
+if block.count("a.openSection(5)") != 1:
+    raise SystemExit("FEHLER: Blitztrainer-Verweis nicht eindeutig gefunden.")
+block = block.replace(
+    "a.openSection(5)",
+    "SaitenwerkNavigationIntent.launchChordQuiz = true\\n                    a.openSection(5)",
+    1,
+)
+
 
 def replace(old, new, label, expected=1):
     global block
