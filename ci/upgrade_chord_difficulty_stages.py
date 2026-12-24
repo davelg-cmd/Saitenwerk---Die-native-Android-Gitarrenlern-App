@@ -19,17 +19,20 @@ if lib_end < 0:
 classifier = '''
     val difficultyStages = listOf("Anfänger", "Fortgeschrittene Anfänger", "Fortgeschritten", "Experte")
     private val beginnerOpenChords = setOf("C", "G", "D", "A", "E", "Am", "Em", "Dm")
-    private val expertExtensions = setOf(
-        "C6", "Am6", "Eaug", "Edim7", "Hmaj7", "Bbmaj7", "Amaj7", "Emaj7", "Dmaj7", "Cmaj7",
-        "Hadd9", "Fadd9", "A9"
-    )
+    private val expertNamePattern = Regex("(?i)(maj7|m7b5|dim|aug|add9|add11|add13|sus2|sus4|6|9|11|13|#5|b5)")
     fun difficultyFor(shape: ChordShape): String {
-        if (shape.name in beginnerOpenChords) return "Anfänger"
-        if (shape.name in expertExtensions || shape.quality == "Vermindert" || shape.name.endsWith("aug")) return "Experte"
+        val name = shape.name.replace(" ", "")
+        val quality = shape.quality.lowercase()
         val fretted = shape.frets.filter { it > 0 }
-        val indexBarre = shape.fingers.count { it == 1 } >= 3
-        val movablePosition = shape.baseFret > 1 || (fretted.isNotEmpty() && fretted.minOrNull()!! > 0 && indexBarre)
-        if (shape.quality == "Power-Akkord" || movablePosition) return "Fortgeschritten"
+        val barre = shape.fingers.count { it == 1 } >= 3
+        val movable = shape.baseFret > 1 || (fretted.isNotEmpty() && fretted.minOrNull()!! > 0 && barre)
+        val complexExtension = expertNamePattern.containsMatchIn(name) ||
+            listOf("vermindert", "übermäßig", "erweitert", "alteriert", "major-sept", "moll-sept").any { quality.contains(it) }
+        val complexShape = (barre && shape.fingers.count { it > 0 } >= 4) ||
+            (shape.fingers.filter { it > 0 }.distinct().size >= 4 && shape.baseFret > 1)
+        if (complexExtension || complexShape || quality.contains("vermindert") || quality.contains("übermäßig")) return "Experte"
+        if (name in beginnerOpenChords) return "Anfänger"
+        if (quality.contains("power") || movable || barre) return "Fortgeschritten"
         return "Fortgeschrittene Anfänger"
     }
 '''
@@ -69,7 +72,7 @@ new = '''            val modeButton = a.button("Modus · " + (modeNames[mode] ?:
                 "Experte" to "Erweiterte Voicings, Jazz- und Sonderakkorde"
             )
             fun updateStageHeader() {
-                val count = ChordLibrary.all.filterNot { it.name == "Bb" }.distinctBy { it.name }
+                val count = ChordLibrary.all.distinctBy { it.name }
                     .count { category == "Alle" || ChordLibrary.difficultyFor(it) == category }
                 categoryButton.text = if (category == "Alle") "Stufe · Alle" else "Stufe · $category"
                 stageHint.text = (stageDescriptions[category] ?: "") + " · $count Akkorde"
@@ -107,7 +110,7 @@ old = '''            val categories = listOf("Alle") + ChordLibrary.all.groupBy 
             }'''
 new = '''            val stageOptions = listOf("Alle") + ChordLibrary.difficultyStages
             val stageCounts = stageOptions.associateWith { stage ->
-                ChordLibrary.all.filterNot { it.name == "Bb" }.distinctBy { it.name }
+                ChordLibrary.all.distinctBy { it.name }
                     .count { stage == "Alle" || ChordLibrary.difficultyFor(it) == stage }
             }
             val categoryLabels = stageOptions.map { stage ->
@@ -146,7 +149,7 @@ for name, quality, fret_text, base, finger_text in shapes:
     else: stage = "Fortgeschrittene Anfänger"
     unique[name] = stage
 counts = {stage: sum(v == stage for v in unique.values()) for stage in ["Anfänger","Fortgeschrittene Anfänger","Fortgeschritten","Experte"]}
-if len(unique) < 90 or any(v < 4 for v in counts.values()):
-    raise SystemExit(f"FEHLER: Unplausible Verteilung: {len(unique)} Akkorde, {counts}")
+if len(unique) < 90 or any(v < 4 for v in counts.values()) or counts["Experte"] <= 13:
+    raise SystemExit(f"FEHLER: Verteilung nicht ausgewogen genug: {len(unique)} Akkorde, {counts}")
 main.write_text(s, encoding="utf-8")
-print(f"SCHWIERIGKEITSSTUFEN PASS: {len(unique)} Akkorde, {counts}")
+print(f"SCHWIERIGKEITSSTUFEN PASS: vollständiger Bestand {len(unique)} Akkorde, Verteilung {counts}")
