@@ -64,13 +64,13 @@ res = root / "app/src/main/res"
 # Lite is fully offline: never restore coach networking or cloud permissions.
 manifest_file = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest_file.read_text(encoding="utf-8")
-manifest_text = re.sub(r'\\s*<uses-permission android:name="android.permission.INTERNET" />\\s*', "\\n", manifest_text)
+manifest_text = re.sub(r'\s*<uses-permission android:name="android.permission.INTERNET" />\s*', "\n", manifest_text)
 manifest_file.write_text(manifest_text, encoding="utf-8")
 
 gradle_file = root / "app/build.gradle.kts"
 gradle_text = gradle_file.read_text(encoding="utf-8")
-gradle_text, code_count = re.subn(r"versionCode\\s*=\\s*\\d+", "versionCode = 3386", gradle_text, count=1)
-gradle_text, name_count = re.subn(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "3.3.8-lite"', gradle_text, count=1)
+gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3386", gradle_text, count=1)
+gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.8-lite"', gradle_text, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Could not safely advance Saitenwerk Lite version")
 gradle_file.write_text(gradle_text, encoding="utf-8")
