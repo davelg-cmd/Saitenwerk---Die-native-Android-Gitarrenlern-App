@@ -102,8 +102,6 @@ async def chat(payload: ChatRequest, request: Request):
                 if response.status_code >= 400:
                     last_error = f"{provider} returned HTTP {response.status_code}"
                     # Try the free fallback for rate limits, temporary failures or model availability.
-                    if response.status_code in (401, 403):
-                        break
                     continue
                 data = response.json()
                 choice = data.get("choices", [{}])[0]
