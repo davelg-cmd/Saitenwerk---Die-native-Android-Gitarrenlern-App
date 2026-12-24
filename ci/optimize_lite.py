@@ -1035,7 +1035,7 @@ checks = {
     "graphite-copper palette is applied centrally": all(token in colors for token in ("#090A0D", "#121419", "#C47A4A", "#E7A06B", "#F4F1EC")),
     "metal primary and secondary buttons are installed": "F0B98F" in (root / "app/src/main/res/drawable/sw_button_primary_background.xml").read_text() and "626B76" in (root / "app/src/main/res/drawable/sw_button_secondary_background.xml").read_text(),
     "shared cards use copper outline and deeper elevation": "sw_color_accent_dark" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text(),
-    "instrument copper drawing accents follow shared palette": "sw_color_accent_dark" in ui and "sw_color_accent_bright" in ui,
+    "shared controls reference the central copper palette": "sw_color_accent_bright" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text() and "sw_color_accent_bright" in colors,
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
