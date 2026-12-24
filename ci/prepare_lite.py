@@ -218,23 +218,23 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
         clipToPadding = false
         if (portraitId == 0) {
             visibility = View.GONE
-            return
+        } else {
+            setBackgroundColor(Color.TRANSPARENT)
+            portrait.setImageResource(portraitId)
+            portrait.scaleType = ImageView.ScaleType.FIT_CENTER
+            addView(portrait, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            status.apply {
+                text = "Deine Gitarren-Coachin"
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setBackgroundColor(0x990B0914.toInt())
+            }
+            addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(30), Gravity.BOTTOM))
+            contentDescription = "Animierte Gitarren-Coachin"
+            setCoachState(CoachState.IDLE)
         }
-        setBackgroundColor(Color.TRANSPARENT)
-        portrait.setImageResource(portraitId)
-        portrait.scaleType = ImageView.ScaleType.FIT_CENTER
-        addView(portrait, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        status.apply {
-            text = "Deine Gitarren-Coachin"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            setBackgroundColor(0x990B0914.toInt())
-        }
-        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(30), Gravity.BOTTOM))
-        contentDescription = "Animierte Gitarren-Coachin"
-        setCoachState(CoachState.IDLE)
     }
 
     fun setCoachState(next: CoachState) {
