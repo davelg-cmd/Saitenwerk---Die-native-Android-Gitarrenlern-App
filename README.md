@@ -1,6 +1,11 @@
-# Saitenwerk Lite 3.3.2
+## Lernstudio-Feinschliff in Build 3382
 
-Native Android-Gitarrenlern-App für den Google Play Store. **Build 3380 · Version-Code 3380 · Paket `de.saitenwerk.app`.**
+- Der Schnellstart zeigt jetzt auch den vollständigen, direkt erreichbaren Trainingsplan als eigene breite Aktion. Der zuvor definierte, aber nicht angezeigte Einstieg ist sichtbar und bedienbar.
+- Bestehende Trainingslogik, Lernzeitmessung, Fortschrittsdaten und Audioabläufe bleiben unverändert.
+
+# Saitenwerk Lite 3.3.4
+
+Native Android-Gitarrenlern-App für den Google Play Store. **Build 3382 · Version-Code 3382 · Paket `de.saitenwerk.app`.**
 
 Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad. Sie enthält kein Songbook.
 
