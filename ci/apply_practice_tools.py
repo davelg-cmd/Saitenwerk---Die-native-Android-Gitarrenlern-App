@@ -5,6 +5,12 @@ import re,sys
 root=Path(sys.argv[1]).resolve()
 main=root/"app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 s=main.read_text(encoding="utf-8")
+# One-shot in-app handoff from the chord library directly to the chord quiz.
+if "object SaitenwerkNavigationIntent" not in s:
+    at = s.find("class MainActivity")
+    if at < 0: raise SystemExit("MainActivity anchor missing for Blitztrainer handoff")
+    s = s[:at] + "object SaitenwerkNavigationIntent { var launchChordQuiz = false }\\n\\n" + s[at:]
+
 def once(old,new,label):
  global s
  n=s.count(old)
@@ -55,6 +61,10 @@ hub=r'''        overviewAction = {
             toolCard("♬","Rhythmus- und Schlagmustertrainer","Taktgefühl, Anschlag und Timing trainieren") { showStrumming() }
             toolCard("◷","Metronom","Tempo und Taktart präzise einstellen") { showRhythm() }
             toolCard("♫","Akkordquiz","Akkorde erkennen und Wissen festigen") { showQuiz() }
+            if (SaitenwerkNavigationIntent.launchChordQuiz) {
+                SaitenwerkNavigationIntent.launchChordQuiz = false
+                showQuiz()
+            }
         }'''
 s=s[:start]+hub+s[end+len("\n        }"):]
 path=s.find("\nclass PathFragment : Fragment()")
