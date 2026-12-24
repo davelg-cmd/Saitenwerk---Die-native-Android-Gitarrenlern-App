@@ -360,6 +360,23 @@ rep(
 
 rep(
 """                else {
+                    rhythmRunning = true; rhythmStartedAt = android.os.SystemClock.elapsedRealtime(); rhythmBeat = 0; rhythmHandler = Handler(Looper.getMainLooper()); start.text = "Metronom stoppen"
+                    val compoundSixEight = rhythmMeter == "6/8"
+                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                    val pulseInterval = if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm
+                    val task = object : Runnable {
+                        override fun run() {
+                            if (!rhythmRunning) return
+                            val beatInBar = rhythmBeat % beatsPerBar
+                            val strong = beatInBar == 0
+                            GuitarAudioEngine.playTick(a, strong)
+                            beat.text = if (strong) "1 · TAKT" else "${beatInBar + 1}"
+                            rhythmBeat++; rhythmHandler?.postDelayed(this, pulseInterval.coerceAtLeast(100L))
+                        }
+                    }
+                    rhythmHandler?.post(task)
+                }""",
+"""                else {
                     fun startRhythmPlayback(resetBeat: Boolean) {
                         if (resetBeat) rhythmBeat = 0
                         rhythmRunning = true
