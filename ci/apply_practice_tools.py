@@ -324,6 +324,74 @@ freeplay = r'''        fun showStrumming(initialMode: String = "strumming") {
         }
 
 '''
+
+# Akkord quiz becomes an unlimited self-practice aid: immediate feedback only, no score or stored performance.
+s=s.replace('''            val (card, box) = panel("Akkord-Blitztrainer", "Trainiere Akkorderkennung mit der vollständigen Akkordbibliothek. Das System merkt sich deine Fehler und gewichtet unsichere Griffe stärker.")''',
+'''            val (card, box) = panel("Akkorde frei erkennen", "Erkenne Griffbilder, ordne Akkorde zu oder höre sie dir an. Ohne Zeitlimit, Punktestand oder Leistungsprotokoll.")''',1)
+s=s.replace('''            var mode = prefs.getString("learn_chord_quiz_mode", "recognize") ?: "recognize"''',
+'''            var mode = (prefs.getString("learn_chord_quiz_mode", "recognize") ?: "recognize")
+                .takeIf { it in listOf("recognize", "reverse", "listen") } ?: "recognize"''',1)
+s=s.replace('''            val modeNames = linkedMapOf(
+                "recognize" to "Griffbild erkennen",
+                "reverse" to "Griff zuordnen",
+                "blitz" to "Blitzrunde · 60 Sek.",
+                "mistakes" to "Fehlertraining",
+                "listen" to "Hör-Quiz · Akkord erkennen",
+                "listenMistakes" to "Hör-Fehlertraining"
+            )''','''            val modeNames = linkedMapOf(
+                "recognize" to "Griffbild erkennen",
+                "reverse" to "Akkord zuordnen",
+                "listen" to "Akkord anhören"
+            )''',1)
+s=s.replace('''            box.addView(statsRow)
+            val timerLabel''','''            box.addView(statsRow)
+            statsRow.visibility = View.GONE
+            val timerLabel''',1)
+s=s.replace('''            box.addView(timerLabel, LinearLayout.LayoutParams(-1, a.dp(26)))''','''            box.addView(timerLabel, LinearLayout.LayoutParams(-1, a.dp(26)))
+            timerLabel.visibility = View.GONE''',1)
+s=s.replace('''            box.addView(progress, LinearLayout.LayoutParams(-1, a.dp(5)))''','''            box.addView(progress, LinearLayout.LayoutParams(-1, a.dp(5)))
+            progress.visibility = View.GONE''',1)
+s=s.replace('''            val categoryButton = a.button("Stufe · $category")''','''            val categoryButton = a.button("Akkordfilter · $category")''',1)
+s=s.replace('''                categoryButton.text = if (category == "Alle") "Stufe · Alle" else "Stufe · $category"''',
+'''                categoryButton.text = if (category == "Alle") "Akkordfilter · Alle" else "Akkordfilter · $category"''',1)
+s=s.replace('''            fun updateHeader() {
+                val listening = mode == "listen" || mode == "listenMistakes"
+                val total = prefs.getInt(if (listening) "learn_chord_listen_total" else "learn_quiz_total", 0)
+                val correct = prefs.getInt(if (listening) "learn_chord_listen_correct" else "learn_quiz_correct", 0)
+                val rate = if (total > 0) correct * 100 / total else 0
+                score.text = (if (listening) "Hören " else "Gesamt ") + "$correct/$total · $rate%"
+                val best = if (listening) prefs.getInt("learn_chord_listen_best_streak", 0) else prefs.getInt("learn_best_quiz_streak", 0)
+                streak.text = "Serie $localStreak · Best $best · Runde $localCorrect/$answered"
+                progress.progress = if (mode == "blitz") ((60 - remainingSeconds).coerceIn(0, 60) * 100 / 60) else (answered % 10) * 10
+            }''','''            fun updateHeader() { }''',1)
+s,n=re.subn(r'            fun recordAnswer\(shape: ChordShape, correctAnswer: Boolean, responseMs: Long\) \{.*?\n            \}\n            fun recordListenAnswer', '''            fun recordAnswer(shape: ChordShape, correctAnswer: Boolean, responseMs: Long) { }
+            fun recordListenAnswer''',s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not disable quiz score persistence")
+s,n=re.subn(r'            fun recordListenAnswer\(shape: ChordShape, correctAnswer: Boolean, responseMs: Long\) \{.*?\n            \}\n            var answerQuestion', '''            fun recordListenAnswer(shape: ChordShape, correctAnswer: Boolean, responseMs: Long) { }
+            var answerQuestion''',s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not disable listening score persistence")
+s,n=re.subn(r'            fun chooseAdaptive\(pool: List<ChordShape>\): ChordShape \{.*?\n            \}\n            fun recordAnswer', '''            fun chooseAdaptive(pool: List<ChordShape>): ChordShape = pool.random()
+            fun recordAnswer''',s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not remove adaptive error weighting")
+s=s.replace('''                feedback.text = if (mode == "mistakes") "Gezielte Wiederholung · unsichere Akkorde kommen häufiger." else "Nimm dir einen Moment – Genauigkeit zählt."''',
+'''                feedback.text = "Nimm dir Zeit und wähle den passenden Akkord."''',1)
+s,n=re.subn(r'            fun answer\(optionName: String\) \{.*?\n            \}\n            answerQuestion =', '''            fun answer(optionName: String) {
+                if (locked) return
+                val shape = currentShape ?: return
+                locked = true
+                val correctAnswer = optionName == shape.name
+                GuitarAudioEngine.stopAll()
+                for (j in 0 until choices.childCount) choices.getChildAt(j).isEnabled = false
+                feedback.text = if (correctAnswer) "Richtig – das ist " + shape.name + "." else "Gesucht war " + shape.name + ". Schau dir das Griffbild in Ruhe an."
+                feedback.setTextColor(a.getColor(if (correctAnswer) R.color.sw_color_accent else R.color.sw_color_text_secondary))
+            }
+            answerQuestion =''',s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not replace scored quiz feedback")
+s=s.replace('''            categoryButton.setOnClickListener {
+                SaitenwerkInputComponents.dialogBuilder(a).setTitle("Schwierigkeitsstufe")''',
+'''            categoryButton.setOnClickListener {
+                SaitenwerkInputComponents.dialogBuilder(a).setTitle("Akkordauswahl")''',1)
+
 for rel in ["app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt","app/src/main/res/drawable-nodpi/coach_portrait.jpg"]:
  p=root/rel
  if p.exists(): p.unlink()
