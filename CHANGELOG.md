@@ -1,3 +1,7 @@
+## 24.12.2026 · Build 3382
+- Lernstudio-Schnellstart vervollständigt: Der Trainingsplan ist jetzt als eigene breite Aktion sichtbar und direkt erreichbar.
+- Reine Navigationskorrektur; Trainingslogik, Audio und gespeicherter Lernfortschritt bleiben unverändert.
+
 ## 24.12.2026 · Build 3380
 - Rhythmus- und Schlagmustertraining stoppen Audio sofort beim Wechsel in den Hintergrund und setzen den laufenden Übungsstand beim Zurückkehren automatisch fort.
 - 6/8-Schlagmuster laufen über genau sechs Achtelpositionen pro Takt statt versehentlich zwölf.
