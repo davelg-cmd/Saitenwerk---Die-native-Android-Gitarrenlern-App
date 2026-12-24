@@ -375,8 +375,8 @@ new_panel = """            box.addView(a.body(description, 13f))
                     setOnClickListener {
                         val question = android.widget.EditText(a).apply {
                             hint = "Was möchtest du zu dieser Übung wissen?"
-                            setTextColor(a.color(R.color.sw_color_text_primary))
-                            setHintTextColor(a.color(R.color.sw_color_text_muted))
+                            setTextColor(a.getColor(R.color.sw_color_text_primary))
+                            setHintTextColor(a.getColor(R.color.sw_color_text_muted))
                         }
                         android.app.AlertDialog.Builder(a).setTitle("Frag deine Gitarren-Coachin")
                             .setView(question).setNegativeButton("Abbrechen", null)
