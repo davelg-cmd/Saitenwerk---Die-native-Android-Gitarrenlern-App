@@ -6,6 +6,64 @@ import sys
 
 root = Path(sys.argv[1]).resolve()
 
+# Apply the approved Saitenwerk midnight-blue / violet visual identity centrally.
+palette_file = root / "app/src/main/res/values/colors.xml"
+if not palette_file.is_file():
+    raise SystemExit(f"Central color resources missing: {palette_file}")
+palette = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Zentrale Premium-Farbrollen: Midnight Blue, Graphit und Violett. -->
+    <color name="sw_color_background">#080711</color>
+    <color name="sw_color_background_deep">#05040A</color>
+    <color name="sw_color_surface">#11101B</color>
+    <color name="sw_color_surface_elevated">#1A1728</color>
+    <color name="sw_color_surface_high">#252035</color>
+    <color name="sw_color_surface_pressed">#302744</color>
+    <color name="sw_color_metal_dark">#403B4C</color>
+    <color name="sw_color_metal_mid">#777185</color>
+    <color name="sw_color_metal_light">#BDB5CC</color>
+    <color name="sw_color_metal_highlight">#E9E3F2</color>
+    <color name="sw_color_accent">#A978F5</color>
+    <color name="sw_color_accent_bright">#C39AFF</color>
+    <color name="sw_color_accent_dark">#7043B5</color>
+    <color name="sw_color_accent_on">#160E22</color>
+    <color name="sw_color_text_primary">#F6F2FC</color>
+    <color name="sw_color_text_secondary">#C8C0D6</color>
+    <color name="sw_color_text_muted">#9991A8</color>
+    <color name="sw_color_outline">#49415C</color>
+    <color name="sw_color_outline_subtle">#2B2539</color>
+    <color name="sw_color_focus">#D4B8FF</color>
+    <color name="sw_color_success">#82D6AD</color>
+    <color name="sw_color_error">#FF8F9B</color>
+    <color name="sw_color_warning">#F2C879</color>
+    <color name="sw_color_info">#91BFFF</color>
+    <color name="sw_color_ripple">#55A978F5</color>
+    <color name="sw_navy">@color/sw_color_background</color>
+    <color name="sw_surface">@color/sw_color_surface</color>
+    <color name="sw_surface2">@color/sw_color_surface_elevated</color>
+    <color name="sw_surface3">@color/sw_color_surface_high</color>
+    <color name="sw_copper">@color/sw_color_accent</color>
+    <color name="sw_copper_bright">@color/sw_color_accent_bright</color>
+    <color name="sw_blue">@color/sw_color_info</color>
+    <color name="sw_text">@color/sw_color_text_primary</color>
+    <color name="sw_muted">@color/sw_color_text_secondary</color>
+    <color name="sw_nav_bar">@color/sw_color_background_deep</color>
+    <color name="sw_nav_icon">@color/sw_color_accent_bright</color>
+    <color name="sw_nav_text">@color/sw_color_text_primary</color>
+    <color name="sw_outline">@color/sw_color_outline_subtle</color>
+    <color name="sw_on_accent">@color/sw_color_accent_on</color>
+    <color name="sw_ripple">@color/sw_color_ripple</color>
+    <color name="sw_success">@color/sw_color_success</color>
+    <color name="sw_danger">@color/sw_color_error</color>
+</resources>
+"""
+palette_file.write_text(palette, encoding="utf-8")
+controls_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkControlComponents.kt"
+if controls_file.is_file():
+    controls_text = controls_file.read_text(encoding="utf-8")
+    controls_text = controls_text.replace("kontrastreicher Kupfer-Akzentfarbe", "kontrastreicher Violett-Akzentfarbe")
+    controls_file.write_text(controls_text, encoding="utf-8")
+
 # Create short, dry, inharmonic woodblock clicks as WAV resources. SoundPool is
 # the same playback backend already used successfully by the guitar samples.
 import math
@@ -44,7 +102,7 @@ main = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 if not main.is_file():
     raise SystemExit(f"MainActivity.kt not found: {main}")
 s = main.read_text(encoding="utf-8")
-
+# Replace legacy copper drawing accents with the same semantic violet accent.\ns = s.replace("android.graphics.Color.rgb(217, 154, 112)", "android.graphics.Color.rgb(169, 120, 245)")\ns = s.replace("android.graphics.Color.rgb(217,154,112)", "android.graphics.Color.rgb(169,120,245)")\n
 def rep(old: str, new: str, label: str) -> None:
     global s
     count = s.count(old)
@@ -871,7 +929,10 @@ rep(
 """                        val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar""",
 "6/8 strumming exactly six eighth-note slots")
 
+colors = palette_file.read_text(encoding="utf-8")
 checks = {
+    "midnight-violet palette is applied centrally": all(token in colors for token in ("#080711", "#11101B", "#A978F5", "#C39AFF", "#F6F2FC")),
+    "legacy copper drawing accents migrated": "Color.rgb(217, 154, 112)" not in s and "Color.rgb(217,154,112)" not in s,
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
