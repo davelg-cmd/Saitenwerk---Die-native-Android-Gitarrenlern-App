@@ -99,7 +99,9 @@ jobs:
           assert "Freies Akkordspiel" in app
           assert "Wiedergabe starten" in app
           assert "stopStrumming(countAsCompleted = false)" in app
-          assert "Punkte: 0" not in app
+          assert "box.removeView(stats)" in app
+          assert "box.removeView(roundLabel)" in app
+          assert "box.removeView(timing)" in app
           for forbidden in ("SaitenwerkAiCoachClient", "SaitenwerkCoachSpeechClient", "SaitenwerkCoachAvatarView", "DEINE KI-GITARRENCOACHIN", "PathFragment", "Lernstudio", "Lernpfad"):
               assert forbidden not in app, f"Verbotener Rest im App-Code: {forbidden}"
           assert "android.permission.INTERNET" not in manifest
