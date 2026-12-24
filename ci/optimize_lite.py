@@ -301,61 +301,24 @@ rep(
     }""",
 "stop training audio when app leaves foreground")
 
-rep(
-"""    private fun stopStrumming() {
-        val started = strumStartedAt
-        strumStartedAt = 0L
-        strumRunning = false; strumHandler?.removeCallbacksAndMessages(null); strumHandler = null
-        completedPracticeSeconds(started)?.let {
-            onSessionElapsed?.invoke(it)
-            onStrumCompleted?.invoke(activeStrumMode)
-        }
-        GuitarAudioEngine.stopAll()
-    }""",
-"""    private fun stopStrumming(countAsCompleted: Boolean = true) {
-        val started = strumStartedAt
-        strumStartedAt = 0L
-        strumRunning = false
-        strumHandler?.removeCallbacksAndMessages(null)
-        strumHandler = null
-        completedPracticeSeconds(started)?.let {
-            onSessionElapsed?.invoke(it)
-            if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)
-        }
-        GuitarAudioEngine.stopAll()
-    }""",
-"separate interrupted strumming time from completed skill progress")
+# Make interruption handling independent of harmless formatting changes in the source snapshot.
+s, n = re.subn(r"(?m)^(\s*)stopRhythm\(\)$", r"\1stopRhythm(countAsCompleted = false)", s, count=1)
+if n != 1: raise SystemExit("onPause rhythm interruption anchor missing")
+s, n = re.subn(r"(?m)^(\s*)stopStrumming\(\)$", r"\1stopStrumming(countAsCompleted = false)", s, count=1)
+if n != 1: raise SystemExit("onPause strumming interruption anchor missing")
 
-rep(
-"""    private fun stopRhythm() {
-        val started = rhythmStartedAt
-        rhythmStartedAt = 0L
-        rhythmRunning = false
-        rhythmHandler?.removeCallbacksAndMessages(null)
-        rhythmHandler = null
-        rhythmThread?.quitSafely()
-        rhythmThread = null
-        completedPracticeSeconds(started)?.let { elapsedSeconds ->
-            onSessionElapsed?.invoke(elapsedSeconds)
-            onRhythmCompleted?.invoke()
-        }
-        GuitarAudioEngine.stopAll()
-    }""",
-"""    private fun stopRhythm(countAsCompleted: Boolean = true) {
-        val started = rhythmStartedAt
-        rhythmStartedAt = 0L
-        rhythmRunning = false
-        rhythmHandler?.removeCallbacksAndMessages(null)
-        rhythmHandler = null
-        rhythmThread?.quitSafely()
-        rhythmThread = null
-        completedPracticeSeconds(started)?.let { elapsedSeconds ->
-            onSessionElapsed?.invoke(elapsedSeconds)
-            if (countAsCompleted) onRhythmCompleted?.invoke()
-        }
-        GuitarAudioEngine.stopAll()
-    }""",
-"separate interrupted metronome time from completed skill progress")
+for method, callback in (
+    ("stopStrumming", "onStrumCompleted?.invoke(activeStrumMode)"),
+    ("stopRhythm", "onRhythmCompleted?.invoke()"),
+):
+    signature = f"private fun {method}(countAsCompleted: Boolean = true)"
+    if signature not in s:
+        s, n = re.subn(rf"private fun {method}\(\)", signature, s, count=1)
+        if n != 1: raise SystemExit(f"{method} declaration anchor missing")
+    if f"if (countAsCompleted) {callback}" not in s:
+        pattern = rf"(private fun {method}\(countAsCompleted: Boolean = true\)[\s\S]*?)(^[ \t]*){re.escape(callback)}"
+        s, n = re.subn(pattern, rf"\1\2if (countAsCompleted) {callback}", s, count=1, flags=re.MULTILINE)
+        if n != 1: raise SystemExit(f"{method} completion callback anchor missing")
 
 rep(
 """        onSessionElapsed = { seconds -> recordSession(seconds) }
