@@ -1376,7 +1376,7 @@ checks = {
     "shared controls use accessible text and copper palette": "sw_color_text_primary" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text() and "#C47A4A" in colors,
     "cloud AI client uses protected Render proxy without embedded provider key": "saitenwerk-ai-coach.onrender.com/v1/chat" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text() and "GROQ_API_KEY" not in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text(),
     "internet permission is enabled for cloud AI": "android.permission.INTERNET" in (root / "app/src/main/AndroidManifest.xml").read_text(),
-    "learning studio includes generative AI chat": "Frag deine KI-Gitarrenlehrerin" in main_file.read_text(encoding="utf-8") and "SaitenwerkAiCoachClient.send" in main_file.read_text(encoding="utf-8"),
+    "exercise panels include contextual generative AI chat": "KI-Coach fragen" in main_text and "SaitenwerkAiCoachClient.send" in main_text,
     "coach mouth follows Android TTS spoken text ranges": "override fun onRangeStart" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text() and "setSpeechMouth(opening)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
