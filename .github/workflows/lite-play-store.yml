@@ -85,13 +85,16 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3384" in gradle
-          assert 'versionName = "3.3.6-lite"' in gradle
+          assert "versionCode = 3385" in gradle
+          assert 'versionName = "3.3.7-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           assert "android.permission.INTERNET" in manifest
           coach = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "DEINE KI-GITARRENCOACHIN" in coach
           assert "Coach fragen" in coach
+          speech = (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt").read_text()
+          assert "/v1/speech" in speech
+          assert "word_boundaries" in speech
           assert "SaitenwerkAiCoachClient.send" in coach
           assert 'android:label="Saitenwerk Lite"' in manifest
           print("DEVELOPMENT CONFIGURATION: PASS – Saitenwerk Lite baseline validated.")
