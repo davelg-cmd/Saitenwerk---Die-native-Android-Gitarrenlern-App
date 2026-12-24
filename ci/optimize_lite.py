@@ -531,6 +531,22 @@ s = s.replace('"Ein Puls pro Zählzeit."', '"Viertelnoten zählen: " + (rhythmMe
 s = s.replace('text = "BPM $rhythmBpm"', 'text = if (rhythmMeter == "6/8") "Punktierte-Viertel-BPM $rhythmBpm" else "Viertel-BPM $rhythmBpm"')
 s = s.replace('tempoLabel.text = "BPM $rhythmBpm"', 'tempoLabel.text = if (rhythmMeter == "6/8") "Punktierte-Viertel-BPM $rhythmBpm" else "Viertel-BPM $rhythmBpm"')
 s = s.replace('quickButton("🎯 10-Min-Session")', 'quickButton("🎯 Trainingsplan")')
+
+# Keep the full-width guided-plan action visible in the Learn Studio quick-start.
+quick_row_anchor = "            quickBox.addView(row1); quickBox.addView(row2); quickBox.addView(row3); quick.addView(quickBox); content.addView(quick); addGap(10)"
+if s.count(quick_row_anchor) != 1:
+    raise SystemExit("LERNSTUDIO: Schnellstart-Zeile nicht eindeutig gefunden.")
+s = s.replace(
+    quick_row_anchor,
+    quick_row_anchor.replace(
+        "quick.addView(quickBox)",
+        "quickBox.addView(row4); quick.addView(quickBox)"
+    ),
+    1,
+)
+if "quickBox.addView(row4)" not in s:
+    raise SystemExit("LERNSTUDIO: Trainingsplan-Schnellstart konnte nicht aktiviert werden.")
+# LEARN_QUICKSTART_ROW4_V1
 s = s.replace(
     '            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())\n            val doneKey = "learn_guided_day"; val doneCountKey = "learn_guided_done"\n            val already = if (prefs.getString(doneKey, "") == day) prefs.getInt(doneCountKey, 0) else 0\n            val tasks = listOf(',
     '            val tasks = listOf(',
