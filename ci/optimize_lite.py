@@ -1366,33 +1366,7 @@ rep(
 """                        val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar""",
 "6/8 strumming exactly six eighth-note slots")
 
-rep(
-"""            content.addView(a.body("Dein persönlicher Trainingsbereich für Akkorde, Rhythmus, Timing, Schlagmuster und Songs."))
 
-            val overviewWeekDate = java.time.LocalDate.now()""",
-"""            content.addView(a.body("Dein persönlicher Trainingsbereich für Akkorde, Rhythmus, Timing, Schlagmuster und Songs."))
-
-            // The coach panel appears only when the user's approved portrait asset exists.
-            val coachAvatar = SaitenwerkCoachAvatarView(a)
-            if (coachAvatar.visibility != View.GONE) {
-                val coachCard = roundedCard()
-                val coachBox = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12))
-                }
-                coachBox.addView(a.title("Deine Gitarren-Coachin"))
-                coachBox.addView(coachAvatar, LinearLayout.LayoutParams(-1, a.dp(250)))
-                coachBox.addView(a.body("Ich begleite dich durch deine Übungen und erkläre dir die nächsten Schritte.", 12f))
-                coachBox.addView(a.button("Coach begrüßen").apply {
-                    setOnClickListener { coachAvatar.speak("Willkommen im Lernstudio. Ich bin deine Gitarrenlehrerin. Wir trainieren Schritt für Schritt Akkorde, Rhythmus und Anschlag. Ich begleite dich durch jede Übung.") }
-                }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
-                coachCard.addView(coachBox)
-                content.addView(coachCard)
-                addGap(10)
-            }
-
-            val overviewWeekDate = java.time.LocalDate.now()""",
-"integrate coach motion preview into learning studio overview")
 
 colors = palette_file.read_text(encoding="utf-8")
 checks = {
