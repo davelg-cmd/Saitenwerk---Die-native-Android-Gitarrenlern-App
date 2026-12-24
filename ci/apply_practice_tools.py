@@ -351,11 +351,11 @@ for removed in ("showFretboardNavigator","showTransposer","showScaleFinder","Gri
 # Set a fresh installable Lite version after all source transformations.
 gradle=root/"app/build.gradle.kts"
 g=gradle.read_text(encoding="utf-8")
-g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3389",g,count=1)
-g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.11-lite"',g,count=1)
+g,n1=re.subn("versionCode *= *[0-9]+","versionCode = 3390",g,count=1)
+g,n2=re.subn('versionName *= *"[^"]+"', 'versionName = "3.3.12-lite"',g,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Lite version metadata anchor missing")
 gradle.write_text(g,encoding="utf-8")
-changelog='            Pair("24.12.2026 · Build 3389", "Unnötige Offline-Hilfen entfernt. Übungstools nutzen den gesamten verfügbaren Bereich, behalten die App-Navigation und berücksichtigen die Android-Systemleisten."),'
+changelog='            Pair("24.12.2026 · Build 3390", "Akkordquiz-Schwierigkeitsstufen neu verteilt; Akkordbibliothek kompakter; Blitztrainer-Verweis aktualisiert. Alle Akkorde bleiben enthalten."),'
 if s.count("val changes = listOf(")!=1: raise SystemExit("Changelog anchor missing")
 s=s.replace("val changes = listOf(", "val changes = listOf(\n"+changelog,1)
 main.write_text(s,encoding="utf-8")
