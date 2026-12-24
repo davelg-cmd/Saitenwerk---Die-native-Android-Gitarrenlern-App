@@ -126,7 +126,7 @@ for fn in ["showFretboardNavigator()","showTransposer()","showScaleFinder()"]:
             part=part.replace("content.removeAllViews()","content.removeAllViews()\n            addToolBackButton()",1)
             s=s[:start]+part+s[end:]
 # The older scored fretboard game is no longer reachable; route any legacy entry to the passive navigator.
-s,n=re.subn(r'        fun showFretboard\(\) \{.*?\n        \}\n\n        fun showFretboardNavigator', '        fun showFretboard() { showFretboardNavigator() }\n\n        fun showFretboardNavigator',s,count=1,flags=re.S)
+s,n=re.subn(r'        fun showFretboard\(\) \{.*?(?=\n        root\.addView\(scroll)', '        fun showFretboard() { showFretboardNavigator() }\n',s,count=1,flags=re.S)
 if n!=1: raise SystemExit("Could not replace the old scored fretboard exercise")
 
 
