@@ -275,7 +275,7 @@ old_panel = """            box.addView(a.body(description, 13f))
 new_panel = """            box.addView(a.body(description, 13f))
             val learningCoach = SaitenwerkCoachAvatarView(a)
             if (learningCoach.visibility != View.GONE) {
-                box.addView(learningCoach, LinearLayout.LayoutParams(-1, a.dp(150)).apply { topMargin = a.dp(8) })
+                box.addView(learningCoach, LinearLayout.LayoutParams(-1, a.dp(210)).apply { topMargin = a.dp(8) })
                 box.addView(a.button("Coach erklärt diese Übung").apply {
                     setOnClickListener { learningCoach.speak("$heading. $description") }
                 }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
@@ -1208,35 +1208,10 @@ rep(
                 }
                 coachBox.addView(a.title("Deine Gitarren-Coachin"))
                 coachBox.addView(coachAvatar, LinearLayout.LayoutParams(-1, a.dp(250)))
-                coachBox.addView(a.body("Bewegungszustände zum Vorschauen", 12f))
-                fun avatarAction(label: String, state: SaitenwerkCoachAvatarView.CoachState): Button =
-                    a.button(label).apply {
-                        textSize = 11f
-                        minHeight = a.dp(44)
-                        setOnClickListener { coachAvatar.setCoachState(state) }
-                    }
-                val coachRowOne = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-                val coachRowTwo = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-                listOf(
-                    "Ruhe" to SaitenwerkCoachAvatarView.CoachState.IDLE,
-                    "Zuhören" to SaitenwerkCoachAvatarView.CoachState.LISTENING,
-                    "Sprechen" to SaitenwerkCoachAvatarView.CoachState.SPEAKING
-                ).forEach { (label, state) ->
-                    coachRowOne.addView(avatarAction(label, state), LinearLayout.LayoutParams(0, a.dp(44), 1f).apply {
-                        rightMargin = a.dp(3); leftMargin = a.dp(3)
-                    })
-                }
-                listOf(
-                    "Erklären" to SaitenwerkCoachAvatarView.CoachState.EXPLAINING,
-                    "Erfolg" to SaitenwerkCoachAvatarView.CoachState.SUCCESS,
-                    "Denken" to SaitenwerkCoachAvatarView.CoachState.THINKING
-                ).forEach { (label, state) ->
-                    coachRowTwo.addView(avatarAction(label, state), LinearLayout.LayoutParams(0, a.dp(44), 1f).apply {
-                        rightMargin = a.dp(3); leftMargin = a.dp(3); topMargin = a.dp(6)
-                    })
-                }
-                coachBox.addView(coachRowOne)
-                coachBox.addView(coachRowTwo)
+                coachBox.addView(a.body("Ich begleite dich durch deine Übungen und erkläre dir die nächsten Schritte.", 12f))
+                coachBox.addView(a.button("Coach begrüßen").apply {
+                    setOnClickListener { coachAvatar.speak("Willkommen im Lernstudio. Ich bin deine Gitarrenlehrerin. Wir trainieren Schritt für Schritt Akkorde, Rhythmus und Anschlag. Ich begleite dich durch jede Übung.") }
+                }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
                 coachCard.addView(coachBox)
                 content.addView(coachCard)
                 addGap(10)
