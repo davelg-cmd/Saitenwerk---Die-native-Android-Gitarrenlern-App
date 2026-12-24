@@ -352,8 +352,8 @@ manifest_file.write_text(manifest_text, encoding="utf-8")
 
 gradle_file = root / "app/build.gradle.kts"
 gradle_text = gradle_file.read_text(encoding="utf-8")
-gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3383", gradle_text, count=1)
-gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.5-lite"', gradle_text, count=1)
+gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3384", gradle_text, count=1)
+gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.6-lite"', gradle_text, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Could not safely advance Saitenwerk Lite version for AI integration")
 gradle_file.write_text(gradle_text, encoding="utf-8")
@@ -404,6 +404,45 @@ if main_text.count(old_panel) == 1:
     main_text = main_text.replace(old_panel, new_panel, 1)
 elif new_panel not in main_text:
     raise SystemExit("Coach exercise panel anchor missing or ambiguous")
+main_file.write_text(main_text, encoding="utf-8")
+
+# Put the AI coach on the Lernstudio overview, the screen users actually open.
+overview_anchor = '            content.addView(a.body("Dein persönlicher Trainingsbereich für Akkorde, Rhythmus, Timing, Schlagmuster und Songs."))'
+overview_block = r'''
+            // Always-visible AI coach on the Lernstudio overview.
+            val overviewCoachCard = roundedCard()
+            val overviewCoachBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(16)) }
+            overviewCoachBox.addView(TextView(a).apply { text = "DEINE KI-GITARRENCOACHIN"; textSize = 11f; letterSpacing = 0.10f; setTypeface(SaitenwerkTypography.semiBold(a)); setTextColor(a.getColor(R.color.sw_color_accent_bright)) })
+            overviewCoachBox.addView(TextView(a).apply { text = "Lerne direkt mit deiner Coachin"; textSize = 18f; setTypeface(SaitenwerkTypography.semiBold(a)); setTextColor(a.getColor(R.color.sw_color_text_primary)); setPadding(0, a.dp(3), 0, a.dp(2)) })
+            overviewCoachBox.addView(a.body("Stelle Fragen zu Akkorden, Technik, Rhythmus oder deinem aktuellen Training.", 12f))
+            val overviewCoach = SaitenwerkCoachAvatarView(a)
+            if (overviewCoach.visibility != View.GONE) overviewCoachBox.addView(overviewCoach, LinearLayout.LayoutParams(-1, a.dp(250)).apply { topMargin = a.dp(8) })
+            else overviewCoachBox.addView(TextView(a).apply { text = "Das Coach-Bild konnte nicht geladen werden."; setTextColor(a.getColor(R.color.sw_color_error)); textSize = 12f })
+            val coachHistory = mutableListOf<Pair<String, String>>()
+            val coachReply = TextView(a).apply { text = "Hallo! Ich begleite dich beim Gitarrelernen. Was möchtest du heute üben?"; textSize = 14f; setTextColor(a.getColor(R.color.sw_color_text_primary)); setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10)); background = a.cardBackground() }
+            overviewCoachBox.addView(coachReply, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8) })
+            val coachInput = android.widget.EditText(a).apply { hint = "Deine Frage an die Coachin …"; setSingleLine(true); textSize = 14f; setTextColor(a.getColor(R.color.sw_color_text_primary)); setHintTextColor(a.getColor(R.color.sw_color_text_muted)); setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10)); background = a.cardBackground() }
+            overviewCoachBox.addView(coachInput, LinearLayout.LayoutParams(-1, a.dp(50)).apply { topMargin = a.dp(8) })
+            val askCoach = a.button("Coach fragen").apply { minHeight = a.dp(48) }
+            askCoach.setOnClickListener {
+                val prompt = coachInput.text.toString().trim()
+                if (prompt.isNotEmpty()) {
+                    coachInput.setText(""); coachHistory.add("user" to prompt); coachReply.text = "Deine Coachin denkt nach …"
+                    overviewCoach.setCoachState(SaitenwerkCoachAvatarView.CoachState.THINKING); askCoach.isEnabled = false
+                    SaitenwerkAiCoachClient.send(a, coachHistory.toList(), "Der Nutzer befindet sich im Lernstudio. Hilf konkret beim Gitarrelernen.") { answer, error ->
+                        askCoach.isEnabled = true
+                        if (answer != null) { coachHistory.add("assistant" to answer); while (coachHistory.size > 12) coachHistory.removeAt(0); coachReply.text = answer; overviewCoach.speak(answer) }
+                        else { coachHistory.removeAt(coachHistory.lastIndex); coachReply.text = error ?: "Der KI-Coach ist gerade nicht erreichbar."; overviewCoach.setCoachState(SaitenwerkCoachAvatarView.CoachState.IDLE) }
+                    }
+                }
+            }
+            overviewCoachBox.addView(askCoach, LinearLayout.LayoutParams(-1, a.dp(48)).apply { topMargin = a.dp(8) })
+            overviewCoachCard.addView(overviewCoachBox); content.addView(overviewCoachCard); addGap(10)
+'''
+if main_text.count(overview_anchor) == 1:
+    main_text = main_text.replace(overview_anchor, overview_anchor + "\\n" + overview_block, 1)
+elif "DEINE KI-GITARRENCOACHIN" not in main_text:
+    raise SystemExit("Lernstudio overview anchor missing or ambiguous")
 main_file.write_text(main_text, encoding="utf-8")
 drawable = res / "drawable"
 (drawable / "sw_button_primary_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
@@ -1315,6 +1354,7 @@ checks = {
     "cloud AI client uses protected Render proxy without embedded provider key": "saitenwerk-ai-coach.onrender.com/v1/chat" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text() and "GROQ_API_KEY" not in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text(),
     "internet permission is enabled for cloud AI": "android.permission.INTERNET" in (root / "app/src/main/AndroidManifest.xml").read_text(),
     "exercise panels include contextual generative AI chat": "KI-Coach fragen" in main_text and "SaitenwerkAiCoachClient.send" in main_text,
+    "Lernstudio overview always displays the AI coach": "DEINE KI-GITARRENCOACHIN" in main_text and "Coach fragen" in main_text,
     "coach mouth follows Android TTS spoken text ranges": "override fun onRangeStart" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text() and "setSpeechMouth(opening)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
