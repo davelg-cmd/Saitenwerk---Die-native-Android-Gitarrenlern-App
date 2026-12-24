@@ -58,6 +58,40 @@ palette = """<?xml version="1.0" encoding="utf-8"?>
 </resources>
 """
 palette_file.write_text(palette, encoding="utf-8")
+
+# Premium brushed-metal controls and graphite cards used by shared native components.
+res = root / "app/src/main/res"
+drawable = res / "drawable"
+(drawable / "sw_button_primary_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+ <item android:state_enabled="false"><shape><solid android:color="@color/sw_color_surface_high"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="@color/sw_color_outline_subtle"/></shape></item>
+ <item android:state_pressed="true"><shape><gradient android:angle="270" android:startColor="#8A4B2D" android:centerColor="#B9683E" android:endColor="#754027"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="#D18A60"/></shape></item>
+ <item><layer-list><item><shape><gradient android:angle="270" android:startColor="#F0B98F" android:centerColor="#D38A59" android:endColor="#A85F39"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="#F4C8A6"/></shape></item><item android:left="1dp" android:top="1dp" android:right="1dp"><shape><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="0.5dp" android:color="#66FFF0E4"/></shape></item></layer-list></item>
+</selector>
+""", encoding="utf-8")
+(drawable / "sw_button_secondary_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+ <item android:state_pressed="true"><shape><gradient android:angle="270" android:startColor="#3B4149" android:endColor="#20242A"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="@color/sw_color_accent_bright"/></shape></item>
+ <item android:state_enabled="false"><shape><solid android:color="@color/sw_color_surface"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="@color/sw_color_outline_subtle"/></shape></item>
+ <item><layer-list><item><shape><gradient android:angle="270" android:startColor="#626B76" android:centerColor="#3B424B" android:endColor="#252A31"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="#AEB8C4"/></shape></item><item android:left="1dp" android:top="1dp" android:right="1dp"><shape><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="0.5dp" android:color="#55FFFFFF"/></shape></item></layer-list></item>
+</selector>
+""", encoding="utf-8")
+(drawable / "sw_surface_card_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><shape><gradient android:angle="270" android:startColor="#242930" android:centerColor="#191D23" android:endColor="#111419"/><corners android:radius="20dp"/><stroke android:width="1dp" android:color="#665C514A"/></shape></item><item android:left="1dp" android:top="1dp" android:right="1dp"><shape><corners android:radius="19dp"/><stroke android:width="0.5dp" android:color="#28FFFFFF"/></shape></item></layer-list>
+""", encoding="utf-8")
+(drawable / "sw_surface_metal_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><shape><gradient android:angle="270" android:startColor="#454C55" android:centerColor="#252A31" android:endColor="#171B20"/><corners android:radius="18dp"/><stroke android:width="1dp" android:color="#A97853"/></shape></item><item android:left="1dp" android:top="1dp" android:right="1dp"><shape><corners android:radius="17dp"/><stroke android:width="0.5dp" android:color="#44FFFFFF"/></shape></item></layer-list>
+""", encoding="utf-8")
+ui_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt"
+ui = ui_file.read_text(encoding="utf-8")
+ui = ui.replace('setTextColor(context.color(if (primary) R.color.sw_color_accent_on else R.color.sw_color_accent_bright))', 'setTextColor(context.color(if (primary) R.color.sw_color_accent_on else R.color.sw_color_text_primary))')
+ui = ui.replace('elevation = context.dp(1).toFloat()', 'elevation = context.dp(if (primary) 5 else 3).toFloat()')
+ui = ui.replace('setCardBackgroundColor(context.color(R.color.sw_color_surface))\n            radius = context.resources.getDimension(R.dimen.sw_radius_lg)\n            strokeColor = context.color(R.color.sw_color_outline)\n            strokeWidth = context.dp(1)\n            cardElevation = context.resources.getDimension(R.dimen.sw_card_elevation)', 'setCardBackgroundColor(context.color(R.color.sw_color_surface_elevated))\n            radius = context.dp(18).toFloat()\n            strokeColor = context.color(R.color.sw_color_accent_dark)\n            strokeWidth = context.dp(1)\n            cardElevation = context.dp(5).toFloat()\n            preventCornerOverlap = true')
+ui_file.write_text(ui, encoding="utf-8")
+theme_file = res / "values/themes.xml"
+theme = theme_file.read_text(encoding="utf-8")
+theme = theme.replace('<item name="colorSecondary">@color/sw_color_info</item>', '<item name="colorSecondary">@color/sw_color_accent_bright</item>')
+theme_file.write_text(theme, encoding="utf-8")
 controls_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkControlComponents.kt"
 if controls_file.is_file():
     controls_text = controls_file.read_text(encoding="utf-8")
