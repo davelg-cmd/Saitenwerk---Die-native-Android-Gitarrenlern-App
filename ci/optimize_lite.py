@@ -289,7 +289,6 @@ rep(
         super.onDestroyView()""",
 """        onSessionElapsed = null
         onRhythmCompleted = null
-        onStrumCompleted = null
         resumeRhythmOnForeground = false
         resumeStrummingOnForeground = false
         resumeRhythmAction = null
@@ -794,7 +793,7 @@ rep(
 "clear metronome resume after explicit stop")
 rep(
 """                    stopStrumming()
-                    phase = "ready" """,
+                    phase = "ready"""",
 """                    resumeStrummingOnForeground = false
                     resumeStrummingAction = null
                     stopStrumming()
