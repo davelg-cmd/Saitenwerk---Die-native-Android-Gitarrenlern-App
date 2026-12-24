@@ -61,18 +61,7 @@ palette_file.write_text(palette, encoding="utf-8")
 
 # Premium brushed-metal controls and graphite cards used by shared native components.
 res = root / "app/src/main/res"
-# The portrait is stored at repository-level assets/ and injected into the
-# extracted Android project at build time. Keep it in drawable-nodpi so the
-# original photographic resolution is not density-scaled by Android.
-repo_root = Path(__file__).resolve().parents[1]
-portrait_source = repo_root / "assets/1798123977060.jpg"
-if not portrait_source.is_file() or portrait_source.stat().st_size < 10000:
-    raise SystemExit(f"Coach portrait missing or unexpectedly small: {portrait_source}")
-portrait_target = res / "drawable-nodpi/coach_portrait.jpg"
-portrait_target.parent.mkdir(parents=True, exist_ok=True)
-portrait_target.write_bytes(portrait_source.read_bytes())
-print("COACH PORTRAIT: integrated as R.drawable.coach_portrait")
-
+# Coach portrait assets are intentionally no longer included in the Lite product.
 # Upgrade the placeholder motion host to a speaking offline-first coach.
 avatar_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt"
 avatar_file.write_text(r"""package de.saitenwerk.app
