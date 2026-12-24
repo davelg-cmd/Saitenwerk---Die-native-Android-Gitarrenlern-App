@@ -932,6 +932,59 @@ rep(
 """                        val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar""",
 "6/8 strumming exactly six eighth-note slots")
 
+rep(
+"""            content.addView(a.body("Dein persönlicher Trainingsbereich für Akkorde, Rhythmus, Timing, Schlagmuster und Songs."))
+
+            val overviewWeekDate = java.time.LocalDate.now()""",
+"""            content.addView(a.body("Dein persönlicher Trainingsbereich für Akkorde, Rhythmus, Timing, Schlagmuster und Songs."))
+
+            // The coach panel appears only when the user's approved portrait asset exists.
+            val coachAvatar = SaitenwerkCoachAvatarView(a)
+            if (coachAvatar.visibility != View.GONE) {
+                val coachCard = roundedCard()
+                val coachBox = LinearLayout(a).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12))
+                }
+                coachBox.addView(a.title("Deine Gitarren-Coachin"))
+                coachBox.addView(coachAvatar, LinearLayout.LayoutParams(-1, a.dp(250)))
+                coachBox.addView(a.body("Bewegungszustände zum Vorschauen", 12f))
+                fun avatarAction(label: String, state: SaitenwerkCoachAvatarView.CoachState): Button =
+                    a.button(label).apply {
+                        textSize = 11f
+                        minHeight = a.dp(44)
+                        setOnClickListener { coachAvatar.setCoachState(state) }
+                    }
+                val coachRowOne = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+                val coachRowTwo = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+                listOf(
+                    "Ruhe" to SaitenwerkCoachAvatarView.CoachState.IDLE,
+                    "Zuhören" to SaitenwerkCoachAvatarView.CoachState.LISTENING,
+                    "Sprechen" to SaitenwerkCoachAvatarView.CoachState.SPEAKING
+                ).forEach { (label, state) ->
+                    coachRowOne.addView(avatarAction(label, state), LinearLayout.LayoutParams(0, a.dp(44), 1f).apply {
+                        rightMargin = a.dp(3); leftMargin = a.dp(3)
+                    })
+                }
+                listOf(
+                    "Erklären" to SaitenwerkCoachAvatarView.CoachState.EXPLAINING,
+                    "Erfolg" to SaitenwerkCoachAvatarView.CoachState.SUCCESS,
+                    "Denken" to SaitenwerkCoachAvatarView.CoachState.THINKING
+                ).forEach { (label, state) ->
+                    coachRowTwo.addView(avatarAction(label, state), LinearLayout.LayoutParams(0, a.dp(44), 1f).apply {
+                        rightMargin = a.dp(3); leftMargin = a.dp(3); topMargin = a.dp(6)
+                    })
+                }
+                coachBox.addView(coachRowOne)
+                coachBox.addView(coachRowTwo)
+                coachCard.addView(coachBox)
+                content.addView(coachCard)
+                addGap(10)
+            }
+
+            val overviewWeekDate = java.time.LocalDate.now()""",
+"integrate coach motion preview into learning studio overview")
+
 colors = palette_file.read_text(encoding="utf-8")
 checks = {
     "midnight-violet palette is applied centrally": all(token in colors for token in ("#080711", "#11101B", "#A978F5", "#C39AFF", "#F6F2FC")),
