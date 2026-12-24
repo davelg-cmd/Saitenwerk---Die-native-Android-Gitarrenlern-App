@@ -102,9 +102,10 @@ jobs:
           assert "Wiedergabe starten" in app
           assert "Wiedergabe starten" in app
           assert "stopStrumming(countAsCompleted = false)" in app
-          assert "box.removeView(stats)" in app
-          assert "box.removeView(roundLabel)" in app
-          assert "box.removeView(timing)" in app
+          assert "Punkte: 0" not in app
+          assert "Timing-Fenster" not in app
+          assert "Runde 0 · Bestwert" not in app
+          assert "Blitzrunde · 60 Sek." not in app
           for forbidden in ("SaitenwerkAiCoachClient", "SaitenwerkCoachSpeechClient", "SaitenwerkCoachAvatarView", "DEINE KI-GITARRENCOACHIN", "PathFragment", "Lernstudio", "Lernpfad"):
               assert forbidden not in app, f"Verbotener Rest im App-Code: {forbidden}"
           assert "android.permission.INTERNET" not in manifest
