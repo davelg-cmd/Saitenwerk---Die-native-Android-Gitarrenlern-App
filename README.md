@@ -1,6 +1,6 @@
 # Saitenwerk Lite
 
-**Aktueller Entwicklungsstand:** Build 3386 · Version 3.3.8-lite · Paket `de.saitenwerk.app`.
+**Aktueller Entwicklungsstand:** Build 3389 · Version 3.3.11-lite · Paket `de.saitenwerk.app`.
 
 Saitenwerk Lite ist eine native, offline-orientierte Android-Gitarrenlern-App. Diese Ausgabe konzentriert sich auf direkt nutzbare Übungswerkzeuge. Eine Anmeldung oder ein KI-/Cloud-Backend ist nicht erforderlich.
 
@@ -12,10 +12,7 @@ Saitenwerk Lite ist eine native, offline-orientierte Android-Gitarrenlern-App. D
   - Rhythmus- und Schlagmustertrainer
   - Metronom
   - Akkordquiz
-- **Offline-Hilfen**
-  - Griffbrett-Navigator
-  - Kapodaster- und Transponierhilfe
-  - Tonleiter-Finder
+  - Gemeinsames Akkordspiel mit Schlagmustern
 
 ## Bewusst entfernt
 
@@ -24,7 +21,7 @@ Saitenwerk Lite ist eine native, offline-orientierte Android-Gitarrenlern-App. D
 - Lernstudio, Lernpfad und Trainingsfortschritts-Dashboard
 - Songbook, PDF/OCR, YouTube-Anmeldung und externer APK-Updater
 
-Die Übungstools arbeiten lokal. Es wird keine Internetberechtigung für Coach- oder Cloud-Funktionen benötigt. Stimmgerät und Akkordbibliothek bleiben eigenständige App-Bereiche.
+Die Übungstools arbeiten lokal. Die App-Navigation bleibt während des Übens sichtbar; jedes Tool nutzt den verfügbaren Inhaltsbereich, ohne die Android-Systemleisten zu überdecken. Es wird keine Internetberechtigung für Coach- oder Cloud-Funktionen benötigt. Stimmgerät und Akkordbibliothek bleiben eigenständige App-Bereiche.
 
 ## Build und Qualitätssicherung
 
