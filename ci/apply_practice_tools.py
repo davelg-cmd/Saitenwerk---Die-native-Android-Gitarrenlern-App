@@ -133,6 +133,6 @@ if n1!=1 or n2!=1: raise SystemExit("Lite version metadata anchor missing")
 gradle.write_text(g,encoding="utf-8")
 changelog='            Pair("24.12.2026 · Build 3386", "KI-Coach, Lernstudio und Lernpfad entfernt. Übungstools und sechs Offline-Hilfen gebündelt; Stimmgerät und Akkordbibliothek bleiben erhalten."),'
 if s.count("val changes = listOf(")!=1: raise SystemExit("Changelog anchor missing")
-s=s.replace("val changes = listOf(", "val changes = listOf(\\n"+changelog,1)
+s=s.replace("val changes = listOf(", "val changes = listOf(\n"+changelog,1)
 main.write_text(s,encoding="utf-8")
 print("COACH-FREE PRACTICE TOOLS: PASS")
