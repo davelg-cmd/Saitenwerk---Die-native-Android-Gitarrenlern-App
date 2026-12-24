@@ -1,4 +1,4 @@
-## 23.12.2026 · Build 3378
+## 24.12.2026 · Build 3379\n- Unterbrechungen im Metronom- und Gitarrentraining zählen nicht länger als abgeschlossene Übungseinheit. Bereits absolvierte Zeit bleibt erhalten; Skill-Fortschritt wird nur bei regulärem Trainingsstopp vergeben.\n\n## 23.12.2026 · Build 3378
 - Akkordtrainer: Lernzeit wird aus beantworteten Fragen berechnet, nicht aus der Zeit seit dem Öffnen des Quiz.
 - Pro Frage werden höchstens 30 Sekunden angerechnet; unbeantwortete Fragen und Leerlauf zählen nicht.
 - XP, Trefferquoten und Quizstatistiken bleiben unverändert.
