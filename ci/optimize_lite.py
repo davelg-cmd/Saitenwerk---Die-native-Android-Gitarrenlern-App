@@ -473,9 +473,17 @@ rep(
 "count strumming and chord-change skills after completed sessions")
 rep(
 """        onRhythmCompleted = null
+        resumeRhythmOnForeground = false
+        resumeStrummingOnForeground = false
+        resumeRhythmAction = null
+        resumeStrummingAction = null
         super.onDestroyView()""",
 """        onRhythmCompleted = null
         onStrumCompleted = null
+        resumeRhythmOnForeground = false
+        resumeStrummingOnForeground = false
+        resumeRhythmAction = null
+        resumeStrummingAction = null
         super.onDestroyView()""",
 "clear strumming completion callback")
 rep(
