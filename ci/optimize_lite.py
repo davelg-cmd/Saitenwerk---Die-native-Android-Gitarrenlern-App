@@ -554,7 +554,7 @@ rep(
         if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
     }
 
-    private fun stopStrumming() {""",
+    private fun stopStrumming(countAsCompleted: Boolean = true) {""",
 """    private fun completedPracticeSeconds(started: Long): Int? {
         if (started <= 0L) return null
         val elapsedMillis = android.os.SystemClock.elapsedRealtime() - started
@@ -571,7 +571,7 @@ rep(
         if (practiceMillis >= 3000L) onSessionElapsed?.invoke((practiceMillis / 1000L).toInt())
     }
 
-    private fun stopStrumming() {""",
+    private fun stopStrumming(countAsCompleted: Boolean = true) {""",
 "count only meaningful training sessions")
 
 
@@ -596,7 +596,7 @@ rep(
     private fun stopRhythm()""",
 """        completedPracticeSeconds(started)?.let {
             onSessionElapsed?.invoke(it)
-            onStrumCompleted?.invoke(activeStrumMode)
+            if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)
         }
         GuitarAudioEngine.stopAll()
     }
