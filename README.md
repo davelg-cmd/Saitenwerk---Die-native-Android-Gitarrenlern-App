@@ -1,3 +1,13 @@
+# Saitenwerk – Designentwicklung
+
+**Aktueller Arbeitsmodus:** vollständige Produkt- und UI-Überarbeitung auf Basis von Build 3382 / Version 3.3.4-lite. In dieser Phase werden keine Play-Store-AABs, Store-Texte, Screenshots oder Veröffentlichungsdaten erstellt.
+
+Die Entwicklung konzentriert sich zunächst auf ein konsistentes Premium-Design für alle vorhandenen App-Bereiche, anschließend auf die lebensechte Trainerin und ihre Interaktionsarchitektur. Der bestehende Offline-first-Ansatz, lokale Fortschrittsdaten und die bereits bestätigten Audioabläufe sind zu erhalten.
+
+Siehe [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) für Gestaltungsregeln, Komponenten, Trainerinnen-Konzept und Qualitätskriterien.
+
+---
+
 ## Lernstudio-Feinschliff in Build 3382
 
 - Der Schnellstart zeigt jetzt auch den vollständigen, direkt erreichbaren Trainingsplan als eigene breite Aktion. Der zuvor definierte, aber nicht angezeigte Einstieg ist sichtbar und bedienbar.
