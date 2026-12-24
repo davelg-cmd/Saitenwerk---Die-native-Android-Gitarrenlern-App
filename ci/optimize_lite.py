@@ -440,7 +440,7 @@ overview_block = r'''
             overviewCoachCard.addView(overviewCoachBox); content.addView(overviewCoachCard); addGap(10)
 '''
 if main_text.count(overview_anchor) == 1:
-    main_text = main_text.replace(overview_anchor, overview_anchor + "\\n" + overview_block, 1)
+    main_text = main_text.replace(overview_anchor, overview_anchor + "\n" + overview_block, 1)
 elif "DEINE KI-GITARRENCOACHIN" not in main_text:
     raise SystemExit("Lernstudio overview anchor missing or ambiguous")
 main_file.write_text(main_text, encoding="utf-8")
