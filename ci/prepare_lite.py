@@ -149,21 +149,176 @@ s = gradle.read_text(encoding="utf-8")
 s = s.replace('namespace = "de.saitenwerk.app"; compileSdk = 35', 'namespace = "de.saitenwerk.app"; compileSdk = 36')
 s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3382; versionName = "3.3.4-lite"')
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
+# Debug builds must never inherit the private Play upload keystore.
+# The verified baseline explicitly assigned that keystore to the debug variant.
+debug_block = re.search(r'getByName\("debug"\)\s*\{.*?\n\s*\}', s, re.S)
+if not debug_block:
+    raise SystemExit("Could not locate Android debug build type for safe signing.")
+debug_text = debug_block.group(0)
+debug_text = re.sub(
+    r'signingConfig\s*=\s*signingConfigs\.getByName\("[^"]+"\)',
+    'signingConfig = signingConfigs.getByName("debug")',
+    debug_text,
+)
+if 'signingConfig = signingConfigs.getByName("debug")' not in debug_text:
+    debug_text = debug_text[:-1] + '    signingConfig = signingConfigs.getByName("debug")\n}'
+s = s[:debug_block.start()] + debug_text + s[debug_block.end():]
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
-            // Development APKs use the standard debug key; no upload keystore is required.
             signingConfig = signingConfigs.getByName("debug")
         }
 '''
-    replacement = needle + '''        getByName("release") {
+    if needle not in s:
+        raise SystemExit("Could not find normalized debug build type.")
+    s = s.replace(needle, needle + '''        getByName("release") {
             signingConfig = signingConfigs.getByName("saitenwerkUpload")
             isMinifyEnabled = false
         }
-'''
-    if needle not in s:
-        raise SystemExit("Could not find debug signing configuration to add the Play release build type.")
-    s = s.replace(needle, replacement, 1)
+''', 1)
 gradle.write_text(s, encoding="utf-8")
+gradle.write_text(s, encoding="utf-8")
+
+# Independent, lifecycle-aware avatar motion layer. The portrait asset is supplied separately.
+avatar_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt"
+avatar_source = r'''package de.saitenwerk.app
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+
+/**
+ * Lightweight, offline avatar motion host.
+ * The portrait is loaded from drawable/saitenwerk_coach_portrait when supplied.
+ * It deliberately renders no substitute character when the real portrait is absent.
+ */
+class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
+    enum class CoachState { IDLE, LISTENING, SPEAKING, EXPLAINING, SUCCESS, THINKING }
+
+    private val portrait = ImageView(context)
+    private val status = TextView(context)
+    private var motion: Animator? = null
+    private var idleBreath: ValueAnimator? = null
+    private val portraitId = resources.getIdentifier(
+        "saitenwerk_coach_portrait", "drawable", context.packageName
+    )
+    var coachState: CoachState = CoachState.IDLE
+        private set
+
+    init {
+        clipChildren = false
+        clipToPadding = false
+        if (portraitId == 0) {
+            visibility = View.GONE
+            return
+        }
+        setBackgroundColor(Color.TRANSPARENT)
+        portrait.setImageResource(portraitId)
+        portrait.scaleType = ImageView.ScaleType.FIT_CENTER
+        addView(portrait, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        status.apply {
+            text = "Deine Gitarren-Coachin"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setBackgroundColor(0x990B0914.toInt())
+        }
+        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(30), Gravity.BOTTOM))
+        contentDescription = "Animierte Gitarren-Coachin"
+        setCoachState(CoachState.IDLE)
+    }
+
+    fun setCoachState(next: CoachState) {
+        if (portraitId == 0) return
+        coachState = next
+        motion?.cancel()
+        idleBreath?.cancel()
+        portrait.animate().cancel()
+        portrait.rotation = 0f
+        portrait.translationX = 0f
+        portrait.translationY = 0f
+        portrait.scaleX = 1f
+        portrait.scaleY = 1f
+        status.text = when (next) {
+            CoachState.IDLE -> "Deine Gitarren-Coachin"
+            CoachState.LISTENING -> "Ich höre dir zu"
+            CoachState.SPEAKING -> "Erklärung"
+            CoachState.EXPLAINING -> "Ich zeige dir, wie es geht"
+            CoachState.SUCCESS -> "Sehr gut – weiter so!"
+            CoachState.THINKING -> "Einen Moment …"
+        }
+        when (next) {
+            CoachState.IDLE -> startBreathing()
+            CoachState.LISTENING -> {
+                portrait.animate().rotation(-1.2f).translationX(dp(2).toFloat())
+                    .setDuration(420).setInterpolator(AccelerateDecelerateInterpolator()).start()
+            }
+            CoachState.SPEAKING -> {
+                motion = ObjectAnimator.ofFloat(portrait, View.SCALE_Y, 1f, 1.012f, 1f).apply {
+                    duration = 360
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.RESTART
+                    start()
+                }
+            }
+            CoachState.EXPLAINING -> {
+                motion = ObjectAnimator.ofFloat(portrait, View.ROTATION, 0f, 1.4f, -0.8f, 0f).apply {
+                    duration = 1250
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.RESTART
+                    start()
+                }
+            }
+            CoachState.SUCCESS -> {
+                motion = ObjectAnimator.ofFloat(portrait, View.TRANSLATION_Y, 0f, -dp(7).toFloat(), 0f).apply {
+                    duration = 520
+                    interpolator = AccelerateDecelerateInterpolator()
+                    start()
+                }
+            }
+            CoachState.THINKING -> {
+                portrait.animate().rotation(1.8f).translationX(dp(3).toFloat())
+                    .setDuration(650).setInterpolator(AccelerateDecelerateInterpolator()).start()
+            }
+        }
+    }
+
+    private fun startBreathing() {
+        idleBreath = ValueAnimator.ofFloat(1f, 1.008f, 1f).apply {
+            duration = 3200
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val value = it.animatedValue as Float
+                portrait.scaleX = value
+                portrait.scaleY = value
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        motion?.cancel()
+        idleBreath?.cancel()
+        portrait.animate().cancel()
+        super.onDetachedFromWindow()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+}
+'''
+avatar_file.write_text(avatar_source, encoding="utf-8")
 
 # Resolve Android API compatibility errors while keeping minSdk 26.
 controls = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkControlComponents.kt"
@@ -235,6 +390,9 @@ wrapper = root / "gradle/wrapper/gradle-wrapper.properties"
 if wrapper.is_file():
     w = wrapper.read_text(encoding="utf-8").replace("gradle-8.10.2-bin.zip", "gradle-8.11.1-bin.zip")
     wrapper.write_text(w, encoding="utf-8")
+
+if 'signingConfig = signingConfigs.getByName("debug")' not in gradle.read_text(encoding="utf-8"):
+    raise SystemExit("Debug variant is not isolated from the Play upload keystore.")
 
 print("SAITENWERK LITE PREPARATION: PASS")
 print("Lite release: 3.3.4 (versionCode 3382).")
