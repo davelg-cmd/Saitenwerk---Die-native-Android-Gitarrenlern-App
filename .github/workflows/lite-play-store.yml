@@ -72,6 +72,7 @@ jobs:
           PROJECT_DIR="$(find "$RUNNER_TEMP/saitenwerk-lite" -type f -name settings.gradle.kts -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          export PROJECT_DIR
           python3 ci/prepare_lite.py "$PROJECT_DIR"
           python3 -m py_compile ci/optimize_lite.py ci/upgrade_chord_difficulty_stages.py ci/apply_practice_tools.py ci/polish_chords_premium.py
           python3 ci/optimize_lite.py "$PROJECT_DIR"
