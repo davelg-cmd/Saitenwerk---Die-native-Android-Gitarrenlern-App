@@ -83,12 +83,12 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3378" in gradle
-          assert 'versionName = "3.3.0-lite"' in gradle
+          assert "versionCode = 3379" in gradle
+          assert 'versionName = "3.3.1-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           assert "android.permission.INTERNET" not in manifest
           assert 'android:label="Saitenwerk Lite"' in manifest
-          print("PLAY STORE CONFIGURATION: PASS – API 36, Saitenwerk Lite 3.3.0.")
+          print("PLAY STORE CONFIGURATION: PASS – API 36, Saitenwerk Lite 3.3.1.")
           PY
 
       - name: Gradle einrichten
