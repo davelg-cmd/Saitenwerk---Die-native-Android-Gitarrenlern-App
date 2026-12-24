@@ -301,24 +301,11 @@ rep(
     }""",
 "stop training audio when app leaves foreground")
 
-# Make interruption handling independent of harmless formatting changes in the source snapshot.
-s, n = re.subn(r"(?m)^(\s*)stopRhythm\(\)$", r"\1stopRhythm(countAsCompleted = false)", s, count=1)
+# Replace the two onPause calls only; default stop behavior remains a completed session.
+s, n = re.subn(r"(?m)^([ \t]*)stopRhythm\(\)$", r"\1stopRhythm(countAsCompleted = false)", s, count=1)
 if n != 1: raise SystemExit("onPause rhythm interruption anchor missing")
-s, n = re.subn(r"(?m)^(\s*)stopStrumming\(\)$", r"\1stopStrumming(countAsCompleted = false)", s, count=1)
+s, n = re.subn(r"(?m)^([ \t]*)stopStrumming\(\)$", r"\1stopStrumming(countAsCompleted = false)", s, count=1)
 if n != 1: raise SystemExit("onPause strumming interruption anchor missing")
-
-for method, callback in (
-    ("stopStrumming", "onStrumCompleted?.invoke(activeStrumMode)"),
-    ("stopRhythm", "onRhythmCompleted?.invoke()"),
-):
-    signature = f"private fun {method}(countAsCompleted: Boolean = true)"
-    if signature not in s:
-        s, n = re.subn(rf"private fun {method}\(\)", signature, s, count=1)
-        if n != 1: raise SystemExit(f"{method} declaration anchor missing")
-    if f"if (countAsCompleted) {callback}" not in s:
-        pattern = rf"(private fun {method}\(countAsCompleted: Boolean = true\)[\s\S]*?)(^[ \t]*){re.escape(callback)}"
-        s, n = re.subn(pattern, rf"\1\2if (countAsCompleted) {callback}", s, count=1, flags=re.MULTILINE)
-        if n != 1: raise SystemExit(f"{method} completion callback anchor missing")
 
 rep(
 """        onSessionElapsed = { seconds -> recordSession(seconds) }
@@ -625,7 +612,7 @@ rep(
         if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
         GuitarAudioEngine.stopAll()
     }""",
-"""    private fun stopRhythm() {
+"""    private fun stopRhythm(countAsCompleted: Boolean = true) {
         val started = rhythmStartedAt
         rhythmStartedAt = 0L
         rhythmRunning = false
@@ -635,7 +622,7 @@ rep(
         rhythmThread = null
         completedPracticeSeconds(started)?.let { elapsedSeconds ->
             onSessionElapsed?.invoke(elapsedSeconds)
-            onRhythmCompleted?.invoke()
+            if (countAsCompleted) onRhythmCompleted?.invoke()
         }
         GuitarAudioEngine.stopAll()
     }""",
