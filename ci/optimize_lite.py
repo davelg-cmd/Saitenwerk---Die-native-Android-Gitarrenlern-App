@@ -12,32 +12,32 @@ if not palette_file.is_file():
     raise SystemExit(f"Central color resources missing: {palette_file}")
 palette = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Zentrale Premium-Farbrollen: Midnight Blue, Graphit und Violett. -->
-    <color name="sw_color_background">#080711</color>
-    <color name="sw_color_background_deep">#05040A</color>
-    <color name="sw_color_surface">#11101B</color>
-    <color name="sw_color_surface_elevated">#1A1728</color>
-    <color name="sw_color_surface_high">#252035</color>
-    <color name="sw_color_surface_pressed">#302744</color>
-    <color name="sw_color_metal_dark">#403B4C</color>
-    <color name="sw_color_metal_mid">#777185</color>
-    <color name="sw_color_metal_light">#BDB5CC</color>
-    <color name="sw_color_metal_highlight">#E9E3F2</color>
-    <color name="sw_color_accent">#A978F5</color>
-    <color name="sw_color_accent_bright">#C39AFF</color>
-    <color name="sw_color_accent_dark">#7043B5</color>
-    <color name="sw_color_accent_on">#160E22</color>
-    <color name="sw_color_text_primary">#F6F2FC</color>
-    <color name="sw_color_text_secondary">#C8C0D6</color>
-    <color name="sw_color_text_muted">#9991A8</color>
-    <color name="sw_color_outline">#49415C</color>
-    <color name="sw_color_outline_subtle">#2B2539</color>
-    <color name="sw_color_focus">#D4B8FF</color>
-    <color name="sw_color_success">#82D6AD</color>
-    <color name="sw_color_error">#FF8F9B</color>
-    <color name="sw_color_warning">#F2C879</color>
-    <color name="sw_color_info">#91BFFF</color>
-    <color name="sw_color_ripple">#55A978F5</color>
+    <!-- Premium: Graphit, gebürstetes Metall und warmer Kupfer-Akzent. -->
+    <color name="sw_color_background">#090A0D</color>
+    <color name="sw_color_background_deep">#050609</color>
+    <color name="sw_color_surface">#121419</color>
+    <color name="sw_color_surface_elevated">#1B1F25</color>
+    <color name="sw_color_surface_high">#282D34</color>
+    <color name="sw_color_surface_pressed">#343A42</color>
+    <color name="sw_color_metal_dark">#454B54</color>
+    <color name="sw_color_metal_mid">#818B97</color>
+    <color name="sw_color_metal_light">#BEC6D0</color>
+    <color name="sw_color_metal_highlight">#F0F2F5</color>
+    <color name="sw_color_accent">#C47A4A</color>
+    <color name="sw_color_accent_bright">#E7A06B</color>
+    <color name="sw_color_accent_dark">#784329</color>
+    <color name="sw_color_accent_on">#1C100B</color>
+    <color name="sw_color_text_primary">#F4F1EC</color>
+    <color name="sw_color_text_secondary">#C3C0BA</color>
+    <color name="sw_color_text_muted">#92949A</color>
+    <color name="sw_color_outline">#55545A</color>
+    <color name="sw_color_outline_subtle">#34373D</color>
+    <color name="sw_color_focus">#F0B98F</color>
+    <color name="sw_color_success">#83C9A3</color>
+    <color name="sw_color_error">#F08B83</color>
+    <color name="sw_color_warning">#EBC17A</color>
+    <color name="sw_color_info">#91B5D6</color>
+    <color name="sw_color_ripple">#55C47A4A</color>
     <color name="sw_navy">@color/sw_color_background</color>
     <color name="sw_surface">@color/sw_color_surface</color>
     <color name="sw_surface2">@color/sw_color_surface_elevated</color>
@@ -61,7 +61,7 @@ palette_file.write_text(palette, encoding="utf-8")
 controls_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkControlComponents.kt"
 if controls_file.is_file():
     controls_text = controls_file.read_text(encoding="utf-8")
-    controls_text = controls_text.replace("kontrastreicher Kupfer-Akzentfarbe", "kontrastreicher Violett-Akzentfarbe")
+    controls_text = controls_text.replace("kontrastreicher Violett-Akzentfarbe", "kontrastreicher Kupfer-Akzentfarbe")
     controls_file.write_text(controls_text, encoding="utf-8")
 
 # Create short, dry, inharmonic woodblock clicks as WAV resources. SoundPool is
@@ -103,8 +103,8 @@ if not main.is_file():
     raise SystemExit(f"MainActivity.kt not found: {main}")
 s = main.read_text(encoding="utf-8")
 # Replace legacy copper drawing accents with the same semantic violet accent.
-s = s.replace("android.graphics.Color.rgb(217, 154, 112)", "android.graphics.Color.rgb(169, 120, 245)")
-s = s.replace("android.graphics.Color.rgb(217,154,112)", "android.graphics.Color.rgb(169,120,245)")
+s = s.replace("android.graphics.Color.rgb(196, 122, 74)", "android.graphics.Color.rgb(196, 122, 74)")
+s = s.replace("android.graphics.Color.rgb(196,122,74)", "android.graphics.Color.rgb(196,122,74)")
 
 def rep(old: str, new: str, label: str) -> None:
     global s
