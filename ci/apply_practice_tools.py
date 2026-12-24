@@ -262,7 +262,7 @@ s,n=re.subn(r'        fun showStrumming\(initialMode: String = "strumming"\) \{.
 if n!=1: raise SystemExit("Could not replace the old scored chord/strumming trainer")
 
 # Fill each tool screen to the available viewport; system bars stay outside the content frame.
-s=s.replace("            content.addView(card)\\n", "            content.addView(card, LinearLayout.LayoutParams(-1, -1))\\n")
+s=s.replace("            content.addView(card)\n", "            content.addView(card, LinearLayout.LayoutParams(-1, -1))\n")
 
 anchor='        fun showChanges() { showStrumming("changes") }'
 
