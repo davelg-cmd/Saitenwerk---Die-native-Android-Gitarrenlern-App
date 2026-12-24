@@ -143,9 +143,16 @@ for name, quality, fret_text, base, finger_text in shapes:
     if name == "Bb": continue
     frets = [int(x.strip()) for x in fret_text.split(",")]
     fingers = [int(x.strip()) for x in finger_text.split(",")]
-    if name in {"C","G","D","A","E","Am","Em","Dm"}: stage = "Anfänger"
-    elif name in {"C6","Am6","Eaug","Edim7","Hmaj7","Bbmaj7","Amaj7","Emaj7","Dmaj7","Cmaj7","Hadd9","Fadd9","A9"} or quality == "Vermindert" or name.endswith("aug"): stage = "Experte"
-    elif quality == "Power-Akkord" or int(base or 1) > 1 or (any(f > 0 for f in frets) and min(f for f in frets if f > 0) > 0 and fingers.count(1) >= 3): stage = "Fortgeschritten"
+    lower_quality = quality.lower()
+    barre = fingers.count(1) >= 3
+    movable = int(base or 1) > 1 or (any(f > 0 for f in frets) and min(f for f in frets if f > 0) > 0 and barre)
+    complex_extension = bool(re.search(r"(maj7|m7b5|dim|aug|add9|add11|add13|sus2|sus4|6|7|9|11|13|#5|b5)", name, re.I)) or any(
+        term in lower_quality for term in ("vermindert", "übermäßig", "erweitert", "alteriert", "major-sept", "moll-sept")
+    )
+    complex_shape = (barre and len([f for f in fingers if f > 0]) >= 4) or (len(set(f for f in fingers if f > 0)) >= 4 and int(base or 1) > 1)
+    if complex_extension or complex_shape or "vermindert" in lower_quality or "übermäßig" in lower_quality: stage = "Experte"
+    elif name in {"C","G","D","A","E","Am","Em","Dm"}: stage = "Anfänger"
+    elif "power" in lower_quality or movable or barre: stage = "Fortgeschritten"
     else: stage = "Fortgeschrittene Anfänger"
     unique[name] = stage
 counts = {stage: sum(v == stage for v in unique.values()) for stage in ["Anfänger","Fortgeschrittene Anfänger","Fortgeschritten","Experte"]}
