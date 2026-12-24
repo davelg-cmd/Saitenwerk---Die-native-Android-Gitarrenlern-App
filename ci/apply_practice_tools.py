@@ -116,81 +116,214 @@ helpers=r'''        fun showFretboardNavigator() {
 '''
 s=s.replace(anchor,helpers+anchor)
 
-# One automatic free-play mode: chord changes and strumming playback run together.
-s=s.replace('var trainingMode = initialMode','var trainingMode = "strumming"',1)
-s=s.replace('val modeButton = a.button(if (trainingMode == "changes") "Trainingsmodus · Akkordwechsel" else "Trainingsmodus · Schlagmuster")','val modeButton = a.button("Freies Akkordspiel").apply { visibility = View.GONE }',1)
-# Keep chord sequence and diagram visible alongside the selected strumming pattern.
-pat=r'            fun updateTrainingModeUi\(\) \{.*?\n            \}\n            modeButton\.setOnClickListener \{.*?\n            \}\n            chordButton\.setOnClickListener'
-rep='''            fun updateTrainingModeUi() {
-                levelButton.visibility = View.GONE
-                patternButton.visibility = View.VISIBLE
-                beatRow.visibility = View.VISIBLE
-                gestureHint.visibility = View.GONE
-                chordSequenceLabel.visibility = View.VISIBLE
-                chordDiagram.visibility = View.VISIBLE
-                timing.visibility = View.GONE
-                status.text = "Akkordfolge und Schlagmuster werden automatisch abgespielt."
+
+# Make all exercise screens full-screen and remove performance tracking.
+once('    fun openSettings() {\n        navigateTo(SettingsFragment())\n    }',
+'''    fun openSettings() {
+        navigateTo(SettingsFragment())
+    }
+
+    fun setPracticeFullscreen(enabled: Boolean) {
+        bottomNav?.visibility = if (enabled) View.GONE else View.VISIBLE
+    }''',"fullscreen navigation")
+once('''    fun enterLearnSubscreen() {
+        learnSubscreenOpen = true
+    }''',
+'''    fun enterLearnSubscreen() {
+        learnSubscreenOpen = true
+        (activity as? MainActivity)?.setPracticeFullscreen(true)
+        view?.setPadding(0, 0, 0, 0)
+    }''',"fullscreen enter")
+once('''        learnSubscreenOpen = false
+        finishQuizSession()''',
+'''        learnSubscreenOpen = false
+        (activity as? MainActivity)?.setPracticeFullscreen(false)
+        finishQuizSession()''',"fullscreen destroy")
+s=s.replace('''        onSessionElapsed = { seconds -> recordSession(seconds) }
+        onRhythmCompleted = {
+            prefs.edit().putInt("learn_skill_rhythm", prefs.getInt("learn_skill_rhythm", 0) + 1).apply()
+        }
+        onStrumCompleted = { mode ->
+            val key = if (mode == "changes") "learn_skill_changes" else "learn_skill_strum"
+            prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
+        }''','''        onSessionElapsed = null
+        onRhythmCompleted = null
+        onStrumCompleted = null''',1)
+anchor='''        fun panel(heading: String, description: String): Pair<MaterialCardView, LinearLayout> {'''
+once(anchor,'''        fun addToolBackButton() {
+            content.addView(a.button("←  Übungstools").apply {
+                setOnClickListener { overviewAction?.invoke() }
+            }, LinearLayout.LayoutParams(-1, a.dp(48)).apply { bottomMargin = a.dp(8) })
+        }
+
+'''+anchor,"tool back button")
+for fn in ["showQuiz()","showRhythm()","showStrumming(initialMode: String = \"strumming\")","showFretboard()","showFretboardNavigator()","showTransposer()","showScaleFinder()"]:
+    start=s.find("fun "+fn)
+    if start<0: continue
+    end=s.find("\n        fun ",start+5)
+    if end<0: end=len(s)
+    part=s[start:end]
+    if "content.removeAllViews()" in part and "addToolBackButton()" not in part:
+        part=part.replace("content.removeAllViews()","content.removeAllViews()\n            addToolBackButton()",1)
+        s=s[:start]+part+s[end:]
+once('''        overviewAction = {
+            learnSubscreenOpen = false''',
+'''        overviewAction = {
+            learnSubscreenOpen = false
+            a.setPracticeFullscreen(false)
+            root.setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(28))''',"overview restore")
+s=s.replace('stopRhythm()','stopRhythm(countAsCompleted = false)')
+s=s.replace('stopStrumming()','stopStrumming(countAsCompleted = false)')
+s=s.replace('private fun stopStrumming(countAsCompleted: Boolean = true)','private fun stopStrumming(countAsCompleted: Boolean = false)')
+s=s.replace('private fun stopRhythm(countAsCompleted: Boolean = true)','private fun stopRhythm(countAsCompleted: Boolean = false)')
+freeplay = r'''        fun showStrumming(initialMode: String = "strumming") {
+            enterLearnSubscreen()
+            finishQuizSession()
+            stopRhythm(countAsCompleted = false)
+            stopStrumming(countAsCompleted = false)
+            content.removeAllViews()
+            addToolBackButton()
+            val (card, box) = panel("Freies Akkordspiel", "Akkordfolge und Schlagmuster laufen gemeinsam. Stelle Tempo und Takt ein und spiele frei mit – ohne Punkte, Zeitdruck oder Bewertung.")
+            val patterns = linkedMapOf(
+                "Einfach · Abschläge" to listOf("↓","↓","↓","↓"),
+                "Wechsel · ↓ ↑" to listOf("↓","↑","↓","↑"),
+                "Pop · ↓ ↓ ↑ ↑ ↓ ↑" to listOf("↓","↓","↑","↑","↓","↑"),
+                "Achtel · ↓ ↑ × 8" to listOf("↓","↑","↓","↑","↓","↑","↓","↑"),
+                "Akustik · ↓ ↓ ↑ ↓ ↑" to listOf("↓","↓","↑","↓","↑"),
+                "Offbeat · mit Pausen" to listOf("↓","↑","·","↑","↓","↑","·","↑")
+            )
+            var selectedName = prefs.getString("learn_strum_pattern", patterns.keys.first()) ?: patterns.keys.first()
+            var selected = patterns[selectedName] ?: patterns.values.first()
+            val rawOrder = prefs.getString("learn_training_chords_ordered", null) ?: prefs.getString("learn_strum_chords_ordered", null)
+            val saved = rawOrder?.let { raw -> runCatching { org.json.JSONArray(raw).let { arr -> (0 until arr.length()).map { arr.getString(it) } } }.getOrNull() }
+                ?: prefs.getStringSet("learn_strum_chords", null)?.toList()
+            val chordNames = (saved ?: listOf("C","G","Am","F")).distinct()
+                .filter { name -> ChordLibrary.all.any { it.name == name } }
+                .ifEmpty { listOf(ChordLibrary.all.first().name) }.toMutableList()
+            var chords = chordNames.mapNotNull { name -> ChordLibrary.all.firstOrNull { it.name == name } }
+            var meter = prefs.getString("learn_training_meter", prefs.getString("learn_strum_meter","4/4")) ?: "4/4"
+            if (meter !in listOf("2/4","3/4","4/4","6/8")) meter = "4/4"
+            var bpm = prefs.getInt("learn_training_bpm",prefs.getInt("learn_strum_bpm",80)).coerceIn(50,160)
+            val chordButton = a.button("Akkordfolge · "+chordNames.joinToString(" – "))
+            val sequence = TextView(a).apply { text=chordNames.joinToString("   →   "); textSize=19f; gravity=Gravity.CENTER; setTextColor(a.getColor(R.color.sw_color_accent_bright)); setPadding(0,a.dp(8),0,a.dp(8)) }
+            val diagram = ChordDiagramView(a,chords.firstOrNull())
+            val patternButton = a.button(selectedName)
+            val meterButton = a.button("Taktart · "+meter)
+            val tempo = TextView(a).apply { text="Tempo · $bpm BPM"; textSize=15f; setTextColor(a.getColor(R.color.sw_color_text_primary)) }
+            val slider = SeekBar(a).apply { max=110; progress=bpm-50 }.also { SaitenwerkControlComponents.styleSeekBar(a,it) }
+            val beats = LinearLayout(a).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+            val status = TextView(a).apply { text="Bereit zum freien Üben"; gravity=Gravity.CENTER; textSize=13f; setTextColor(a.getColor(R.color.sw_color_text_secondary)); setPadding(0,a.dp(8),0,a.dp(8)) }
+            val start = a.button("Wiedergabe starten")
+            box.addView(chordButton,LinearLayout.LayoutParams(-1,a.dp(48)).apply { bottomMargin=a.dp(5) })
+            box.addView(sequence,LinearLayout.LayoutParams(-1,-2))
+            box.addView(diagram,LinearLayout.LayoutParams(-1,a.dp(185)))
+            box.addView(patternButton,LinearLayout.LayoutParams(-1,a.dp(48)).apply { topMargin=a.dp(8); bottomMargin=a.dp(5) })
+            box.addView(meterButton,LinearLayout.LayoutParams(-1,a.dp(48)).apply { bottomMargin=a.dp(5) })
+            box.addView(beats,LinearLayout.LayoutParams(-1,a.dp(66)))
+            box.addView(tempo); box.addView(slider,LinearLayout.LayoutParams(-1,a.dp(48)))
+            box.addView(status); box.addView(start,LinearLayout.LayoutParams(-1,a.dp(50)))
+            fun drawBeats(active:Int=-1) {
+                beats.removeAllViews()
+                selected.forEachIndexed { index, symbol ->
+                    beats.addView(TextView(a).apply {
+                        text=symbol; gravity=Gravity.CENTER; textSize=if(index==active) 34f else 25f
+                        setTextColor(a.getColor(if(index==active) R.color.sw_color_accent_bright else R.color.sw_color_text_secondary))
+                    },LinearLayout.LayoutParams(0,-1,1f))
+                }
             }
-            chordButton.setOnClickListener'''
-s,n=re.subn(pat,rep,s,count=1,flags=re.S)
-if n!=1: raise SystemExit("Could not unify the two trainer modes")
-# Remove all evaluation / achievement displays from the free-play screen.
-anchor='''            box.addView(start, LinearLayout.LayoutParams(-1, a.dp(48)).apply { topMargin = a.dp(4) })'''
-if s.count(anchor)!=1: raise SystemExit("Free-play layout anchor missing")
-s=s.replace(anchor,anchor+'''
-            box.removeView(modeButton)
-            box.removeView(levelButton)
-            box.removeView(gestureHint)
-            box.removeView(roundLabel)
-            box.removeView(timing)
-            box.removeView(stats)''',1)
-# Free play has no manual timing gesture, score, streak or hit counter.
-s,n=re.subn(r'            fun userHit\(direction: String\) \{.*?\n            \}\n\n            var gestureStartX.*?\n            \}\n\n            start\.setOnClickListener', '            start.setOnClickListener', s,count=1,flags=re.S)
-if n!=1: raise SystemExit("Could not remove score and gesture evaluation")
-# The single playback button only starts or stops the automatic accompaniment.
-old='''                if (phase == "play") {
-                    if (trainingMode == "strumming") {
-                        prefs.edit().putInt("learn_strum_best_score", maxOf(sessionBest, score))
-                            .putInt("learn_strum_best_rounds", maxOf(roundBest, round))
-                            .putInt("learn_strum_best_combo", maxOf(prefs.getInt("learn_strum_best_combo", 0), bestCombo)).apply()
-                        sessionBest = maxOf(sessionBest, score); roundBest = maxOf(roundBest, round)
-                    } else prefs.edit().putInt("chord_training_best_streak", maxOf(prefs.getInt("chord_training_best_streak", 0), round)).apply()
-                    resumeStrummingOnForeground = false
-                    resumeStrummingAction = null
-                    stopStrumming()
-                    phase = "ready"
-                    start.text = "Training starten"
-                    status.text = "Pausiert · " + score + " Punkte"
-                    return@setOnClickListener
+            fun saveChordOrder() {
+                val json=org.json.JSONArray(chordNames).toString()
+                prefs.edit().putString("learn_training_chords_ordered",json).putString("learn_strum_chords_ordered",json)
+                    .putStringSet("learn_strum_chords",chordNames.toSet()).putStringSet("chord_training_selected_chords",chordNames.toSet()).apply()
+                chords=chordNames.mapNotNull { name -> ChordLibrary.all.firstOrNull { it.name==name } }
+                chordButton.text="Akkordfolge · "+chordNames.joinToString(" – ")
+                sequence.text=chordNames.joinToString("   →   ")
+                diagram.setChord(chords.firstOrNull())
+            }
+            chordButton.setOnClickListener {
+                if(strumRunning) return@setOnClickListener
+                val names=ChordLibrary.all.map { it.name }.toTypedArray()
+                val checked=BooleanArray(names.size) { names[it] in chordNames }
+                val order=chordNames.toMutableList()
+                SaitenwerkInputComponents.dialogBuilder(a).setTitle("Akkordfolge auswählen")
+                    .setMultiChoiceItems(names,checked) { _,which,isChecked ->
+                        if(isChecked) { if(names[which] !in order) order.add(names[which]) } else order.remove(names[which])
+                    }.setPositiveButton("Übernehmen") { dialog,_ ->
+                        val chosen=order.filter { name -> val i=names.indexOf(name); i>=0 && checked[i] }
+                        if(chosen.isNotEmpty()) { chordNames.clear(); chordNames.addAll(chosen); saveChordOrder() }
+                        dialog.dismiss()
+                    }.setNegativeButton("Abbrechen",null).show()
+            }
+            patternButton.setOnClickListener {
+                if(strumRunning) return@setOnClickListener
+                val names=patterns.keys.toTypedArray()
+                SaitenwerkInputComponents.dialogBuilder(a).setTitle("Schlagmuster auswählen")
+                    .setSingleChoiceItems(names,names.indexOf(selectedName).coerceAtLeast(0)) { dialog,which ->
+                        selectedName=names[which]; selected=patterns[selectedName]?:selected
+                        prefs.edit().putString("learn_strum_pattern",selectedName).apply()
+                        patternButton.text=selectedName; drawBeats(); dialog.dismiss()
+                    }.setNegativeButton("Abbrechen",null).show()
+            }
+            meterButton.setOnClickListener {
+                if(strumRunning) return@setOnClickListener
+                val meters=arrayOf("2/4","3/4","4/4","6/8")
+                SaitenwerkInputComponents.dialogBuilder(a).setTitle("Taktart auswählen")
+                    .setSingleChoiceItems(meters,meters.indexOf(meter).coerceAtLeast(0)) { dialog,which ->
+                        meter=meters[which]; meterButton.text="Taktart · "+meter
+                        prefs.edit().putString("learn_training_meter",meter).putString("learn_strum_meter",meter).apply()
+                        dialog.dismiss()
+                    }.setNegativeButton("Abbrechen",null).show()
+            }
+            slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(v:SeekBar?,p:Int,from:Boolean) {
+                    bpm=50+p; tempo.text="Tempo · $bpm BPM"
+                    prefs.edit().putInt("learn_training_bpm",bpm).putInt("learn_strum_bpm",bpm).apply()
                 }
+                override fun onStartTrackingTouch(v:SeekBar?) {}
+                override fun onStopTrackingTouch(v:SeekBar?) {}
+            })
+            var step=-1
+            var bar=0
+            var task:Runnable?=null
+            fun startPlayback() {
+                if(strumRunning) return
+                strumRunning=true; strumStartedAt=android.os.SystemClock.elapsedRealtime()
+                strumHandler=Handler(Looper.getMainLooper())
+                start.text="Wiedergabe stoppen"
+                task=object:Runnable {
+                    override fun run() {
+                        if(!strumRunning) return
+                        val stepsPerBar=when(meter) { "2/4"->4; "3/4"->6; "6/8"->6; else->8 }
+                        step++
+                        if(step>=stepsPerBar) { step=0; bar++ }
+                        val chord=chords[bar%chords.size]
+                        sequence.text="Jetzt: "+chord.name+"    →    Danach: "+chords[(bar+1)%chords.size].name
+                        diagram.setChord(chord)
+                        val patternIndex=step%selected.size
+                        drawBeats(patternIndex)
+                        val direction=selected[patternIndex]
+                        if(direction!="·") GuitarAudioEngine.playChord(a,chord,downstroke=direction=="↓",volume=if(step==0) 0.82f else 0.62f)
+                        status.text="Takt "+(bar+1)+" · "+chord.name+" · Schlag "+(step+1)+"/"+stepsPerBar
+                        val interval=if(meter=="6/8") 20000L/bpm else 30000L/bpm
+                        strumHandler?.postDelayed(this,interval.coerceAtLeast(40L))
+                    }
+                }
+                strumHandler?.post(task!!)
+            }
+            start.setOnClickListener {
+                if(strumRunning) {
+                    stopStrumming(countAsCompleted=false)
+                    start.text="Wiedergabe starten"; status.text="Pausiert · jederzeit fortsetzbar"
+                } else {
+                    step=-1; bar=0; activeStrumMode="freeplay"
+                    status.text="Freies Akkordspiel läuft"; startPlayback()
+                }
+            }
+            drawBeats()
+            content.addView(card)
+        }
 
-                if (trainingMode == "changes" && selectedChords.size < 2) {
-                    android.widget.Toast.makeText(a, "Wähle zuerst mindestens zwei Akkorde aus.", android.widget.Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                if (trainingMode == "changes") prefs.edit()
-                    .putInt("chord_training_sessions", prefs.getInt("chord_training_sessions", 0) + 1).apply()
-                activeStrumMode = trainingMode'''
-new='''                if (phase == "play") {
-                    resumeStrummingOnForeground = false
-                    resumeStrummingAction = null
-                    stopStrumming(countAsCompleted = false)
-                    phase = "ready"
-                    start.text = "Wiedergabe starten"
-                    status.text = "Wiedergabe pausiert"
-                    return@setOnClickListener
-                }
-                activeStrumMode = "freeplay"'''
-if(s.count(old)!=1) throw new Error("Free-play start/stop block anchor count "+s.count(old));
-s=s.replace(old,new,1)
-s=s.replace('val interval = (if (trainingMode == "changes" && selectedMeter == "6/8") 90000L / bpm else 60000L / bpm / (if (trainingMode == "changes") 1 else 2)).coerceAtLeast(100L)','val interval = (if (selectedMeter == "6/8") 20000L / bpm else 30000L / bpm).coerceAtLeast(100L)',1)
-s=s.replace('val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar','val stepsPerBar = if (selectedMeter == "6/8") 6 else beatsPerBar * 2',1)
-s=s.replace('start.text = "Training stoppen"','start.text = "Wiedergabe stoppen"',2)
-s=s.replace('status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"','status.text = "Freies Akkordspiel läuft"',2)
-s=s.replace('start.text = "Training starten"','start.text = "Wiedergabe starten"',1)
-# Hide obsolete score state from source-generated UI and ensure no completion callback is awarded.
-s=s.replace('stopStrumming(countAsCompleted = false)','stopStrumming(countAsCompleted = false)')
-
+'''
 for rel in ["app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt","app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt","app/src/main/res/drawable-nodpi/coach_portrait.jpg"]:
  p=root/rel
  if p.exists(): p.unlink()
