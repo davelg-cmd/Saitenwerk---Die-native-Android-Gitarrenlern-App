@@ -2,7 +2,7 @@
 
 ## 1. Produktziel
 
-Die gesamte vorhandene Saitenwerk-Lite-App erhält eine einheitliche, hochwertige visuelle Identität. Referenz ist das vom Nutzer bestätigte dunkle, moderne Rock-/Metal-Design mit Mitternachtsblau, Violettakzenten und einer erwachsenen, tätowierten Metal-Gitarrentrainerin.
+Die gesamte vorhandene Saitenwerk-Lite-App erhält eine einheitliche, hochwertige visuelle Identität. Referenz ist das vom Nutzer bestätigte dunkle, moderne Rock-/Metal-Design mit Mitternachtsblau, Kupferakzenten und einer erwachsenen, tätowierten Metal-Gitarrentrainerin.
 
 Die Gestaltung muss hochwertig, klar, musikalisch und alltagstauglich sein. Sie darf weder wie ein generisches Gaming-Dashboard noch wie eine überladene Streaming-App wirken.
 
@@ -10,7 +10,7 @@ Die Gestaltung muss hochwertig, klar, musikalisch und alltagstauglich sein. Sie 
 
 - Grundflächen: tiefes Mitternachtsblau und kühles Anthrazit statt reinem Schwarz.
 - Karten: leicht abgesetzte dunkle Blau-/Graphitflächen mit feinen Konturen und zurückhaltender Tiefenwirkung.
-- Akzent: sattes Violett für aktive Zustände, Fortschritt und wichtige Aktionen; sparsame helle Akzente für Fokus und Lesbarkeit.
+- Akzent: sattes Kupfer für aktive Zustände, Fortschritt und wichtige Aktionen; sparsame helle Akzente für Fokus und Lesbarkeit.
 - Typografie: klare, gut lesbare Sans-Serif; musikalische Messwerte dürfen eine eigene tabellarische Zifferndarstellung erhalten.
 - Formen: konsistente Radien, definierte Innenabstände, klare Hierarchie und ausreichend große Touch-Ziele.
 - Bewegung: kurze, ruhige Übergänge; keine dauernden Glows, Partikeleffekte oder dekorativen Animationen.
@@ -95,3 +95,12 @@ Jeder Entwicklungsblock muss:
 - Keine kostenpflichtigen KI-Dienste oder verpflichtenden Konten.
 - Keine Rückkehr entfernter Lite-Funktionen wie Songbook, PDF/OCR oder YouTube-OAuth.
 - Keine Veränderung der bestätigten Metronom-, 6/8- oder Audio-Lifecycle-Implementierung ohne separaten Fehlernachweis.
+
+
+## Premium-Oberflächen – verbindlicher Stand
+- Primäraktionen: gebürsteter Kupfer-Metallverlauf mit heller Innenkante, dunklerem Pressed-State und klarer Beschriftung.
+- Sekundäraktionen: kühler Stahl-/Graphitverlauf mit feiner Kupferkontur.
+- Karten: mehrschichtige Graphitflächen, dezente Metallreflexion, Kupferkontur und konsistente Elevation.
+- Flächen und Bedienelemente verwenden gemeinsame Komponenten; keine uneinheitlichen Standard-Android-Buttons.
+- Der Look soll hochwertig und instrumentenartig wirken, nicht neonfarben oder überladen.
+- Avatar-Assets dürfen nicht durch eine beliebige Ersatzfigur vorgetäuscht werden. Das echte freigegebene Porträt muss als Drawable eingebunden sein, bevor die Avatarfläche sichtbar wird.
