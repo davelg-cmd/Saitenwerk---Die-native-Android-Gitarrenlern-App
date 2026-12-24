@@ -309,7 +309,7 @@ object SaitenwerkAiCoachClient {
                     history.put(JSONObject().put("role", role).put("content", content))
                 }
                 val payload = JSONObject().put("messages", history).put("exercise_context", exerciseContext.take(3000))
-                connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 15000
                     readTimeout = 40000
@@ -317,9 +317,10 @@ object SaitenwerkAiCoachClient {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
                 }
-                connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
-                val status = connection.responseCode
-                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                connection = conn
+                conn.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+                val status = conn.responseCode
+                val stream = if (status in 200..299) conn.inputStream else conn.errorStream
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 if (status !in 200..299) {
                     val detail = runCatching { JSONObject(body).optString("detail") }.getOrNull()
