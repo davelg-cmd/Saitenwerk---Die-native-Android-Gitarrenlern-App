@@ -102,7 +102,10 @@ main = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 if not main.is_file():
     raise SystemExit(f"MainActivity.kt not found: {main}")
 s = main.read_text(encoding="utf-8")
-# Replace legacy copper drawing accents with the same semantic violet accent.\ns = s.replace("android.graphics.Color.rgb(217, 154, 112)", "android.graphics.Color.rgb(169, 120, 245)")\ns = s.replace("android.graphics.Color.rgb(217,154,112)", "android.graphics.Color.rgb(169,120,245)")\n
+# Replace legacy copper drawing accents with the same semantic violet accent.
+s = s.replace("android.graphics.Color.rgb(217, 154, 112)", "android.graphics.Color.rgb(169, 120, 245)")
+s = s.replace("android.graphics.Color.rgb(217,154,112)", "android.graphics.Color.rgb(169,120,245)")
+
 def rep(old: str, new: str, label: str) -> None:
     global s
     count = s.count(old)

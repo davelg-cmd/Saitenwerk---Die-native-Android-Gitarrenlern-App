@@ -117,8 +117,8 @@ jobs:
         with:
           name: Saitenwerk-Development-Lint-Report
           path: |
-            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-debug.html
-            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-debug.xml
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-release.html
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-release.xml
           if-no-files-found: warn
           retention-days: 14
 
