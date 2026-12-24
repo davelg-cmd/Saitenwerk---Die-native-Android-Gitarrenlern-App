@@ -107,6 +107,7 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
     private var idleBreath: ValueAnimator? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var activeSpeechText: String = ""
     private val portraitId = resources.getIdentifier("coach_portrait", "drawable", context.packageName)
         .takeIf { it != 0 } ?: resources.getIdentifier("saitenwerk_coach_portrait", "drawable", context.packageName)
     var coachState: CoachState = CoachState.IDLE
@@ -136,7 +137,19 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
                     tts?.setPitch(1.02f)
                     tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) { post { setCoachState(CoachState.SPEAKING) } }
-                        override fun onDone(utteranceId: String?) { post { setCoachState(CoachState.IDLE) } }
+                        override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                            val spoken = activeSpeechText.substring(start.coerceIn(0, activeSpeechText.length), end.coerceIn(0, activeSpeechText.length))
+                            val vowels = spoken.count { it.lowercaseChar() in "aäeéiíoöuüy" }
+                            val opening = when {
+                                spoken.isBlank() -> 0.08f
+                                vowels == 0 -> 0.12f
+                                vowels >= 3 -> 0.92f
+                                vowels == 2 -> 0.68f
+                                else -> 0.38f
+                            }
+                            post { faceMotion.setSpeechMouth(opening) }
+                        }
+                        override fun onDone(utteranceId: String?) { post { faceMotion.setSpeechMouth(0f); setCoachState(CoachState.IDLE) } }
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) { post { setCoachState(CoachState.IDLE) } }
                     })
@@ -148,6 +161,7 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
 
     fun speak(text: String) {
         if (portraitId == 0 || text.isBlank()) return
+        activeSpeechText = text
         setCoachState(CoachState.SPEAKING)
         status.text = "Ich erkläre dir das"
         if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "saitenwerk-coach-" + System.nanoTime().toString())
@@ -210,13 +224,17 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
         var coachState = CoachState.IDLE
             set(value) {
                 field = value; mouthAnimator?.cancel()
-                if (value == CoachState.SPEAKING || value == CoachState.EXPLAINING) {
-                    mouthAnimator = ValueAnimator.ofFloat(0f, .9f, .18f, .72f, .05f).apply {
-                        duration = 520; repeatCount = ValueAnimator.INFINITE
-                        addUpdateListener { mouth = it.animatedValue as Float; invalidate() }; start()
-                    }
-                } else { mouth = 0f; invalidate() }
+                if (value != CoachState.SPEAKING && value != CoachState.EXPLAINING) mouth = 0f
+                invalidate()
             }
+        fun setSpeechMouth(amount: Float) {
+            mouthAnimator?.cancel()
+            mouthAnimator = ValueAnimator.ofFloat(mouth, amount.coerceIn(0f, 1f)).apply {
+                duration = 105L
+                addUpdateListener { mouth = it.animatedValue as Float; invalidate() }
+                start()
+            }
+        }
         private val blinkTask = object : Runnable {
             override fun run() {
                 if (coachState == CoachState.IDLE || coachState == CoachState.LISTENING) {
@@ -1226,6 +1244,7 @@ checks = {
     "metal primary and secondary buttons are installed": "F0B98F" in (root / "app/src/main/res/drawable/sw_button_primary_background.xml").read_text() and "626B76" in (root / "app/src/main/res/drawable/sw_button_secondary_background.xml").read_text(),
     "shared cards use copper outline and deeper elevation": "sw_color_accent_dark" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text(),
     "shared controls use accessible text and copper palette": "sw_color_text_primary" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text() and "#C47A4A" in colors,
+    "coach mouth follows Android TTS spoken text ranges": "override fun onRangeStart" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text() and "setSpeechMouth(opening)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
