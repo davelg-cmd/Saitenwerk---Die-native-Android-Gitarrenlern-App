@@ -180,12 +180,16 @@ for fn in ["showQuiz()","showRhythm()","showStrumming(initialMode: String = \"st
     if "content.removeAllViews()" in part and "addToolBackButton()" not in part:
         part=part.replace("content.removeAllViews()","content.removeAllViews()\n            addToolBackButton()",1)
         s=s[:start]+part+s[end:]
-once('''        overviewAction = {
-            learnSubscreenOpen = false''',
-'''        overviewAction = {
+overview_old = '''        overviewAction = {
+            learnSubscreenOpen = false
+            finishQuizSession();'''
+overview_new = '''        overviewAction = {
             learnSubscreenOpen = false
             a.setPracticeFullscreen(false)
-            root.setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(28))''',"overview restore")
+            root.setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(28))
+            finishQuizSession();'''
+if overview_old not in s: raise SystemExit("overview restore anchor missing")
+s=s.replace(overview_old,overview_new,1)
 s=s.replace('stopRhythm()','stopRhythm(countAsCompleted = false)')
 s=s.replace('stopStrumming()','stopStrumming(countAsCompleted = false)')
 s=s.replace('private fun stopStrumming(countAsCompleted: Boolean = true)','private fun stopStrumming(countAsCompleted: Boolean = false)')
