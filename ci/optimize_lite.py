@@ -61,6 +61,17 @@ palette_file.write_text(palette, encoding="utf-8")
 
 # Premium brushed-metal controls and graphite cards used by shared native components.
 res = root / "app/src/main/res"
+# The portrait is stored at repository-level assets/ and injected into the
+# extracted Android project at build time. Keep it in drawable-nodpi so the
+# original photographic resolution is not density-scaled by Android.
+repo_root = Path(__file__).resolve().parents[1]
+portrait_source = repo_root / "assets/1798123977060.jpg"
+if not portrait_source.is_file() or portrait_source.stat().st_size < 10000:
+    raise SystemExit(f"Coach portrait missing or unexpectedly small: {portrait_source}")
+portrait_target = res / "drawable-nodpi/coach_portrait.jpg"
+portrait_target.parent.mkdir(parents=True, exist_ok=True)
+portrait_target.write_bytes(portrait_source.read_bytes())
+print("COACH PORTRAIT: integrated as R.drawable.coach_portrait")
 drawable = res / "drawable"
 (drawable / "sw_button_primary_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
@@ -1024,7 +1035,7 @@ checks = {
     "graphite-copper palette is applied centrally": all(token in colors for token in ("#090A0D", "#121419", "#C47A4A", "#E7A06B", "#F4F1EC")),
     "metal primary and secondary buttons are installed": "F0B98F" in (root / "app/src/main/res/drawable/sw_button_primary_background.xml").read_text() and "626B76" in (root / "app/src/main/res/drawable/sw_button_secondary_background.xml").read_text(),
     "shared cards use copper outline and deeper elevation": "sw_color_accent_dark" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text(),
-    "instrument copper drawing accents restored": "Color.rgb(196, 122, 74)" in s or "Color.rgb(196,122,74)" in s,
+    "instrument copper drawing accents follow shared palette": "sw_color_accent_dark" in ui and "sw_color_accent_bright" in ui,
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
