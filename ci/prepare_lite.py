@@ -147,7 +147,7 @@ manifest.write_text(s, encoding="utf-8")
 
 s = gradle.read_text(encoding="utf-8")
 s = s.replace('namespace = "de.saitenwerk.app"; compileSdk = 35', 'namespace = "de.saitenwerk.app"; compileSdk = 36')
-s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3381; versionName = "3.3.3-lite"')
+s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35; versionCode = 2367; versionName = "3.1.0-beta.1367"', 'applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 36; versionCode = 3382; versionName = "3.3.4-lite"')
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
@@ -214,7 +214,7 @@ for base in (root / "app/src/main",):
                 violations.append(str(path.relative_to(root)))
 if violations:
     raise SystemExit("Lite source still contains Songbook/PDF/online-updater references: " + ", ".join(violations))
-if "versionCode = 3381; versionName = \"3.3.3-lite\"" not in gradle.read_text(encoding="utf-8"):
+if "versionCode = 3382; versionName = \"3.3.4-lite\"" not in gradle.read_text(encoding="utf-8"):
     raise SystemExit("Lite version metadata validation failed.")
 
 # Upgrade to the API 36 toolchain required for new Play Store submissions in 2026.
@@ -236,7 +236,7 @@ if wrapper.is_file():
     wrapper.write_text(w, encoding="utf-8")
 
 print("SAITENWERK LITE PREPARATION: PASS")
-print("Lite release: 3.3.3 (versionCode 3381).")
+print("Lite release: 3.3.4 (versionCode 3382).")
 print("Songbook sources/navigation/resources, PDF/OCR and YouTube OAuth removed.")
 print("External APK updater and sideload permission removed; Play Store owns app updates.")
 print("Remaining app source passed the no-Songbook/no-PDF/no-updater scan.")
