@@ -554,7 +554,7 @@ rep(
         if (started > 0L) onSessionElapsed?.invoke(((android.os.SystemClock.elapsedRealtime() - started) / 1000L).toInt().coerceAtLeast(1))
     }
 
-    private fun stopStrumming(countAsCompleted: Boolean = true) {""",
+    private fun stopStrumming() {""",
 """    private fun completedPracticeSeconds(started: Long): Int? {
         if (started <= 0L) return null
         val elapsedMillis = android.os.SystemClock.elapsedRealtime() - started
