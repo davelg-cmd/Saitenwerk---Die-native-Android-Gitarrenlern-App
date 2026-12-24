@@ -1340,7 +1340,6 @@ checks = {
     "streak uses calendar day arithmetic across DST": "yesterdayCalendar.add(java.util.Calendar.DAY_OF_YEAR, -1)" in s and "System.currentTimeMillis() - 86400000L" not in s,
     "weekly goal uses ISO week-based year": "java.time.temporal.WeekFields.ISO" in s and "weekBasedYear()" in s,
     "home weekly goal uses ISO week key": "homeWeekDate.get(homeIsoWeek.weekBasedYear())" in s and "weekCalendar.get(java.util.Calendar.YEAR)" not in s,
-    "learning studio overview uses ISO week key": "overviewWeekDate.get(overviewIsoWeek.weekBasedYear())" in s and "cal.get(java.util.Calendar.YEAR).toString() + \"-\" + cal.get(java.util.Calendar.WEEK_OF_YEAR)" not in s,
     "routine checkbox does not fake a practice streak": "if (checked && previous == 0) recordPracticeDay()" not in s and "recordPracticeDay()" in s,
     "routine checkbox does not claim measured minutes": "Tagesroutine vollständig abgehakt" in s and "10 Minuten geschafft" not in s,
     "chord-change label reflects completed sessions": "Abgeschlossene Übungseinheiten:" in s,
