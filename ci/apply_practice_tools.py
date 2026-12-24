@@ -261,6 +261,10 @@ freeplay = r'''        fun showStrumming(initialMode: String = "strumming") {
 s,n=re.subn(r'        fun showStrumming\(initialMode: String = "strumming"\) \{.*?(?=\n        fun showChanges\(\))', freeplay, s, count=1, flags=re.S)
 if n!=1: raise SystemExit("Could not replace the old scored chord/strumming trainer")
 
+# Remove the legacy fretboard exercise as well; only the three requested tools remain.
+s,n=re.subn(r'        fun showFretboard\(\) \{.*?(?=\n        overviewAction = \{)', '', s, count=1, flags=re.S)
+if n!=1: raise SystemExit("Could not remove the legacy fretboard tool")
+
 # Fill each tool screen to the available viewport; system bars stay outside the content frame.
 s=s.replace("            content.addView(card)\n", "            content.addView(card, LinearLayout.LayoutParams(-1, -1))\n")
 
