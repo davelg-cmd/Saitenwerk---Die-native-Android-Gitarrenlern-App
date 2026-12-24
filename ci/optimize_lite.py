@@ -72,6 +72,221 @@ portrait_target = res / "drawable-nodpi/coach_portrait.jpg"
 portrait_target.parent.mkdir(parents=True, exist_ok=True)
 portrait_target.write_bytes(portrait_source.read_bytes())
 print("COACH PORTRAIT: integrated as R.drawable.coach_portrait")
+
+# Upgrade the placeholder motion host to a speaking offline-first coach.
+avatar_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt"
+avatar_file.write_text(r"""package de.saitenwerk.app
+
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.view.Gravity
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+import java.util.Locale
+
+/** Offline-first coach avatar. Motion and spoken tips are local; no cloud service is required. */
+class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
+    enum class CoachState { IDLE, LISTENING, SPEAKING, EXPLAINING, SUCCESS, THINKING }
+    private val portrait = ImageView(context)
+    private val faceMotion = FaceMotionView(context)
+    private val status = TextView(context)
+    private var motion: Animator? = null
+    private var idleBreath: ValueAnimator? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private val portraitId = resources.getIdentifier("coach_portrait", "drawable", context.packageName)
+        .takeIf { it != 0 } ?: resources.getIdentifier("saitenwerk_coach_portrait", "drawable", context.packageName)
+    var coachState: CoachState = CoachState.IDLE
+        private set
+
+    init {
+        clipChildren = false
+        clipToPadding = false
+        if (portraitId == 0) visibility = View.GONE else {
+            portrait.setImageResource(portraitId)
+            portrait.scaleType = ImageView.ScaleType.FIT_CENTER
+            addView(portrait, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(faceMotion, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            status.apply {
+                text = "Deine Gitarren-Coachin"; textSize = 12f
+                setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setBackgroundColor(0xAA090A0D.toInt())
+            }
+            addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(30), Gravity.BOTTOM))
+            contentDescription = "Lebendige Gitarren-Coachin"
+            tts = TextToSpeech(context.applicationContext) { result ->
+                ttsReady = result == TextToSpeech.SUCCESS
+                if (ttsReady) {
+                    tts?.language = Locale.GERMANY
+                    tts?.setSpeechRate(0.96f)
+                    tts?.setPitch(1.02f)
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) { post { setCoachState(CoachState.SPEAKING) } }
+                        override fun onDone(utteranceId: String?) { post { setCoachState(CoachState.IDLE) } }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) { post { setCoachState(CoachState.IDLE) } }
+                    })
+                }
+            }
+            setCoachState(CoachState.IDLE)
+        }
+    }
+
+    fun speak(text: String) {
+        if (portraitId == 0 || text.isBlank()) return
+        setCoachState(CoachState.SPEAKING)
+        status.text = "Ich erkläre dir das"
+        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "saitenwerk-coach-\${System.nanoTime()}")
+        else status.text = "Sprachausgabe wird vorbereitet"
+    }
+
+    fun setCoachState(next: CoachState) {
+        if (portraitId == 0) return
+        coachState = next; faceMotion.coachState = next
+        motion?.cancel(); idleBreath?.cancel(); portrait.animate().cancel()
+        portrait.rotation = 0f; portrait.translationX = 0f; portrait.translationY = 0f
+        portrait.scaleX = 1f; portrait.scaleY = 1f
+        status.text = when (next) {
+            CoachState.IDLE -> "Deine Gitarren-Coachin"
+            CoachState.LISTENING -> "Ich höre dir zu"
+            CoachState.SPEAKING -> "Ich spreche mit dir"
+            CoachState.EXPLAINING -> "Ich zeige dir, wie es geht"
+            CoachState.SUCCESS -> "Sehr gut – weiter so!"
+            CoachState.THINKING -> "Einen Moment …"
+        }
+        when (next) {
+            CoachState.IDLE -> startBreathing()
+            CoachState.LISTENING -> portrait.animate().rotation(-1f).translationX(dp(2).toFloat())
+                .setDuration(420).setInterpolator(AccelerateDecelerateInterpolator()).start()
+            CoachState.SPEAKING -> motion = ObjectAnimator.ofFloat(portrait, View.ROTATION, 0f, .45f, 0f, -.35f, 0f).apply {
+                duration = 1800; repeatCount = ValueAnimator.INFINITE; start()
+            }
+            CoachState.EXPLAINING -> motion = ObjectAnimator.ofFloat(portrait, View.ROTATION, 0f, 1.1f, -.7f, 0f).apply {
+                duration = 1500; repeatCount = ValueAnimator.INFINITE; start()
+            }
+            CoachState.SUCCESS -> motion = ObjectAnimator.ofFloat(portrait, View.TRANSLATION_Y, 0f, -dp(6).toFloat(), 0f).apply {
+                duration = 520; interpolator = AccelerateDecelerateInterpolator(); start()
+            }
+            CoachState.THINKING -> portrait.animate().rotation(1.4f).translationX(dp(2).toFloat())
+                .setDuration(650).setInterpolator(AccelerateDecelerateInterpolator()).start()
+        }
+    }
+
+    private fun startBreathing() {
+        idleBreath = ValueAnimator.ofFloat(1f, 1.006f, 1f).apply {
+            duration = 3600; repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { val v = it.animatedValue as Float; portrait.scaleX = v; portrait.scaleY = v }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        motion?.cancel(); idleBreath?.cancel(); portrait.animate().cancel()
+        tts?.stop(); tts?.shutdown(); tts = null
+        super.onDetachedFromWindow()
+    }
+
+    private inner class FaceMotionView(ctx: Context) : View(ctx) {
+        private val handler = Handler(Looper.getMainLooper())
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var blink = 0f
+        private var mouth = 0f
+        private var mouthAnimator: ValueAnimator? = null
+        var coachState = CoachState.IDLE
+            set(value) {
+                field = value; mouthAnimator?.cancel()
+                if (value == CoachState.SPEAKING || value == CoachState.EXPLAINING) {
+                    mouthAnimator = ValueAnimator.ofFloat(0f, .9f, .18f, .72f, .05f).apply {
+                        duration = 520; repeatCount = ValueAnimator.INFINITE
+                        addUpdateListener { mouth = it.animatedValue as Float; invalidate() }; start()
+                    }
+                } else { mouth = 0f; invalidate() }
+            }
+        private val blinkTask = object : Runnable {
+            override fun run() {
+                if (coachState == CoachState.IDLE || coachState == CoachState.LISTENING) {
+                    ValueAnimator.ofFloat(0f, 1f, 0f).apply {
+                        duration = 170
+                        addUpdateListener { blink = it.animatedValue as Float; invalidate() }
+                        start()
+                    }
+                }
+                handler.postDelayed(this, 3200L + (System.currentTimeMillis() % 1700L))
+            }
+        }
+        init { setLayerType(View.LAYER_TYPE_SOFTWARE, null); handler.postDelayed(blinkTask, 1900L) }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val scale = minOf(width / 864f, height / 1152f)
+            if (scale <= 0f) return
+            canvas.save()
+            canvas.translate((width - 864f * scale) / 2f, (height - 1152f * scale) / 2f)
+            canvas.scale(scale, scale)
+            if (blink > .02f) {
+                paint.color = Color.argb((blink * 245).toInt(), 190, 132, 112)
+                canvas.drawRoundRect(RectF(344f, 246f, 393f, 266f), 12f, 12f, paint)
+                canvas.drawRoundRect(RectF(468f, 246f, 518f, 266f), 12f, 12f, paint)
+                paint.color = Color.argb((blink * 210).toInt(), 72, 43, 39)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f
+                canvas.drawArc(RectF(345f, 251f, 393f, 269f), 5f, 170f, false, paint)
+                canvas.drawArc(RectF(469f, 251f, 517f, 269f), 5f, 170f, false, paint)
+                paint.style = Paint.Style.FILL
+            }
+            if (mouth > .04f) {
+                val open = 3f + 12f * mouth
+                paint.color = Color.rgb(92, 35, 42)
+                canvas.drawOval(RectF(410f, 355f - open / 2f, 454f, 355f + open), paint)
+                paint.color = Color.rgb(155, 75, 76)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.2f
+                canvas.drawOval(RectF(410f, 355f - open / 2f, 454f, 355f + open), paint)
+                paint.style = Paint.Style.FILL
+            }
+            canvas.restore()
+        }
+        override fun onDetachedFromWindow() {
+            handler.removeCallbacksAndMessages(null); mouthAnimator?.cancel(); super.onDetachedFromWindow()
+        }
+    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + .5f).toInt()
+}
+""", encoding="utf-8")
+
+# Every exercise panel receives the coach and a spoken, context-specific explanation.
+main_file = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
+main_text = main_file.read_text(encoding="utf-8")
+old_panel = """            box.addView(a.body(description, 13f))
+            card.addView(box)
+            return card to box"""
+new_panel = """            box.addView(a.body(description, 13f))
+            val learningCoach = SaitenwerkCoachAvatarView(a)
+            if (learningCoach.visibility != View.GONE) {
+                box.addView(learningCoach, LinearLayout.LayoutParams(-1, a.dp(150)).apply { topMargin = a.dp(8) })
+                box.addView(a.button("Coach erklärt diese Übung").apply {
+                    setOnClickListener { learningCoach.speak("$heading. $description") }
+                }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
+            }
+            card.addView(box)
+            return card to box"""
+if main_text.count(old_panel) == 1:
+    main_text = main_text.replace(old_panel, new_panel, 1)
+elif new_panel not in main_text:
+    raise SystemExit("Coach exercise panel anchor missing or ambiguous")
+main_file.write_text(main_text, encoding="utf-8")
 drawable = res / "drawable"
 (drawable / "sw_button_primary_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
