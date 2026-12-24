@@ -1,4 +1,4 @@
-name: Saitenwerk – KI-Coach Integration und Qualitätssicherung
+name: Saitenwerk Lite – Übungstools und Offline-Hilfen
 
 on:
   workflow_dispatch:
@@ -27,15 +27,10 @@ jobs:
             build-backups/beta/build-1367/source-project.tar.gz
             ci/prepare_lite.py
             ci/optimize_lite.py
-            backend/main.py
-            backend/requirements.txt
             assets/1798123977060.jpg
             README.md
             DESIGN_SYSTEM.md
           sparse-checkout-cone-mode: false
-
-      - name: Backend-Python syntaktisch prüfen
-        run: python3 -m py_compile backend/main.py
 
       - name: Java 17 einrichten
         uses: actions/setup-java@v4
@@ -78,6 +73,7 @@ jobs:
           python3 ci/prepare_lite.py "$PROJECT_DIR"
           python3 -m py_compile ci/optimize_lite.py
           python3 ci/optimize_lite.py "$PROJECT_DIR"
+          python3 ci/apply_practice_tools.py "$PROJECT_DIR"
           cp README.md "$PROJECT_DIR/README.md"
 
       - name: Entwicklungsstand validieren
@@ -94,13 +90,20 @@ jobs:
           assert 'versionName = "3.3.7-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           assert "android.permission.INTERNET" in manifest
-          coach = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
-          assert "DEINE KI-GITARRENCOACHIN" in coach
-          assert "Coach fragen" in coach
-          speech = (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt").read_text()
-          assert "/v1/speech" in speech
-          assert "word_boundaries" in speech
-          assert "SaitenwerkAiCoachClient.send" in coach
+          app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
+          assert "Übungstools" in app
+          assert "Rhythmus- und Schlagmustertrainer" in app
+          assert "Akkordquiz" in app
+          assert "showFretboardNavigator" in app
+          assert "showTransposer" in app
+          assert "showScaleFinder" in app
+          for forbidden in ("SaitenwerkAiCoachClient", "SaitenwerkCoachSpeechClient", "SaitenwerkCoachAvatarView", "DEINE KI-GITARRENCOACHIN", "PathFragment", "Lernstudio", "Lernpfad"):
+              assert forbidden not in app, f"Verbotener Rest im App-Code: {forbidden}"
+          assert "android.permission.INTERNET" not in manifest
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").exists()
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt").exists()
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").exists()
+          assert not (root / "app/src/main/res/drawable-nodpi/coach_portrait.jpg").exists()
           assert 'android:label="Saitenwerk Lite"' in manifest
           print("DEVELOPMENT CONFIGURATION: PASS – Saitenwerk Lite baseline validated.")
           PY
