@@ -284,6 +284,79 @@ class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
 }
 """, encoding="utf-8")
 
+# Protected cloud AI client. No provider secret is embedded in the Android package.
+ai_client_file = root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt"
+ai_client_file.write_text(r'''package de.saitenwerk.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Calls the Render proxy; the Groq secret is never included in the APK. */
+object SaitenwerkAiCoachClient {
+    private const val ENDPOINT = "https://saitenwerk-ai-coach.onrender.com/v1/chat"
+
+    fun send(context: Context, messages: List<Pair<String, String>>, exerciseContext: String = "", callback: (String?, String?) -> Unit) {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                val history = JSONArray()
+                messages.takeLast(12).forEach { (role, content) ->
+                    history.put(JSONObject().put("role", role).put("content", content))
+                }
+                val payload = JSONObject().put("messages", history).put("exercise_context", exerciseContext.take(3000))
+                connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 40000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = runCatching { JSONObject(body).optString("detail") }.getOrNull()
+                    throw IllegalStateException(detail?.takeIf { it.isNotBlank() } ?: "KI-Dienst nicht erreichbar (HTTP $status).")
+                }
+                val answer = JSONObject(body).optString("answer").trim()
+                if (answer.isBlank()) throw IllegalStateException("Die KI hat keine Antwort geliefert.")
+                Handler(Looper.getMainLooper()).post { callback(answer, null) }
+            } catch (error: Exception) {
+                val message = when (error) {
+                    is java.net.SocketTimeoutException -> "Die KI braucht gerade zu lange. Bitte versuche es erneut."
+                    is java.net.UnknownHostException, is java.net.ConnectException -> "Keine Internetverbindung zum KI-Coach."
+                    else -> error.message ?: "Die KI ist vorübergehend nicht erreichbar."
+                }
+                Handler(Looper.getMainLooper()).post { callback(null, message) }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+}
+''', encoding="utf-8")
+
+manifest_file = root / "app/src/main/AndroidManifest.xml"
+manifest_text = manifest_file.read_text(encoding="utf-8")
+if "android.permission.INTERNET" not in manifest_text:
+    manifest_text = manifest_text.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
+manifest_file.write_text(manifest_text, encoding="utf-8")
+
+gradle_file = root / "app/build.gradle.kts"
+gradle_text = gradle_file.read_text(encoding="utf-8")
+gradle_text, code_count = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3383", gradle_text, count=1)
+gradle_text, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "3.3.5-lite"', gradle_text, count=1)
+if code_count != 1 or name_count != 1:
+    raise SystemExit("Could not safely advance Saitenwerk Lite version for AI integration")
+gradle_file.write_text(gradle_text, encoding="utf-8")
+
 # Every exercise panel receives the coach and a spoken, context-specific explanation.
 main_file = root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 main_text = main_file.read_text(encoding="utf-8")
@@ -296,6 +369,32 @@ new_panel = """            box.addView(a.body(description, 13f))
                 box.addView(learningCoach, LinearLayout.LayoutParams(-1, a.dp(210)).apply { topMargin = a.dp(8) })
                 box.addView(a.button("Coach erklärt diese Übung").apply {
                     setOnClickListener { learningCoach.speak("$heading. $description") }
+                }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
+                box.addView(a.button("KI-Coach fragen").apply {
+                    setOnClickListener {
+                        val question = android.widget.EditText(a).apply {
+                            hint = "Was möchtest du zu dieser Übung wissen?"
+                            setTextColor(a.color(R.color.sw_color_text_primary))
+                            setHintTextColor(a.color(R.color.sw_color_text_muted))
+                        }
+                        android.app.AlertDialog.Builder(a).setTitle("Frag deine Gitarren-Coachin")
+                            .setView(question).setNegativeButton("Abbrechen", null)
+                            .setPositiveButton("Fragen") { _, _ ->
+                                val prompt = question.text.toString().trim()
+                                if (prompt.isNotEmpty()) {
+                                    learningCoach.setCoachState(SaitenwerkCoachAvatarView.CoachState.THINKING)
+                                    SaitenwerkAiCoachClient.send(a, listOf("user" to prompt), "Aktuelle Übung: $heading. $description") { answer, error ->
+                                        if (answer != null) {
+                                            learningCoach.speak(answer)
+                                            android.app.AlertDialog.Builder(a).setTitle("Deine KI-Coachin").setMessage(answer).setPositiveButton("Weiter", null).show()
+                                        } else {
+                                            learningCoach.setCoachState(SaitenwerkCoachAvatarView.CoachState.IDLE)
+                                            android.app.AlertDialog.Builder(a).setTitle("KI-Coach").setMessage(error).setPositiveButton("OK", null).show()
+                                        }
+                                    }
+                                }
+                            }.show()
+                    }
                 }, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(6) })
             }
             card.addView(box)
@@ -1164,7 +1263,63 @@ rep(
 rep(
 """            val cal = java.util.Calendar.getInstance()
             val weekKey = cal.get(java.util.Calendar.YEAR).toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()""",
-"""            val overviewWeekDate = java.time.LocalDate.now()
+"""                        // Persistent generative AI chat for the learning studio.
+            val aiConversation = mutableListOf<Pair<String, String>>()
+            val aiCard = roundedCard()
+            val aiBox = LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12))
+            }
+            aiBox.addView(a.title("Frag deine KI-Gitarrenlehrerin"))
+            aiBox.addView(a.body("Echte KI-Antworten zu Akkorden, Technik, Rhythmus und deinem Training. Internetverbindung erforderlich.", 12f))
+            val aiTranscript = a.body("Deine Unterhaltung erscheint hier.", 12f)
+            aiTranscript.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10))
+            aiBox.addView(aiTranscript, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8) })
+            val aiInput = android.widget.EditText(a).apply {
+                hint = "Stelle deiner Coachin eine Frage …"
+                setTextColor(a.color(R.color.sw_color_text_primary))
+                setHintTextColor(a.color(R.color.sw_color_text_muted))
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                minLines = 1
+                maxLines = 4
+                setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10))
+            }
+            aiBox.addView(aiInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8) })
+            val aiSendButton = a.button("KI fragen")
+            aiBox.addView(aiSendButton, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(8) })
+            aiSendButton.setOnClickListener {
+                val prompt = aiInput.text.toString().trim()
+                if (prompt.isNotEmpty()) {
+                    aiConversation.add("user" to prompt)
+                    aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
+                        (if (role == "user") "Du" else "Coachin") + ": " + message
+                    } + "\n\nCoachin denkt nach …"
+                    aiInput.text.clear()
+                    aiSendButton.isEnabled = false
+                    coachAvatar.setCoachState(SaitenwerkCoachAvatarView.CoachState.THINKING)
+                    SaitenwerkAiCoachClient.send(a, aiConversation, "Der Nutzer befindet sich im Saitenwerk-Lernstudio.") { answer, error ->
+                        aiSendButton.isEnabled = true
+                        if (answer != null) {
+                            aiConversation.add("assistant" to answer)
+                            while (aiConversation.size > 12) aiConversation.removeAt(0)
+                            aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
+                                (if (role == "user") "Du" else "Coachin") + ": " + message
+                            }
+                            coachAvatar.speak(answer)
+                        } else {
+                            aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
+                                (if (role == "user") "Du" else "Coachin") + ": " + message
+                            } + "\n\n" + (error ?: "KI vorübergehend nicht erreichbar.")
+                            coachAvatar.setCoachState(SaitenwerkCoachAvatarView.CoachState.IDLE)
+                        }
+                    }
+                }
+            }
+            aiCard.addView(aiBox)
+            content.addView(aiCard)
+            addGap(10)
+
+val overviewWeekDate = java.time.LocalDate.now()
             val overviewIsoWeek = java.time.temporal.WeekFields.ISO
             val weekKey = overviewWeekDate.get(overviewIsoWeek.weekBasedYear()).toString() + "-" + overviewWeekDate.get(overviewIsoWeek.weekOfWeekBasedYear()).toString()""",
 "learning studio overview uses the same ISO week key as session storage")
@@ -1244,6 +1399,9 @@ checks = {
     "metal primary and secondary buttons are installed": "F0B98F" in (root / "app/src/main/res/drawable/sw_button_primary_background.xml").read_text() and "626B76" in (root / "app/src/main/res/drawable/sw_button_secondary_background.xml").read_text(),
     "shared cards use copper outline and deeper elevation": "sw_color_accent_dark" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text(),
     "shared controls use accessible text and copper palette": "sw_color_text_primary" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkUiComponents.kt").read_text() and "#C47A4A" in colors,
+    "cloud AI client uses protected Render proxy without embedded provider key": "saitenwerk-ai-coach.onrender.com/v1/chat" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text() and "GROQ_API_KEY" not in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").read_text(),
+    "internet permission is enabled for cloud AI": "android.permission.INTERNET" in (root / "app/src/main/AndroidManifest.xml").read_text(),
+    "learning studio includes generative AI chat": "Frag deine KI-Gitarrenlehrerin" in main_file.read_text(encoding="utf-8") and "SaitenwerkAiCoachClient.send" in main_file.read_text(encoding="utf-8"),
     "coach mouth follows Android TTS spoken text ranges": "override fun onRangeStart" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text() and "setSpeechMouth(opening)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
