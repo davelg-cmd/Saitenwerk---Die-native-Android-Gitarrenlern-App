@@ -184,6 +184,7 @@ new='''                if (phase == "play") {
 if(s.count(old)!=1) throw new Error("Free-play start/stop block anchor count "+s.count(old));
 s=s.replace(old,new,1)
 s=s.replace('val interval = (if (trainingMode == "changes" && selectedMeter == "6/8") 90000L / bpm else 60000L / bpm / (if (trainingMode == "changes") 1 else 2)).coerceAtLeast(100L)','val interval = (if (selectedMeter == "6/8") 20000L / bpm else 30000L / bpm).coerceAtLeast(100L)',1)
+s=s.replace('val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar','val stepsPerBar = if (selectedMeter == "6/8") 6 else beatsPerBar * 2',1)
 s=s.replace('start.text = "Training stoppen"','start.text = "Wiedergabe stoppen"',2)
 s=s.replace('status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"','status.text = "Freies Akkordspiel läuft"',2)
 s=s.replace('start.text = "Training starten"','start.text = "Wiedergabe starten"',1)
