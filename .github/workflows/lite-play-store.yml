@@ -1,4 +1,4 @@
-name: Saitenwerk Lite – Übungstools und Offline-Hilfen
+name: Saitenwerk Lite – Übungstools
 
 on:
   workflow_dispatch:
@@ -86,16 +86,19 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3388" in gradle
-          assert 'versionName = "3.3.10-lite"' in gradle
+          assert "versionCode = 3389" in gradle
+          assert 'versionName = "3.3.11-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "Übungstools" in app
           assert "Rhythmus- und Schlagmustertrainer" in app
           assert "Akkordquiz" in app
-          assert "showFretboardNavigator" in app
-          assert "showTransposer" in app
-          assert "showScaleFinder" in app
+          assert "showFretboardNavigator" not in app
+          assert "showTransposer" not in app
+          assert "showScaleFinder" not in app
+          assert "addToolBackButton" not in app
+          assert "bottomNav?.visibility = View.VISIBLE" in app
+          assert "LinearLayout.LayoutParams(-1, -1)" in app
           assert "Freies Akkordspiel" in app
           assert "setPracticeFullscreen" in app
           assert "Akkorde frei erkennen" in app
