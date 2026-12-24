@@ -237,7 +237,7 @@ rep(
     }
 
     @Synchronized
-    fun playTick(context: android.content.Context, accented: Boolean) {
+    fun playTick(context: android.content.Context, accented: Boolean, secondaryAccent: Boolean = false) {
         if (metronomePool == null) prepareMetronome(context)
         val pool = metronomePool ?: return
         val id = if (accented) metronomeAccentId else metronomeClickId
@@ -245,7 +245,9 @@ rep(
             if (pendingMetronomeTicks.size < 8) pendingMetronomeTicks.add(accented)
             return
         }
-        val stream = runCatching { pool.play(id, 1f, 1f, 3, 0, 1f) }
+        // Compound 6/8: loud beat 1, medium beat 4, quiet eighth-note subdivisions.
+        val volume = when { secondaryAccent -> 0.68f; accented -> 1f; else -> 0.38f }
+        val stream = runCatching { pool.play(id, volume, volume, 3, 0, 1f) }
             .onFailure { android.util.Log.e("SaitenwerkAudio", "Metronome playback failed", it) }
             .getOrDefault(0)
         if (stream == 0) {
@@ -275,7 +277,11 @@ rep(
 """    @Volatile private var rhythmHandler: Handler? = null
     private var rhythmThread: android.os.HandlerThread? = null
     private var onRhythmCompleted: (() -> Unit)? = null
-    @Volatile private var rhythmRunning = false""",
+    @Volatile private var rhythmRunning = false
+    private var resumeRhythmOnForeground = false
+    private var resumeStrummingOnForeground = false
+    private var resumeRhythmAction: (() -> Unit)? = null
+    private var resumeStrummingAction: (() -> Unit)? = null""",
 "dedicated metronome thread")
 
 rep(
@@ -283,6 +289,11 @@ rep(
         super.onDestroyView()""",
 """        onSessionElapsed = null
         onRhythmCompleted = null
+        onStrumCompleted = null
+        resumeRhythmOnForeground = false
+        resumeStrummingOnForeground = false
+        resumeRhythmAction = null
+        resumeStrummingAction = null
         super.onDestroyView()""",
 "clear rhythm callback on view destruction")
 
@@ -291,12 +302,31 @@ rep(
         requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()
     }""",
-"""    override fun onPause() {
+"""    override fun onResume() {
+        super.onResume()
+        requireActivity().window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (resumeRhythmOnForeground) {
+            resumeRhythmOnForeground = false
+            resumeRhythmAction?.invoke()
+        }
+        if (resumeStrummingOnForeground) {
+            resumeStrummingOnForeground = false
+            resumeStrummingAction?.invoke()
+        }
+    }
+
+    override fun onPause() {
         requireActivity().window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Never leave a metronome or training loop running behind another app.
+        // Stop audio immediately, but resume the same exercise state on return.
+        resumeRhythmOnForeground = rhythmRunning
+        resumeStrummingOnForeground = strumRunning
         finishQuizSession()
-        stopRhythm()
-        stopStrumming()
+        if (rhythmRunning) {
+            stopRhythm()
+        }
+        if (strumRunning) {
+            stopStrumming()
+        }
         super.onPause()
     }""",
 "stop training audio when app leaves foreground")
@@ -331,54 +361,45 @@ rep(
 
 rep(
 """                else {
-                    rhythmRunning = true; rhythmStartedAt = android.os.SystemClock.elapsedRealtime(); rhythmBeat = 0; rhythmHandler = Handler(Looper.getMainLooper()); start.text = "Metronom stoppen"
-                    val compoundSixEight = rhythmMeter == "6/8"
-                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
-                    val pulseInterval = if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm
-                    val task = object : Runnable {
-                        override fun run() {
-                            if (!rhythmRunning) return
-                            val beatInBar = rhythmBeat % beatsPerBar
-                            val strong = beatInBar == 0
-                            GuitarAudioEngine.playTick(a, strong)
-                            beat.text = if (strong) "1 · TAKT" else "${beatInBar + 1}"
-                            rhythmBeat++; rhythmHandler?.postDelayed(this, pulseInterval.coerceAtLeast(100L))
+                    fun startRhythmPlayback(resetBeat: Boolean) {
+                        if (resetBeat) rhythmBeat = 0
+                        rhythmRunning = true
+                        rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
+                        start.text = "Metronom stoppen"
+                        val compoundSixEight = rhythmMeter == "6/8"
+                        val beatsPerBar = if (compoundSixEight) 6 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
+                        val pulseInterval = (if (compoundSixEight) 30000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
+                        val audioThread = android.os.HandlerThread("Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO).apply { start() }
+                        rhythmThread = audioThread
+                        val audioHandler = Handler(audioThread.looper)
+                        rhythmHandler = audioHandler
+                        var nextBeatAt = android.os.SystemClock.uptimeMillis()
+                        val task = object : Runnable {
+                            override fun run() {
+                                if (!rhythmRunning) return
+                                val beatInBar = rhythmBeat % beatsPerBar
+                                val primaryAccent = beatInBar == 0
+                                val secondaryAccent = compoundSixEight && beatInBar == 3
+                                GuitarAudioEngine.playTick(a, primaryAccent || secondaryAccent, secondaryAccent)
+                                val label = if (compoundSixEight) {
+                                    when (beatInBar) {
+                                        0 -> "1 · TAKT"
+                                        3 -> "4 · PULS"
+                                        else -> (beatInBar + 1).toString()
+                                    }
+                                } else if (primaryAccent) "1 · TAKT" else "${beatInBar + 1}"
+                                beat.post { if (rhythmRunning) beat.text = label }
+                                rhythmBeat++
+                                nextBeatAt += pulseInterval
+                                val now = android.os.SystemClock.uptimeMillis()
+                                if (nextBeatAt <= now - pulseInterval) nextBeatAt = now + pulseInterval
+                                rhythmHandler?.postAtTime(this, nextBeatAt)
+                            }
                         }
+                        audioHandler.postAtTime(task, nextBeatAt)
+                        resumeRhythmAction = { if (!rhythmRunning) startRhythmPlayback(resetBeat = false) }
                     }
-                    rhythmHandler?.post(task)
-                }""",
-"""                else {
-                    rhythmRunning = true
-                    rhythmStartedAt = android.os.SystemClock.elapsedRealtime()
-                    rhythmBeat = 0
-                    start.text = "Metronom stoppen"
-                    val compoundSixEight = rhythmMeter == "6/8"
-                    val beatsPerBar = if (compoundSixEight) 2 else rhythmMeter.substringBefore("/").toIntOrNull() ?: 4
-                    val pulseInterval = (if (compoundSixEight) 90000L / rhythmBpm else 60000L / rhythmBpm).coerceAtLeast(100L)
-                    val audioThread = android.os.HandlerThread(
-                        "Saitenwerk-Metronome", android.os.Process.THREAD_PRIORITY_AUDIO
-                    ).apply { start() }
-                    rhythmThread = audioThread
-                    val audioHandler = Handler(audioThread.looper)
-                    rhythmHandler = audioHandler
-                    var nextBeatAt = android.os.SystemClock.uptimeMillis()
-                    val task = object : Runnable {
-                        override fun run() {
-                            if (!rhythmRunning) return
-                            val beatInBar = rhythmBeat % beatsPerBar
-                            val strong = beatInBar == 0
-                            // Audio scheduling is independent from UI rendering.
-                            GuitarAudioEngine.playTick(a, strong)
-                            val label = if (strong) "1 · TAKT" else "${beatInBar + 1}"
-                            beat.post { if (rhythmRunning) beat.text = label }
-                            rhythmBeat++
-                            nextBeatAt += pulseInterval
-                            val now = android.os.SystemClock.uptimeMillis()
-                            if (nextBeatAt <= now - pulseInterval) nextBeatAt = now + pulseInterval
-                            rhythmHandler?.postAtTime(this, nextBeatAt)
-                        }
-                    }
-                    audioHandler.postAtTime(task, nextBeatAt)
+                    startRhythmPlayback(resetBeat = true)
                 }""",
 "audio-priority absolute metronome clock")
 
@@ -761,6 +782,45 @@ rep(
             val weekKey = overviewWeekDate.get(overviewIsoWeek.weekBasedYear()).toString() + "-" + overviewWeekDate.get(overviewIsoWeek.weekOfWeekBasedYear()).toString()""",
 "learning studio overview uses the same ISO week key as session storage")
 
+rep(
+"""                if (rhythmRunning) { stopRhythm(); start.text = "Metronom starten"; beat.text = "Pausiert" }""",
+"""                if (rhythmRunning) {
+                    resumeRhythmOnForeground = false
+                    resumeRhythmAction = null
+                    stopRhythm()
+                    start.text = "Metronom starten"
+                    beat.text = "Pausiert"
+                }""",
+"clear metronome resume after explicit stop")
+rep(
+"""                    stopStrumming()
+                    phase = "ready" """,
+"""                    resumeStrummingOnForeground = false
+                    resumeStrummingAction = null
+                    stopStrumming()
+                    phase = "ready" """,
+"clear strumming resume after explicit stop")
+rep(
+"""                status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"
+                strumHandler?.post(task)""",
+"""                resumeStrummingAction = {
+                    if (!strumRunning && phase == "play") {
+                        strumRunning = true
+                        strumStartedAt = android.os.SystemClock.elapsedRealtime()
+                        strumHandler = Handler(Looper.getMainLooper())
+                        start.text = "Training stoppen"
+                        status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"
+                        strumHandler?.postDelayed(task, interval)
+                    }
+                }
+                status.text = if (trainingMode == "changes") "Akkordwechsel läuft" else "Spiele passend zur Markierung"
+                strumHandler?.post(task)""",
+"resume strumming task after foreground return")
+rep(
+"""                        val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar""",
+"""                        val stepsPerBar = if (trainingMode == "changes") beatsPerBar else if (selectedMeter == "6/8") beatsPerBar else if (selected.size >= 6) beatsPerBar * 2 else beatsPerBar""",
+"6/8 strumming exactly six eighth-note slots")
+
 checks = {
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
@@ -769,7 +829,7 @@ checks = {
     "tuner uses per-sample readiness": "whenSampleReady(context, index)" in s,
     "metronome audio-priority thread": "Saitenwerk-Metronome" in s and "THREAD_PRIORITY_AUDIO" in s,
     "absolute beat scheduler": "postAtTime(this, nextBeatAt)" in s,
-    "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "pendingMetronomeTicks" in s,
+    "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean, secondaryAccent: Boolean = false)" in s and "pendingMetronomeTicks" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
     "completed rhythm sessions": "if (countAsCompleted) onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
@@ -777,6 +837,9 @@ checks = {
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
     "strumming skills count only completed sessions": "if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
     "app interruption does not award completed skill": "stopRhythm(countAsCompleted = false)" in s and "stopStrumming(countAsCompleted = false)" in s,
+    "training resumes after returning from background": "resumeRhythmAction?.invoke()" in s and "resumeStrummingAction?.invoke()" in s and "resumeStrummingAction = {" in s,
+    "6/8 strumming has six eighth-note slots": 'else if (selectedMeter == "6/8") beatsPerBar' in s,
+    "6/8 accent hierarchy": "secondaryAccent -> 0.68f" in s and "playTick(a, primaryAccent || secondaryAccent, secondaryAccent)" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
     "quiz time only counts answered questions": "quizPracticeMillis += responseMs.coerceAtMost(30000L)" in s and "quizStartedAt" not in s,
     "quiz time requires meaningful answer duration": "if (practiceMillis >= 3000L)" in s,
