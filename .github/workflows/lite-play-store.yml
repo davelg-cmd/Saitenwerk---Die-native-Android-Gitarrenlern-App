@@ -86,8 +86,8 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3386" in gradle
-          assert 'versionName = "3.3.8-lite"' in gradle
+          assert "versionCode = 3387" in gradle
+          assert 'versionName = "3.3.9-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "Übungstools" in app
@@ -96,6 +96,10 @@ jobs:
           assert "showFretboardNavigator" in app
           assert "showTransposer" in app
           assert "showScaleFinder" in app
+          assert "Freies Akkordspiel" in app
+          assert "Wiedergabe starten" in app
+          assert "stopStrumming(countAsCompleted = false)" in app
+          assert "Punkte: 0" not in app
           for forbidden in ("SaitenwerkAiCoachClient", "SaitenwerkCoachSpeechClient", "SaitenwerkCoachAvatarView", "DEINE KI-GITARRENCOACHIN", "PathFragment", "Lernstudio", "Lernpfad"):
               assert forbidden not in app, f"Verbotener Rest im App-Code: {forbidden}"
           assert "android.permission.INTERNET" not in manifest
