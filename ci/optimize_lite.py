@@ -302,6 +302,62 @@ rep(
 "stop training audio when app leaves foreground")
 
 rep(
+"""    private fun stopStrumming() {
+        val started = strumStartedAt
+        strumStartedAt = 0L
+        strumRunning = false; strumHandler?.removeCallbacksAndMessages(null); strumHandler = null
+        completedPracticeSeconds(started)?.let {
+            onSessionElapsed?.invoke(it)
+            onStrumCompleted?.invoke(activeStrumMode)
+        }
+        GuitarAudioEngine.stopAll()
+    }""",
+"""    private fun stopStrumming(countAsCompleted: Boolean = true) {
+        val started = strumStartedAt
+        strumStartedAt = 0L
+        strumRunning = false
+        strumHandler?.removeCallbacksAndMessages(null)
+        strumHandler = null
+        completedPracticeSeconds(started)?.let {
+            onSessionElapsed?.invoke(it)
+            if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)
+        }
+        GuitarAudioEngine.stopAll()
+    }""",
+"separate interrupted strumming time from completed skill progress")
+
+rep(
+"""    private fun stopRhythm() {
+        val started = rhythmStartedAt
+        rhythmStartedAt = 0L
+        rhythmRunning = false
+        rhythmHandler?.removeCallbacksAndMessages(null)
+        rhythmHandler = null
+        rhythmThread?.quitSafely()
+        rhythmThread = null
+        completedPracticeSeconds(started)?.let { elapsedSeconds ->
+            onSessionElapsed?.invoke(elapsedSeconds)
+            onRhythmCompleted?.invoke()
+        }
+        GuitarAudioEngine.stopAll()
+    }""",
+"""    private fun stopRhythm(countAsCompleted: Boolean = true) {
+        val started = rhythmStartedAt
+        rhythmStartedAt = 0L
+        rhythmRunning = false
+        rhythmHandler?.removeCallbacksAndMessages(null)
+        rhythmHandler = null
+        rhythmThread?.quitSafely()
+        rhythmThread = null
+        completedPracticeSeconds(started)?.let { elapsedSeconds ->
+            onSessionElapsed?.invoke(elapsedSeconds)
+            if (countAsCompleted) onRhythmCompleted?.invoke()
+        }
+        GuitarAudioEngine.stopAll()
+    }""",
+"separate interrupted metronome time from completed skill progress")
+
+rep(
 """        onSessionElapsed = { seconds -> recordSession(seconds) }
 
         fun finishQuizSession()""",
@@ -765,10 +821,10 @@ checks = {
     "metronome uses dedicated SoundPool mechanical click samples": "prepareMetronome(context: android.content.Context)" in s and "R.raw.metronome_accent" in s and "R.raw.metronome_click" in s and "fun playTick(context: android.content.Context, accented: Boolean)" in s and "pendingMetronomeTicks" in s,
     "audio stream state synchronized": "@Synchronized\n    private fun playStringNow" in s and "synchronized(this@GuitarAudioEngine)" in s,
     "no UI-thread metronome handler": "rhythmHandler = Handler(Looper.getMainLooper())" not in s,
-    "completed rhythm sessions": "onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
+    "completed rhythm sessions": "if (countAsCompleted) onRhythmCompleted?.invoke()" in s and "learn_skill_rhythm" in s,
     "6/8 has six eighth-note subdivisions": "if (compoundSixEight) 30000L / rhythmBpm" in s and "val beatsPerBar = if (compoundSixEight) 6" in s and "4 · PULS" in s,
     "guided plan does not fabricate XP or practice time": "Übung öffnen" in s and "recordSession(task.third * 60)" not in s and "task.third * 10" not in s,
-    "strumming skills count only completed sessions": "onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,
+    "strumming skills count only completed sessions": "if (countAsCompleted) onStrumCompleted?.invoke(activeStrumMode)" in s and "activeStrumMode = trainingMode" in s,\n    "app interruption does not award completed skill": "stopRhythm(countAsCompleted = false)" in s and "stopStrumming(countAsCompleted = false)" in s,
     "short sessions filtered": "elapsedMillis < 3000L" in s,
     "quiz time only counts answered questions": "quizPracticeMillis += responseMs.coerceAtMost(30000L)" in s and "quizStartedAt" not in s,
     "quiz time requires meaningful answer duration": "if (practiceMillis >= 3000L)" in s,
