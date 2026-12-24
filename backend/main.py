@@ -74,7 +74,7 @@ async def chat(payload: ChatRequest, request: Request):
         "meist in zwei bis vier kurzen Sätzen. Vermeide Tabellen, Markdown-Zeichen und lange Listen."
     )
     if payload.exercise_context.strip():
-        system += "\\nAktueller Lernkontext der App:\\n" + payload.exercise_context.strip()
+        system += "\nAktueller Lernkontext der App:\n" + payload.exercise_context.strip()
     messages = [{"role": "system", "content": system}]
     messages.extend({"role": m.role, "content": m.content} for m in payload.messages)
 
@@ -125,7 +125,7 @@ async def chat(payload: ChatRequest, request: Request):
                 last_error = f"{provider} request failed"
                 continue
 
-    if last_error and "HTTP 401" in last_error or last_error and "HTTP 403" in last_error:
+    if last_error and ("HTTP 401" in last_error or "HTTP 403" in last_error):
         raise HTTPException(status_code=503, detail="Die NVIDIA-/KI-Anmeldung wurde abgelehnt. Bitte Backend-Schlüssel und Modellzugriff prüfen.")
     raise HTTPException(status_code=503, detail="NVIDIA und der verfügbare Ausweichanbieter konnten gerade keine Antwort liefern. Bitte später erneut versuchen.")
 
