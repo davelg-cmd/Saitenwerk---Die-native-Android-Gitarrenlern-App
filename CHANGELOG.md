@@ -1,3 +1,8 @@
+## 24.12.2026 · Build 3380
+- Rhythmus- und Schlagmustertraining stoppen Audio sofort beim Wechsel in den Hintergrund und setzen den laufenden Übungsstand beim Zurückkehren automatisch fort.
+- 6/8-Schlagmuster laufen über genau sechs Achtelpositionen pro Takt statt versehentlich zwölf.
+- Metronom-Akzentuierung im 6/8-Takt klargestellt: Hauptakzent auf 1, Nebenakzent auf 4, leise Achtel-Unterteilungen dazwischen.
+
 ## 24.12.2026 · Build 3379\n- Unterbrechungen im Metronom- und Gitarrentraining zählen nicht länger als abgeschlossene Übungseinheit. Bereits absolvierte Zeit bleibt erhalten; Skill-Fortschritt wird nur bei regulärem Trainingsstopp vergeben.\n\n## 23.12.2026 · Build 3378
 - Akkordtrainer: Lernzeit wird aus beantworteten Fragen berechnet, nicht aus der Zeit seit dem Öffnen des Quiz.
 - Pro Frage werden höchstens 30 Sekunden angerechnet; unbeantwortete Fragen und Leerlauf zählen nicht.

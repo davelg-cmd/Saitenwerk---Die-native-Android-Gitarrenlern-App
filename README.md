@@ -1,6 +1,6 @@
-# Saitenwerk Lite 3.3.1
+# Saitenwerk Lite 3.3.2
 
-Native Android-Gitarrenlern-App für den Google Play Store. **Build 3379 · Version-Code 3379 · Paket `de.saitenwerk.app`.**
+Native Android-Gitarrenlern-App für den Google Play Store. **Build 3380 · Version-Code 3380 · Paket `de.saitenwerk.app`.**
 
 Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibliothek, Gitarrentrainer, Lernstudio und Lernpfad. Sie enthält kein Songbook.
 
@@ -12,6 +12,12 @@ Diese eigenständige Lite-Ausgabe konzentriert sich auf Stimmgerät, Akkordbibli
 - Lernstudio mit Akkord-Hörtraining, Rhythmus, Schlagmustern, Tagesroutine und Trainingsstatistiken
 - Persönlicher Lernpfad mit Lernzielen und lokal gespeichertem Fortschritt
 - Offline-first-Audiofunktionen und lokale Datenspeicherung
+
+## Audio-Fortsetzung und 6/8-Korrektur in Build 3380
+
+- Rhythmus- und Schlagmustertraining stoppen die Audiowiedergabe beim Wechsel zum Homescreen sofort und setzen dieselbe Übung beim Zurückkehren automatisch fort.
+- Der Trainingsstand bleibt erhalten; eine Hintergrundunterbrechung vergibt weiterhin keinen abgeschlossenen Skill.
+- 6/8-Schlagmuster verwenden genau sechs Achtelpositionen pro Takt. Das Metronom unterscheidet den Hauptakzent auf 1, den Nebenakzent auf 4 und die vier leisen Unterteilungen.
 
 ## Unterbrechungen zählen nicht als abgeschlossene Übung in Build 3379\nMetronom- und Gitarrentraining sichern die bis zur Unterbrechung tatsächlich verstrichene Lernzeit. Wird die App jedoch in den Hintergrund gelegt, wird kein abgeschlossener Rhythmus- oder Strumming-Skill gutgeschrieben. Ein regulärer Trainingsstopp bleibt als Abschluss gewertet.\n\n## Quiz- und Lernzeitkorrektur in Build 3378
 
