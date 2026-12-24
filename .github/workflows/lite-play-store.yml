@@ -27,10 +27,15 @@ jobs:
             build-backups/beta/build-1367/source-project.tar.gz
             ci/prepare_lite.py
             ci/optimize_lite.py
+            backend/main.py
+            backend/requirements.txt
             assets/1798123977060.jpg
             README.md
             DESIGN_SYSTEM.md
           sparse-checkout-cone-mode: false
+
+      - name: Backend-Python syntaktisch prüfen
+        run: python3 -m py_compile backend/main.py
 
       - name: Java 17 einrichten
         uses: actions/setup-java@v4
