@@ -94,7 +94,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 
-/** Offline-first coach avatar. Motion and spoken tips are local; no cloud service is required. */
+/** Saitenwerk coach avatar with cloud neural speech and synchronized word timing. */
 class SaitenwerkCoachAvatarView(context: Context) : FrameLayout(context) {
     enum class CoachState { IDLE, LISTENING, SPEAKING, EXPLAINING, SUCCESS, THINKING }
     private val portrait = ImageView(context)
@@ -1476,7 +1476,7 @@ checks = {
     "internet permission is enabled for cloud AI": "android.permission.INTERNET" in (root / "app/src/main/AndroidManifest.xml").read_text(),
     "exercise panels include contextual generative AI chat": "KI-Coach fragen" in main_text and "SaitenwerkAiCoachClient.send" in main_text,
     "Lernstudio overview always displays the AI coach": "DEINE KI-GITARRENCOACHIN" in main_text and "Coach fragen" in main_text,
-    "coach mouth follows Android TTS spoken text ranges": "override fun onRangeStart" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text() and "setSpeechMouth(opening)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
+    "coach mouth follows neural speech word timings": "word_boundaries" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt").read_text() and "setSpeechMouth(amount)" in (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").read_text(),
     "startup sample preload": "GuitarAudioEngine.prepare(applicationContext)" in s and "GuitarAudioEngine.prepareMetronome(applicationContext)" in s,
     "one-time rhythm metric migration": "lite_rhythm_session_counter_v2" in s and "learn_skill_rhythm_legacy" in s,
     "full reset clears archived rhythm count": '.remove("learn_skill_rhythm_legacy")' in s,
