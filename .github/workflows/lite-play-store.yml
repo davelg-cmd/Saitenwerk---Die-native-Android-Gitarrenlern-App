@@ -27,7 +27,7 @@ jobs:
             build-backups/beta/build-1367/source-project.tar.gz
             ci/prepare_lite.py
             ci/optimize_lite.py
-            assets/1798123977060.jpg
+            ci/apply_practice_tools.py
             README.md
             DESIGN_SYSTEM.md
           sparse-checkout-cone-mode: false
