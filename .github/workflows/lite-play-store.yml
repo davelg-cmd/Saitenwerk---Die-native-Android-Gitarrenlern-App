@@ -27,7 +27,9 @@ jobs:
             build-backups/beta/build-1367/source-project.tar.gz
             ci/prepare_lite.py
             ci/optimize_lite.py
+            ci/upgrade_chord_difficulty_stages.py
             ci/apply_practice_tools.py
+            ci/polish_chords_premium.py
             README.md
             DESIGN_SYSTEM.md
           sparse-checkout-cone-mode: false
@@ -73,7 +75,9 @@ jobs:
           python3 ci/prepare_lite.py "$PROJECT_DIR"
           python3 -m py_compile ci/optimize_lite.py
           python3 ci/optimize_lite.py "$PROJECT_DIR"
+          python3 ci/upgrade_chord_difficulty_stages.py
           python3 ci/apply_practice_tools.py "$PROJECT_DIR"
+          python3 ci/polish_chords_premium.py
           cp README.md "$PROJECT_DIR/README.md"
 
       - name: Entwicklungsstand validieren
@@ -86,13 +90,17 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3389" in gradle
-          assert 'versionName = "3.3.11-lite"' in gradle
+          assert "versionCode = 3390" in gradle
+          assert 'versionName = "3.3.12-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "Übungstools" in app
           assert "Rhythmus- und Schlagmustertrainer" in app
           assert "Akkordquiz" in app
+          assert "ChordLibrary.difficultyFor(it) == category" in app
+          assert "val difficultyStages = listOf(\"Anfänger\", \"Fortgeschrittene Anfänger\", \"Fortgeschritten\", \"Experte\")" in app
+          assert "SAITENWERK_CHORDS_PREMIUM_V2" in app
+          assert "AKKORDBIBLIOTHEK" in app
           assert "showFretboardNavigator" not in app
           assert "showTransposer" not in app
           assert "showScaleFinder" not in app
