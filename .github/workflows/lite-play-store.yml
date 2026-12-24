@@ -86,8 +86,8 @@ jobs:
           manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
           assert "compileSdk = 36" in gradle
           assert "targetSdk = 36" in gradle
-          assert "versionCode = 3387" in gradle
-          assert 'versionName = "3.3.9-lite"' in gradle
+          assert "versionCode = 3388" in gradle
+          assert 'versionName = "3.3.10-lite"' in gradle
           assert "REQUEST_INSTALL_PACKAGES" not in manifest
           app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
           assert "Übungstools" in app
@@ -97,6 +97,9 @@ jobs:
           assert "showTransposer" in app
           assert "showScaleFinder" in app
           assert "Freies Akkordspiel" in app
+          assert "setPracticeFullscreen" in app
+          assert "Akkorde frei erkennen" in app
+          assert "Wiedergabe starten" in app
           assert "Wiedergabe starten" in app
           assert "stopStrumming(countAsCompleted = false)" in app
           assert "box.removeView(stats)" in app
