@@ -151,7 +151,8 @@ s = s.replace('applicationId = "de.saitenwerk.app"; minSdk = 26; targetSdk = 35;
 s = s.replace('    implementation("com.google.android.gms:play-services-auth:22.0.0")\n', "")
 if 'getByName("release")' not in s:
     needle = '''        getByName("debug") {
-            signingConfig = signingConfigs.getByName("saitenwerkUpload")
+            // Development APKs use the standard debug key; no upload keystore is required.
+            signingConfig = signingConfigs.getByName("debug")
         }
 '''
     replacement = needle + '''        getByName("release") {
