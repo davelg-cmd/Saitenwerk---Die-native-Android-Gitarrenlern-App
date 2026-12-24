@@ -1261,69 +1261,7 @@ rep(
         val weekKey = homeWeekDate.get(homeIsoWeek.weekBasedYear()).toString() + "-" + homeWeekDate.get(homeIsoWeek.weekOfWeekBasedYear()).toString()""",
 "home weekly goal uses the same ISO week key as session storage")
 
-rep(
-"""            val cal = java.util.Calendar.getInstance()
-            val weekKey = cal.get(java.util.Calendar.YEAR).toString() + "-" + cal.get(java.util.Calendar.WEEK_OF_YEAR).toString()""",
-"""                        // Persistent generative AI chat for the learning studio.
-            val aiConversation = mutableListOf<Pair<String, String>>()
-            val aiCard = roundedCard()
-            val aiBox = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12))
-            }
-            aiBox.addView(a.title("Frag deine KI-Gitarrenlehrerin"))
-            aiBox.addView(a.body("Echte KI-Antworten zu Akkorden, Technik, Rhythmus und deinem Training. Internetverbindung erforderlich.", 12f))
-            val aiTranscript = a.body("Deine Unterhaltung erscheint hier.", 12f)
-            aiTranscript.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10))
-            aiBox.addView(aiTranscript, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8) })
-            val aiInput = android.widget.EditText(a).apply {
-                hint = "Stelle deiner Coachin eine Frage …"
-                setTextColor(a.color(R.color.sw_color_text_primary))
-                setHintTextColor(a.color(R.color.sw_color_text_muted))
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                minLines = 1
-                maxLines = 4
-                setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10))
-            }
-            aiBox.addView(aiInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8) })
-            val aiSendButton = a.button("KI fragen")
-            aiBox.addView(aiSendButton, LinearLayout.LayoutParams(-1, a.dp(46)).apply { topMargin = a.dp(8) })
-            aiSendButton.setOnClickListener {
-                val prompt = aiInput.text.toString().trim()
-                if (prompt.isNotEmpty()) {
-                    aiConversation.add("user" to prompt)
-                    aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
-                        (if (role == "user") "Du" else "Coachin") + ": " + message
-                    } + "\n\nCoachin denkt nach …"
-                    aiInput.text.clear()
-                    aiSendButton.isEnabled = false
-                    coachAvatar.setCoachState(SaitenwerkCoachAvatarView.CoachState.THINKING)
-                    SaitenwerkAiCoachClient.send(a, aiConversation, "Der Nutzer befindet sich im Saitenwerk-Lernstudio.") { answer, error ->
-                        aiSendButton.isEnabled = true
-                        if (answer != null) {
-                            aiConversation.add("assistant" to answer)
-                            while (aiConversation.size > 12) aiConversation.removeAt(0)
-                            aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
-                                (if (role == "user") "Du" else "Coachin") + ": " + message
-                            }
-                            coachAvatar.speak(answer)
-                        } else {
-                            aiTranscript.text = aiConversation.joinToString("\n\n") { (role, message) ->
-                                (if (role == "user") "Du" else "Coachin") + ": " + message
-                            } + "\n\n" + (error ?: "KI vorübergehend nicht erreichbar.")
-                            coachAvatar.setCoachState(SaitenwerkCoachAvatarView.CoachState.IDLE)
-                        }
-                    }
-                }
-            }
-            aiCard.addView(aiBox)
-            content.addView(aiCard)
-            addGap(10)
 
-val overviewWeekDate = java.time.LocalDate.now()
-            val overviewIsoWeek = java.time.temporal.WeekFields.ISO
-            val weekKey = overviewWeekDate.get(overviewIsoWeek.weekBasedYear()).toString() + "-" + overviewWeekDate.get(overviewIsoWeek.weekOfWeekBasedYear()).toString()""",
-"learning studio overview uses the same ISO week key as session storage")
 
 rep(
 """                if (rhythmRunning) { stopRhythm(); start.text = "Metronom starten"; beat.text = "Pausiert" }""",
