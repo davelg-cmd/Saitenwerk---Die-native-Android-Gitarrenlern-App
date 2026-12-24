@@ -343,6 +343,10 @@ freeplay = r'''        fun showStrumming(initialMode: String = "strumming") {
 
 '''
 
+
+s,n=re.subn(r'        fun showStrumming\(initialMode: String = "strumming"\) \{.*?(?=\n        fun showChanges\(\))', freeplay, s, count=1, flags=re.S)
+if n!=1: raise SystemExit("Could not replace the old scored chord/strumming trainer")
+
 # Akkord quiz becomes an unlimited self-practice aid: immediate feedback only, no score or stored performance.
 s=s.replace('''            val (card, box) = panel("Akkord-Blitztrainer", "Trainiere Akkorderkennung mit der vollständigen Akkordbibliothek. Das System merkt sich deine Fehler und gewichtet unsichere Griffe stärker.")''',
 '''            val (card, box) = panel("Akkorde frei erkennen", "Erkenne Griffbilder, ordne Akkorde zu oder höre sie dir an. Ohne Zeitlimit, Punktestand oder Leistungsprotokoll.")''',1)
