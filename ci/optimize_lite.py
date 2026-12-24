@@ -377,9 +377,9 @@ object SaitenwerkCoachSpeechClient {
                 val audio = Base64.decode(json.getString("audio_base64"), Base64.DEFAULT)
                 if (audio.isEmpty()) throw IllegalStateException("Die Coach-Stimme hat kein Audio geliefert.")
                 val words = json.optJSONArray("word_boundaries")
-                temp = File.createTempFile("saitenwerk-coach-", ".mp3", context.cacheDir)
-                temp.writeBytes(audio)
-                val readyFile = temp
+                val readyFile = File.createTempFile("saitenwerk-coach-", ".mp3", context.cacheDir)
+                temp = readyFile
+                readyFile.writeBytes(audio)
                 main.post {
                     if (generation.get() != requestId) { readyFile.delete(); return@post }
                     releasePlayer()
