@@ -55,10 +55,17 @@ if not found:
         raise SystemExit("FEHLER: ChordLibrary-Ende nicht gefunden.")
     s = s[:lib_end + len("\n    )")] + "\n" + classifier + s[lib_end + len("\n    )"):]
 else:
+    s = s.replace('a.button("Akkordfilter · $category")', 'a.button("Stufe · $category")')
+    s = s.replace('"Akkordfilter · Alle"', '"Stufe · Alle"')
+    s = s.replace('"Akkordfilter · $category"', '"Stufe · $category"')
+    s = s.replace('setTitle("Akkordauswahl")', 'setTitle("Schwierigkeitsstufe wählen")')
     main.write_text(s, encoding="utf-8")
-    print("SCHWIERIGKEITSSTUFEN: vorhandene Einstufung aktualisiert; erneute Integration wird übersprungen.")
-    required = ['Schwierigkeitsstufe', 'ChordLibrary.difficultyFor(it) == category',
-                'Fehlertraining bleibt innerhalb der gewählten Stufe']
+    print("SCHWIERIGKEITSSTUFEN: vorhandene Einstufung und Quiz-Beschriftung aktualisiert.")
+    required = ['val difficultyStages = listOf("Anfänger", "Fortgeschrittene Anfänger", "Fortgeschritten", "Experte")',
+                'ChordLibrary.difficultyFor(it) == category',
+                'val stageOptions = listOf("Alle") + ChordLibrary.difficultyStages',
+                'setTitle("Schwierigkeitsstufe wählen")',
+                'val usable = if (mistakeMode && byMistakes.size >= 4) byMistakes else byCategory']
     missing = [x for x in required if x not in s]
     if missing:
         raise SystemExit("FEHLER: Vorhandene Stufen unvollständig: " + ", ".join(missing))
