@@ -14,8 +14,6 @@ Saitenwerk Lite ist eine Android-App zum Gitarrelernen. Im Mittelpunkt stehen pr
 - **Übungstools und Lernhilfen** für das eigenständige Üben.
 - **Rhythmus- und Schlagmusterhilfen**, soweit in der aktuellen App-Version enthalten.
 
-Die App enthält **keinen KI-Coach, keinen Coach-Avatar, kein Lernstudio, keinen Lernpfad und kein übergreifendes Lernfortschritts- oder Trainingssystem**. Solche Funktionen dürfen weder in der Produktbeschreibung noch in der Funktionsliste als vorhanden dargestellt werden.
-
 Songbook, PDF/OCR-Import, YouTube-OAuth und externe APK-Sideload-Updates gehören nicht zur aktuellen Lite-Basis.
 
 ## Projektstruktur
@@ -57,7 +55,6 @@ Ein signiertes Play-Store-AAB ist noch nicht Bestandteil dieser Basis. Dafür wi
 
 - Neue Arbeit beginnt auf dem aktuellen Stand von `main`.
 - Dokumentation muss den tatsächlich vorhandenen App-Funktionen entsprechen.
-- Keine nicht vorhandenen Coach-, Lernstudio-, Lernpfad- oder Fortschrittsfunktionen als verfügbar beschreiben.
 - Änderungen an Audio- und Übungswerkzeugen müssen durch passende Tests und reale Gerätetests abgesichert werden.
 - Datenschutz und Offline-Nutzbarkeit der vorhandenen Kernfunktionen haben Vorrang.
 
