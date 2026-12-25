@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kompakte, eigenständige Akkordbibliothek ohne Blitztrainer-Verknüpfung."""
+"""Akkord-Atlas als kompakte, aufklappbare Gruppenansicht ohne Blitztrainer-Verweis."""
 from pathlib import Path
 import os
 
@@ -11,94 +11,144 @@ if start < 0 or end < 0:
     raise SystemExit("FEHLER: ChordsFragment-Grenzen nicht eindeutig.")
 block = source[start:end]
 
-# Der Verweis wird in jedem Fall entfernt – auch aus bereits erzeugten V2-Ständen.
 footer_start = block.find('        val footer = a.button("⚡  Akkord-Blitztrainer öffnen")')
 if footer_start >= 0:
     footer_end_marker = '        page.addView(footer, LinearLayout.LayoutParams(-1, a.dp(52)).apply { topMargin = a.dp(18) })'
     footer_end = block.find(footer_end_marker, footer_start)
     if footer_end < 0:
         raise SystemExit("FEHLER: Ende des Blitztrainer-Fußbereichs nicht gefunden.")
-    footer_end += len(footer_end_marker)
-    block = block[:footer_start] + block[footer_end:]
+    block = block[:footer_start] + block[footer_end + len(footer_end_marker):]
 if "Akkord-Blitztrainer öffnen" in block or "launchChordQuiz = true" in block:
     raise SystemExit("FEHLER: Blitztrainer-Verweis in der Akkordbibliothek verblieben.")
 
-marker = "SAITENWERK_CHORDS_PREMIUM_V3"
-if marker in block:
-    source = source[:start] + block + source[end:]
-    target.write_text(source, encoding="utf-8")
-    print("CHORDS PREMIUM V3: PASS – Navigation entfernt; Design bereits integriert.")
-    raise SystemExit(0)
+if "SAITENWERK_CHORDS_PREMIUM_V4" not in block:
+    if "SAITENWERK_CHORDS_PREMIUM_V3" not in block:
+        raise SystemExit("FEHLER: V3-Grundlayout fehlt.")
+    block = block.replace("    // SAITENWERK_CHORDS_PREMIUM_V3",
+                          "    // SAITENWERK_CHORDS_PREMIUM_V3\n    // SAITENWERK_CHORDS_PREMIUM_V4", 1)
 
-def replace(old, new, label, expected=1):
-    global block
-    count = block.count(old)
-    if count != expected:
-        raise SystemExit(f"FEHLER: {label}: {count} Treffer, erwartet {expected}.")
-    block = block.replace(old, new, expected)
+    anchor = '        var activeFilter = "Alle"\n'
+    if block.count(anchor) != 1:
+        raise SystemExit("FEHLER: Filterstatus-Anker nicht eindeutig.")
+    block = block.replace(anchor, anchor + '        var expandedGroup: String? = null\n', 1)
 
-replace("    // SAITENWERK_CHORDS_PREMIUM_V2",
-        "    // SAITENWERK_CHORDS_PREMIUM_V2\n    // SAITENWERK_CHORDS_PREMIUM_V3", "Versionsmarker")
-replace("setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(32))",
-        "setPadding(a.dp(12), a.dp(7), a.dp(12), a.dp(14))", "Kompaktes Seitenraster")
-replace('''        page.addView(a.title("Akkorde"))
-        page.addView(a.body("Deine Akkordbibliothek · entdecken, anhören und sicher greifen"))
+    cards_start = block.find("                filtered.chunked(2).forEach { pair ->")
+    cards_end = block.find("\n            }\n        }\n        filters.forEach { filter ->", cards_start)
+    if cards_start < 0 or cards_end < 0:
+        raise SystemExit("FEHLER: Karten-Renderbereich nicht gefunden.")
+    grouped_render = r'''                val groupOrder = listOf("Grundakkorde · Dur", "Grundakkorde · Moll", "Septakkorde", "Sus-Akkorde", "Add-Akkorde", "Powerchords", "Weitere & verminderte")
+                val grouped = filtered.groupBy { chord ->
+                    when (chord.quality) {
+                        "Dur" -> "Grundakkorde · Dur"
+                        "Moll" -> "Grundakkorde · Moll"
+                        "Septakkord" -> "Septakkorde"
+                        "Sus-Akkord" -> "Sus-Akkorde"
+                        "Add-Akkord" -> "Add-Akkorde"
+                        "Power-Akkord" -> "Powerchords"
+                        else -> "Weitere & verminderte"
+                    }
+                }
+                grouped.toSortedMap(compareBy { groupOrder.indexOf(it).let { index -> if (index < 0) Int.MAX_VALUE else index } })
+                    .forEach { (groupName, groupChords) ->
+                        val expanded = expandedGroup == groupName || query.isNotBlank()
+                        val groupHeader = LinearLayout(a).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(a.dp(14), a.dp(4), a.dp(13), a.dp(4))
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = a.dp(14).toFloat()
+                                setColor(a.getColor(R.color.sw_color_surface_elevated))
+                                setStroke(a.dp(1), a.getColor(R.color.sw_color_outline))
+                            }
+                            isClickable = true
+                            isFocusable = true
+                        }
+                        groupHeader.addView(TextView(a).apply {
+                            text = groupName
+                            textSize = 14f
+                            typeface = SaitenwerkTypography.semiBold(a)
+                            setTextColor(a.getColor(R.color.sw_color_text_primary))
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        groupHeader.addView(TextView(a).apply {
+                            text = groupChords.size.toString() + " Akkorde   " + if (expanded) "−" else "+"
+                            textSize = 12f
+                            typeface = SaitenwerkTypography.medium(a)
+                            setTextColor(a.getColor(R.color.sw_color_accent_bright))
+                        })
+                        groupHeader.setOnClickListener {
+                            expandedGroup = if (expandedGroup == groupName) null else groupName
+                            render()
+                        }
+                        grid.addView(groupHeader, LinearLayout.LayoutParams(-1, a.dp(50)).apply { bottomMargin = a.dp(6) })
+                        if (expanded) {
+                            groupChords.chunked(2).forEach { pair ->
+                                val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+                                pair.forEach { chord ->
+                                    val card = a.card().apply {
+                                        radius = a.dp(15).toFloat()
+                                        strokeColor = a.getColor(R.color.sw_color_outline)
+                                        strokeWidth = a.dp(1)
+                                        isClickable = true
+                                        isFocusable = true
+                                        setOnClickListener { showDetail(chord) }
+                                    }
+                                    val body = LinearLayout(a).apply {
+                                        orientation = LinearLayout.VERTICAL
+                                        setPadding(a.dp(10), a.dp(9), a.dp(9), a.dp(9))
+                                    }
+                                    val topLine = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                                    topLine.addView(TextView(a).apply {
+                                        text = chord.name
+                                        textSize = 19f
+                                        typeface = SaitenwerkTypography.semiBold(a)
+                                        setTextColor(a.getColor(R.color.sw_color_accent_bright))
+                                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                                    if (chord.name in favorites) topLine.addView(TextView(a).apply {
+                                        text = "★"; textSize = 13f; setTextColor(a.getColor(R.color.sw_copper))
+                                    })
+                                    body.addView(topLine)
+                                    body.addView(TextView(a).apply {
+                                        text = chord.quality
+                                        textSize = 11f
+                                        typeface = SaitenwerkTypography.regular(a)
+                                        setTextColor(a.getColor(R.color.sw_color_text_secondary))
+                                        setPadding(0, a.dp(2), 0, a.dp(5))
+                                    })
+                                    body.addView(TextView(a).apply {
+                                        text = "Griff ansehen  ›"
+                                        textSize = 11f
+                                        typeface = SaitenwerkTypography.medium(a)
+                                        setTextColor(a.getColor(R.color.sw_color_text_primary))
+                                    })
+                                    card.addView(body)
+                                    row.addView(card, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                                        rightMargin = a.dp(if (pair.indexOf(chord) == 0) 5 else 0)
+                                        leftMargin = a.dp(if (pair.indexOf(chord) == 1) 5 else 0)
+                                        bottomMargin = a.dp(6)
+                                    })
+                                }
+                                if (pair.size == 1) row.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
+                                grid.addView(row)
+                            }
+                        }
+                    }'''
+    block = block[:cards_start] + grouped_render + block[cards_end:]
 
-''', "", "Doppelte Seitenüberschrift")
-hero_start = block.find("        val total = ChordLibrary.all.distinctBy { it.name }.size")
-hero_end = block.find("        val searchWrap =", hero_start)
-if hero_start < 0 or hero_end < 0:
-    raise SystemExit("FEHLER: Kopfbereich der Akkordbibliothek nicht gefunden.")
-compact_header = '''        val total = ChordLibrary.all.distinctBy { it.name }.size
-        val hero = a.card().apply { radius = a.dp(16).toFloat(); strokeColor = a.getColor(R.color.sw_color_outline); strokeWidth = a.dp(1) }
-        val heroBox = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(a.dp(13), a.dp(10), a.dp(13), a.dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = a.dp(16).toFloat()
-                setColor(a.getColor(R.color.sw_color_surface))
-            }
-        }
-        heroBox.addView(TextView(a).apply {
-            text = "DEIN AKKORD-ATLAS"
-            textSize = 10f; letterSpacing = .13f
-            typeface = SaitenwerkTypography.semiBold(a)
-            setTextColor(a.getColor(R.color.sw_color_accent_bright))
-        })
-        heroBox.addView(TextView(a).apply {
-            text = "$total Akkorde · vollständig durchsuchbar"
-            textSize = 16f; typeface = SaitenwerkTypography.semiBold(a)
-            setTextColor(a.getColor(R.color.sw_color_text_primary)); setPadding(0, a.dp(3), 0, 0)
-        })
-        hero.addView(heroBox)
-        page.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = a.dp(9) })
+if "var expandedGroup: String? = null" not in block or "Weitere & verminderte" not in block:
+    raise SystemExit("FEHLER: Gruppenansicht nicht vollständig integriert.")
 
-'''
-block = block[:hero_start] + compact_header + block[hero_end:]
-replace("setPadding(a.dp(14), 0, a.dp(12), 0)", "setPadding(a.dp(11), 0, a.dp(10), 0)", "Suchfeld-Abstand")
-replace("a.dp(54)", "a.dp(46)", "Suchfeld-Höhe", expected=2)
-replace("a.dp(48)).apply { bottomMargin = a.dp(15)", "a.dp(40)).apply { bottomMargin = a.dp(8)", "Filterleiste")
-replace("setPadding(a.dp(15), a.dp(15), a.dp(14), a.dp(15))",
-        "setPadding(a.dp(10), a.dp(9), a.dp(9), a.dp(9))", "Karten-Innenabstand")
-replace("textSize = 23f; typeface = SaitenwerkTypography.semiBold(a)",
-        "textSize = 20f; typeface = SaitenwerkTypography.semiBold(a)", "Akkordnamen")
-replace("setPadding(0, a.dp(3), 0, a.dp(9))",
-        "setPadding(0, a.dp(2), 0, a.dp(5))", "Karten-Metadaten")
-replace("bottomMargin = a.dp(10)", "bottomMargin = a.dp(6)", "Kartenabstand")
-replace("text = " + '"Griff ansehen  ›"; textSize = 12f',
-        "text = " + '"Griff ansehen  ›"; textSize = 11f', "Kartenaktion")
 checks = {
     "alle Akkorde bleiben enthalten": "ChordLibrary.all.distinctBy { it.name }" in block,
     "Suche bleibt erhalten": "search.addTextChangedListener" in block,
     "Filter bleiben erhalten": 'listOf("Alle", "Favoriten", "Dur", "Moll", "Septakkorde", "Sus", "Add", "Power")' in block,
     "Favoriten bleiben erhalten": 'putStringSet(favKey, now)' in block,
     "Griffdiagramm und Audio bleiben erhalten": "ChordDiagramView(a, ch)" in block and "ChordPreviewPlayer.play(ch, a)" in block,
-    "kein Blitztrainer-Verweis": "Akkord-Blitztrainer" not in block and "launchChordQuiz = true" not in block,
-    "kompaktes V3-Design": marker in block,
+    "Blitztrainer entfernt": "Akkord-Blitztrainer" not in block and "launchChordQuiz = true" not in block,
+    "Gruppenansicht": "SAITENWERK_CHORDS_PREMIUM_V4" in block and "var expandedGroup: String? = null" in block,
 }
 missing = [k for k,v in checks.items() if not v]
 if missing:
     raise SystemExit("FEHLER: Validierung fehlgeschlagen: " + ", ".join(missing))
 source = source[:start] + block + source[end:]
 target.write_text(source, encoding="utf-8")
-print("CHORDS PREMIUM V3: PASS – kompakter Kopf, kleinere Such-/Filterleiste und Karten; vollständige Bibliothek, Suche, Filter, Favoriten, Griffdiagramm und Audio erhalten; Blitztrainer entfernt.")
+print("CHORDS PREMIUM V4: PASS – Akkorde gruppiert und zunächst eingeklappt; Suche, Filter, Favoriten, Griffdiagramm und Audio erhalten; Blitztrainer entfernt.")
