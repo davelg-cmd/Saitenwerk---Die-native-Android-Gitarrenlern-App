@@ -1,0 +1,5 @@
+Saitenwerk Lite 3.3.12 (versionCode 3390)
+Quellprojekt und Debug-APK sind enthalten.
+Ein signiertes Play-Store-AAB kann erst nach Einrichtung des privaten
+Upload-Keystores und der zugehörigen GitHub Actions Secrets gebaut werden.
+Es wurde kein privater Schlüssel erzeugt oder im Repository gespeichert.

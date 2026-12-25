@@ -1,0 +1,182 @@
+name: Saitenwerk Lite – Übungstools
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saitenwerk-lite-play-store
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            build-backups/beta/build-1367/source-project.tar.gz
+            ci/prepare_lite.py
+            ci/optimize_lite.py
+            ci/upgrade_chord_difficulty_stages.py
+            ci/apply_practice_tools.py
+            ci/polish_chords_premium.py
+            README.md
+            DESIGN_SYSTEM.md
+          sparse-checkout-cone-mode: false
+
+      - name: Java 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36 einrichten
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Android SDK Pakete installieren
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Geprüften Quellstand 1367 sicher entpacken und Lite-Variante erzeugen
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="build-backups/beta/build-1367/source-project.tar.gz"
+          test -s "$ARCHIVE"
+          python3 - "$ARCHIVE" <<'PY'
+          import pathlib, sys, tarfile
+          archive = pathlib.Path(sys.argv[1])
+          with tarfile.open(archive, "r:gz") as source:
+              for member in source.getmembers():
+                  path = pathlib.PurePosixPath(member.name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit("Unsicherer Archivpfad: " + member.name)
+                  if not (member.isdir() or member.isfile()):
+                      raise SystemExit("Nicht unterstützter Archivlink: " + member.name)
+          PY
+          mkdir -p "$RUNNER_TEMP/saitenwerk-lite"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/saitenwerk-lite"
+          PROJECT_DIR="$(find "$RUNNER_TEMP/saitenwerk-lite" -type f -name settings.gradle.kts -print -quit | xargs dirname)"
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          export PROJECT_DIR
+          python3 ci/prepare_lite.py "$PROJECT_DIR"
+          python3 -m py_compile ci/optimize_lite.py ci/upgrade_chord_difficulty_stages.py ci/apply_practice_tools.py ci/polish_chords_premium.py
+          python3 ci/optimize_lite.py "$PROJECT_DIR"
+          python3 ci/upgrade_chord_difficulty_stages.py
+          python3 ci/apply_practice_tools.py "$PROJECT_DIR"
+          python3 ci/polish_chords_premium.py
+          cp README.md "$PROJECT_DIR/README.md"
+
+      - name: Entwicklungsstand validieren
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          gradle = (root / "app/build.gradle.kts").read_text()
+          manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
+          assert "compileSdk = 36" in gradle
+          assert "targetSdk = 36" in gradle
+          assert "versionCode = 3390" in gradle
+          assert 'versionName = "3.3.12-lite"' in gradle
+          assert "REQUEST_INSTALL_PACKAGES" not in manifest
+          app = (root / "app/src/main/java/de/saitenwerk/app/MainActivity.kt").read_text()
+          assert "Übungstools" in app
+          assert "Rhythmus- und Schlagmustertrainer" in app
+          assert "Akkordquiz" in app
+          assert "ChordLibrary.difficultyFor(it) == category" in app
+          assert "val difficultyStages = listOf(\"Anfänger\", \"Fortgeschrittene Anfänger\", \"Fortgeschritten\", \"Experte\")" in app
+          assert "SAITENWERK_CHORDS_PREMIUM_V4" in app
+          assert "var expandedGroup: String? = null" in app
+          assert "Weitere & verminderte" in app
+          assert "DEIN AKKORD-ATLAS" in app
+          assert "Akkord-Blitztrainer öffnen" not in app
+          assert "SaitenwerkNavigationIntent.launchChordQuiz = true" not in app
+          assert "object SaitenwerkNavigationIntent { var launchChordQuiz = false }\\n\\nclass MainActivity" not in app
+          assert "object SaitenwerkNavigationIntent { var launchChordQuiz = false }\n\nclass MainActivity" in app
+          assert "SaitenwerkNavigationIntent.launchChordQuiz = false" in app
+          assert "ChordLibrary.all.filterNot { it.name == \"Bb\" }" not in app
+          assert "showFretboardNavigator" not in app
+          assert "showTransposer" not in app
+          assert "showScaleFinder" not in app
+          assert "addToolBackButton" not in app
+          assert "fun showFretboard()" not in app
+          assert "bottomNav?.visibility = View.VISIBLE" in app
+          assert "LinearLayout.LayoutParams(-1, -1)" in app
+          assert "Freies Akkordspiel" in app
+          assert "setPracticeFullscreen" in app
+          assert "Akkorde frei erkennen" in app
+          assert "Wiedergabe starten" in app
+          assert "Wiedergabe starten" in app
+          assert "stopStrumming(countAsCompleted = false)" in app
+          assert "Punkte: 0" not in app
+          assert "Runde 0 · Bestwert" not in app
+          assert "Blitzrunde · 60 Sek." not in app
+          for forbidden in ("SaitenwerkAiCoachClient", "SaitenwerkCoachSpeechClient", "SaitenwerkCoachAvatarView", "DEINE KI-GITARRENCOACHIN", "PathFragment", "Lernstudio", "Lernpfad"):
+              assert forbidden not in app, f"Verbotener Rest im App-Code: {forbidden}"
+          assert "android.permission.INTERNET" not in manifest
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkAiCoachClient.kt").exists()
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachSpeechClient.kt").exists()
+          assert not (root / "app/src/main/java/de/saitenwerk/app/SaitenwerkCoachAvatarView.kt").exists()
+          assert not (root / "app/src/main/res/drawable-nodpi/coach_portrait.jpg").exists()
+          assert 'android:label="Saitenwerk Lite"' in manifest
+          print("DEVELOPMENT CONFIGURATION: PASS – Saitenwerk Lite baseline validated.")
+          PY
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Android-Lint, Unit-Tests und Debug-APK
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --no-parallel --max-workers=2 lintDebug testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Installierbare Entwicklungs-APK bereitstellen
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Development-Debug-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Android-Lint-Bericht bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Development-Lint-Report
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-debug.html
+            ${{ env.PROJECT_DIR }}/app/build/reports/lint-results-debug.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Bereinigtes Quellprojekt bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saitenwerk-Development-Quellprojekt
+          path: |
+            ${{ env.PROJECT_DIR }}/
+            !${{ env.PROJECT_DIR }}/saitenwerk-upload.jks
+            !${{ env.PROJECT_DIR }}/.gradle/
+            !${{ env.PROJECT_DIR }}/app/build/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

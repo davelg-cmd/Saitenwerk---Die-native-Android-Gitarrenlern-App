@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Premium: Graphit, gebürstetes Metall und warmer Kupfer-Akzent. -->
+    <color name="sw_color_background">#090A0D</color>
+    <color name="sw_color_background_deep">#050609</color>
+    <color name="sw_color_surface">#121419</color>
+    <color name="sw_color_surface_elevated">#1B1F25</color>
+    <color name="sw_color_surface_high">#282D34</color>
+    <color name="sw_color_surface_pressed">#343A42</color>
+    <color name="sw_color_metal_dark">#454B54</color>
+    <color name="sw_color_metal_mid">#818B97</color>
+    <color name="sw_color_metal_light">#BEC6D0</color>
+    <color name="sw_color_metal_highlight">#F0F2F5</color>
+    <color name="sw_color_accent">#C47A4A</color>
+    <color name="sw_color_accent_bright">#E7A06B</color>
+    <color name="sw_color_accent_dark">#784329</color>
+    <color name="sw_color_accent_on">#1C100B</color>
+    <color name="sw_color_text_primary">#F4F1EC</color>
+    <color name="sw_color_text_secondary">#C3C0BA</color>
+    <color name="sw_color_text_muted">#92949A</color>
+    <color name="sw_color_outline">#55545A</color>
+    <color name="sw_color_outline_subtle">#34373D</color>
+    <color name="sw_color_focus">#F0B98F</color>
+    <color name="sw_color_success">#83C9A3</color>
+    <color name="sw_color_error">#F08B83</color>
+    <color name="sw_color_warning">#EBC17A</color>
+    <color name="sw_color_info">#91B5D6</color>
+    <color name="sw_color_ripple">#55C47A4A</color>
+    <color name="sw_navy">@color/sw_color_background</color>
+    <color name="sw_surface">@color/sw_color_surface</color>
+    <color name="sw_surface2">@color/sw_color_surface_elevated</color>
+    <color name="sw_surface3">@color/sw_color_surface_high</color>
+    <color name="sw_copper">@color/sw_color_accent</color>
+    <color name="sw_copper_bright">@color/sw_color_accent_bright</color>
+    <color name="sw_blue">@color/sw_color_info</color>
+    <color name="sw_text">@color/sw_color_text_primary</color>
+    <color name="sw_muted">@color/sw_color_text_secondary</color>
+    <color name="sw_nav_bar">@color/sw_color_background_deep</color>
+    <color name="sw_nav_icon">@color/sw_color_accent_bright</color>
+    <color name="sw_nav_text">@color/sw_color_text_primary</color>
+    <color name="sw_outline">@color/sw_color_outline_subtle</color>
+    <color name="sw_on_accent">@color/sw_color_accent_on</color>
+    <color name="sw_ripple">@color/sw_color_ripple</color>
+    <color name="sw_success">@color/sw_color_success</color>
+    <color name="sw_danger">@color/sw_color_error</color>
+</resources>

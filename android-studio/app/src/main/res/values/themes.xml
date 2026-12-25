@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Saitenwerk" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:fontFamily">@font/inter_regular</item><item name="fontFamily">@font/inter_regular</item>
+        <item name="android:textColorPrimary">@color/sw_color_text_primary</item>
+        <item name="android:textColorSecondary">@color/sw_color_text_secondary</item>
+        <item name="android:textColorHint">@color/sw_color_text_muted</item>
+        <item name="colorOnSurface">@color/sw_color_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/sw_color_text_secondary</item>
+        <item name="colorPrimary">@color/sw_color_accent</item>
+        <item name="colorOnPrimary">@color/sw_color_accent_on</item>
+        <item name="colorSecondary">@color/sw_color_accent_bright</item>
+        <item name="colorOutline">@color/sw_color_outline</item>
+        <item name="popupMenuStyle">@style/Widget.Saitenwerk.PopupMenu</item>
+        <item name="android:popupBackground">@drawable/sw_popup_background</item>
+        <item name="android:windowBackground">@color/sw_color_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/sw_color_background</item>
+        <item name="android:navigationBarColor">@color/sw_color_background_deep</item>
+        <item name="colorSurface">@color/sw_color_surface</item>
+        <item name="colorSurfaceVariant">@color/sw_color_surface_elevated</item>
+        <item name="android:colorAccent">@color/sw_color_accent</item>
+    </style>
+</resources>

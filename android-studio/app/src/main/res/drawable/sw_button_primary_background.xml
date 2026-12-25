@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+ <item android:state_enabled="false"><shape><solid android:color="@color/sw_color_surface_high"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="@color/sw_color_outline_subtle"/></shape></item>
+ <item android:state_pressed="true"><shape><gradient android:angle="270" android:startColor="#8A4B2D" android:centerColor="#B9683E" android:endColor="#754027"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="#D18A60"/></shape></item>
+ <item><layer-list><item><shape><gradient android:angle="270" android:startColor="#F0B98F" android:centerColor="#D38A59" android:endColor="#A85F39"/><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="1dp" android:color="#F4C8A6"/></shape></item><item android:left="1dp" android:top="1dp" android:right="1dp"><shape><corners android:radius="@dimen/sw_radius_md"/><stroke android:width="0.5dp" android:color="#66FFF0E4"/></shape></item></layer-list></item>
+</selector>

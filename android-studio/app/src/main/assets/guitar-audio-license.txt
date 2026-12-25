@@ -1,0 +1,6 @@
+Saitenwerk – Gitarren-Referenztöne
+Verwendete Aufnahmen: Meta Nylon Guitar, Meta Open Sound.
+Quelle: https://github.com/facebookincubator/Meta-open-sound
+Instrument-Samples: systems/instruments/meta-nylon-guitar/ogg/
+Lizenz: CC0 1.0 Universal (Public Domain Dedication).
+Die sechs verwendeten Samples sind einzeln aufgenommene offene Gitarrensaiten (E2, A2, D3, G3, B3, E4), jeweils Velocity 03 / Pick.

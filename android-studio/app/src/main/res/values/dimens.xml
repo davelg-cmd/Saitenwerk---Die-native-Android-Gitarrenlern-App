@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4-dp-Raster -->
+    <dimen name="sw_space_0">0dp</dimen>
+    <dimen name="sw_space_1">4dp</dimen>
+    <dimen name="sw_space_2">8dp</dimen>
+    <dimen name="sw_space_3">12dp</dimen>
+    <dimen name="sw_space_4">16dp</dimen>
+    <dimen name="sw_space_5">20dp</dimen>
+    <dimen name="sw_space_6">24dp</dimen>
+    <dimen name="sw_space_8">32dp</dimen>
+    <dimen name="sw_space_10">40dp</dimen>
+    <dimen name="sw_space_12">48dp</dimen>
+    <!-- Formen -->
+    <dimen name="sw_radius_xs">4dp</dimen>
+    <dimen name="sw_radius_sm">8dp</dimen>
+    <dimen name="sw_radius_md">12dp</dimen>
+    <dimen name="sw_radius_lg">16dp</dimen>
+    <dimen name="sw_radius_xl">20dp</dimen>
+    <dimen name="sw_radius_pill">999dp</dimen>
+    <!-- Interaktion und Layout -->
+    <dimen name="sw_touch_min">48dp</dimen>
+    <dimen name="sw_button_height">52dp</dimen>
+    <dimen name="sw_button_height_emphasis">56dp</dimen>
+    <dimen name="sw_icon_button_size">48dp</dimen>
+    <dimen name="sw_card_elevation">2dp</dimen>
+    <dimen name="sw_dialog_elevation">8dp</dimen>
+</resources>
