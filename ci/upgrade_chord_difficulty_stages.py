@@ -64,7 +64,7 @@ else:
     required = ['val difficultyStages = listOf("Anfänger", "Fortgeschrittene Anfänger", "Fortgeschritten", "Experte")',
                 'ChordLibrary.difficultyFor(it) == category',
                 'val stageOptions = listOf("Alle") + ChordLibrary.difficultyStages',
-                'setTitle("Schwierigkeitsstufe wählen")',
+                'setTitle("Schwierigkeitsstufe")',
                 'val usable = if (mistakeMode && byMistakes.size >= 4) byMistakes else byCategory']
     missing = [x for x in required if x not in s]
     if missing:
