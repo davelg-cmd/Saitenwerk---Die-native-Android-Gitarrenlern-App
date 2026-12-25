@@ -92,13 +92,22 @@ jobs:
         run: |
           set -euo pipefail
           current="$GITHUB_RUN_ID"
-          gh api --paginate "repos/$REPO/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' |
-          while IFS= read -r run_id; do
-            [ -z "$run_id" ] && continue
-            [ "$run_id" = "$current" ] && continue
-            if ! gh api -X DELETE "repos/$REPO/actions/runs/$run_id"; then
-              echo "GitHub hat das Löschen des alten Runs $run_id abgelehnt; Bereinigung wird fortgesetzt." >&2
-            fi
+          for round in $(seq 1 25); do
+            mapfile -t ids < <(gh api "repos/$REPO/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id')
+            targets=()
+            for run_id in "${ids[@]}"; do
+              [ "$run_id" = "$current" ] || targets+=("$run_id")
+            done
+            [ "${#targets[@]}" -gt 0 ] || break
+            failed=0
+            for run_id in "${targets[@]}"; do
+              if ! gh api -X DELETE "repos/$REPO/actions/runs/$run_id"; then
+                echo "GitHub hat das Löschen des alten Runs $run_id abgelehnt." >&2
+                failed=1
+                break
+              fi
+            done
+            [ "$failed" -eq 0 ] || break
           done
 
       - name: Debug-APK als Actions-Artefakt bereitstellen
