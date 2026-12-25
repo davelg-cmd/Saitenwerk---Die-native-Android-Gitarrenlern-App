@@ -13,13 +13,76 @@ if removed_bflat_filters:
     main.write_text(s, encoding="utf-8")
     print(f"AKKORDBIBLIOTHEK: {removed_bflat_filters} Bb-Ausschluss/Ausschlüsse entfernt.")
 
-if 'fun difficultyFor(shape: ChordShape): String' in s:
+def replace_function(text, signature, replacement):
+    start = text.find(signature)
+    if start < 0:
+        return text, False
+    brace = text.find("{", start)
+    depth = 0
+    end = -1
+    for pos in range(brace, len(text)):
+        if text[pos] == "{":
+            depth += 1
+        elif text[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                end = pos + 1
+                break
+    if end < 0:
+        raise SystemExit("FEHLER: difficultyFor-Funktionsende nicht gefunden.")
+    return text[:start] + replacement + text[end:], True
+
+classifier = """    fun difficultyFor(shape: ChordShape): String {
+        val name = shape.name
+        val quality = shape.quality
+        val basicOpen = setOf("C", "G", "D", "A", "E", "Am", "Em", "Dm")
+        if (name in basicOpen) return "Anfänger"
+
+        // Erweiterte Harmonien und Sonderklänge gehören in die Expertenstufe.
+        val expertPattern = Regex("(?i)(maj7|m7b5|m7|add9|add11|add13|[a-h]9|[a-h]11|[a-h]13|[a-h]6|dim|aug)")
+        val expertQuality = quality in setOf("Add-Akkord", "Vermindert", "Weitere Akkorde")
+        if (expertPattern.containsMatchIn(name) || expertQuality) return "Experte"
+
+        val barre = shape.fingers.count { it == 1 } >= 3
+        val movable = shape.baseFret > 1
+        if (quality == "Power-Akkord" || barre || movable) return "Fortgeschritten"
+        return "Fortgeschrittene Anfänger"
+    }"""
+s, found = replace_function(s, "fun difficultyFor(shape: ChordShape): String", classifier)
+if not found:
+    lib_end = s.find('\n    )\n}', s.find("object ChordLibrary {"))
+    if lib_end < 0:
+        raise SystemExit("FEHLER: ChordLibrary-Ende nicht gefunden.")
+    s = s[:lib_end + len("\n    )")] + "\n" + classifier + s[lib_end + len("\n    )"):]
+else:
+    main.write_text(s, encoding="utf-8")
+    print("SCHWIERIGKEITSSTUFEN: vorhandene Einstufung aktualisiert; erneute Integration wird übersprungen.")
     required = ['Schwierigkeitsstufe', 'ChordLibrary.difficultyFor(it) == category',
                 'Fehlertraining bleibt innerhalb der gewählten Stufe']
     missing = [x for x in required if x not in s]
     if missing:
         raise SystemExit("FEHLER: Vorhandene Stufen unvollständig: " + ", ".join(missing))
-    print("SCHWIERIGKEITSSTUFEN: bereits vollständig integriert.")
+    # Die bestehende Quiz-Oberfläche nutzt die Kategorien bereits; nur ihre Klassifikation wird ersetzt.
+    s = main.read_text(encoding="utf-8")
+    shapes_text = s[s.find("object ChordLibrary {"):s.find("\n}\n", s.find("object ChordLibrary {"))]
+    shapes = re.findall(r'ChordShape\("([^"]+)",\s*"([^"]+)",\s*intArrayOf\(([^)]*)\)(?:,\s*(\d+))?[^\n]*?fingers=intArrayOf\(([^)]*)\)', shapes_text)
+    unique = {}
+    for name, quality, fret_text, base, finger_text in shapes:
+        frets = [int(x.strip()) for x in fret_text.split(",")]
+        fingers = [int(x.strip()) for x in finger_text.split(",")]
+        if name in {"C","G","D","A","E","Am","Em","Dm"}:
+            stage = "Anfänger"
+        elif re.search(r"(maj7|m7b5|m7|add9|add11|add13|[a-h]9|[a-h]11|[a-h]13|[a-h]6|dim|aug)", name, re.I) or quality in {"Add-Akkord","Vermindert","Weitere Akkorde"}:
+            stage = "Experte"
+        elif quality == "Power-Akkord" or fingers.count(1) >= 3 or int(base or 1) > 1:
+            stage = "Fortgeschritten"
+        else:
+            stage = "Fortgeschrittene Anfänger"
+        unique[name] = stage
+    counts = {stage: sum(v == stage for v in unique.values()) for stage in ["Anfänger","Fortgeschrittene Anfänger","Fortgeschritten","Experte"]}
+    if len(unique) != 95 or counts["Experte"] <= 13 or min(counts.values()) < 8:
+        raise SystemExit(f"FEHLER: Schwierigkeitsverteilung unplausibel: {len(unique)} Akkorde, {counts}")
+    print(f"SCHWIERIGKEITSSTUFEN PASS: {len(unique)} Akkorde, neue Verteilung {counts}")
     raise SystemExit(0)
 
 lib_end = s.find('\n    )\n}', s.find("object ChordLibrary {"))
