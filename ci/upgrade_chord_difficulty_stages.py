@@ -4,6 +4,15 @@ import os, re
 
 main = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 s = main.read_text(encoding="utf-8")
+
+# Historische Ausschlüsse entfernen – auch bei bereits integrierten Stufen.
+# Bb bleibt Bestandteil der vollständigen Akkordbibliothek.
+removed_bflat_filters = s.count('.filterNot { it.name == "Bb" }')
+if removed_bflat_filters:
+    s = s.replace('.filterNot { it.name == "Bb" }', '')
+    main.write_text(s, encoding="utf-8")
+    print(f"AKKORDBIBLIOTHEK: {removed_bflat_filters} Bb-Ausschluss/Ausschlüsse entfernt.")
+
 if 'fun difficultyFor(shape: ChordShape): String' in s:
     required = ['Schwierigkeitsstufe', 'ChordLibrary.difficultyFor(it) == category',
                 'Fehlertraining bleibt innerhalb der gewählten Stufe']
@@ -140,7 +149,6 @@ if missing: raise SystemExit("FEHLER: Stufenintegration unvollständig: " + ", "
 shapes = re.findall(r'ChordShape\("([^"]+)",\s*"([^"]+)",\s*intArrayOf\(([^)]*)\)(?:,\s*(\d+))?[^\n]*?fingers=intArrayOf\(([^)]*)\)', s[s.find("object ChordLibrary {"):s.find("\n}\n", s.find("object ChordLibrary {"))])
 unique = {}
 for name, quality, fret_text, base, finger_text in shapes:
-    if name == "Bb": continue
     frets = [int(x.strip()) for x in fret_text.split(",")]
     fingers = [int(x.strip()) for x in finger_text.split(",")]
     lower_quality = quality.lower()
