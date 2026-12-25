@@ -112,7 +112,7 @@ jobs:
           assert "fun showFretboard()" not in app
           assert "bottomNav?.visibility = View.VISIBLE" in app
           assert "LinearLayout.LayoutParams(-1, -1)" in app
-                          assert "Freies Akkordspiel" in app
+          assert "Freies Akkordspiel" in app
           assert "setPracticeFullscreen" in app
           assert "Akkorde frei erkennen" in app
           assert "Wiedergabe starten" in app
