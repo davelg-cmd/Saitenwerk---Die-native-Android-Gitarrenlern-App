@@ -5,9 +5,22 @@ import os
 
 target = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/de/saitenwerk/app/MainActivity.kt"
 source = target.read_text(encoding="utf-8")
+
+# Navigation auch bei bereits vorhandener V2-Optik zuverlässig nachziehen.
+# Der frühe Idempotenz-Exit darf die Funktionskorrektur nicht überspringen.
+old_nav = 'footer.setOnClickListener { a.openSection(5) }'
+new_nav = 'footer.setOnClickListener { SaitenwerkNavigationIntent.launchChordQuiz = true; a.openSection(5) }'
+if old_nav in source:
+    if source.count(old_nav) != 1:
+        raise SystemExit("FEHLER: Blitztrainer-Navigation nicht eindeutig gefunden.")
+    source = source.replace(old_nav, new_nav, 1)
+    target.write_text(source, encoding="utf-8")
+elif source.count(new_nav) != 1:
+    raise SystemExit("FEHLER: Blitztrainer-Navigation fehlt oder ist nicht eindeutig.")
+
 marker = "SAITENWERK_CHORDS_PREMIUM_V2"
 if marker in source:
-    print("CHORDS PREMIUM: PASS – bereits integriert.")
+    print("CHORDS PREMIUM: PASS – Design vorhanden; Navigation geprüft und korrigiert.")
     raise SystemExit(0)
 
 start = source.find("class ChordsFragment : Fragment(), SaitenWerkBackHandler {")
