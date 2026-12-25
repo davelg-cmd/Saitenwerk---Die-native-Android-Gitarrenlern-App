@@ -100,7 +100,9 @@ jobs:
           assert "Akkordquiz" in app
           assert "ChordLibrary.difficultyFor(it) == category" in app
           assert "val difficultyStages = listOf(\"Anfänger\", \"Fortgeschrittene Anfänger\", \"Fortgeschritten\", \"Experte\")" in app
-          assert "SAITENWERK_CHORDS_PREMIUM_V3" in app
+          assert "SAITENWERK_CHORDS_PREMIUM_V4" in app
+          assert "var expandedGroup: String? = null" in app
+          assert "Weitere & verminderte" in app
           assert "DEIN AKKORD-ATLAS" in app
           assert "Akkord-Blitztrainer öffnen" not in app
           assert "SaitenwerkNavigationIntent.launchChordQuiz = true" not in app
