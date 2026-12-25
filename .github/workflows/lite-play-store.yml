@@ -72,6 +72,35 @@ jobs:
             git push origin HEAD:main
           fi
 
+      - name: Finale Version markieren und alte Tags entfernen
+        shell: bash
+        run: |
+          set -euo pipefail
+          git tag -f v3.3.12-lite HEAD
+          git push origin refs/tags/v3.3.12-lite --force
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            [ "$tag" = "v3.3.12-lite" ] && continue
+            git push origin --delete "$tag"
+          done < <(git tag --list)
+
+      - name: Abgeschlossene alte Actions-Runs bereinigen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current="$GITHUB_RUN_ID"
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' |
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            [ "$run_id" = "$current" ] && continue
+            if ! gh api -X DELETE "repos/$REPO/actions/runs/$run_id"; then
+              echo "GitHub hat das Löschen des alten Runs $run_id abgelehnt; Bereinigung wird fortgesetzt." >&2
+            fi
+          done
+
       - name: Debug-APK als Actions-Artefakt bereitstellen
         uses: actions/upload-artifact@v4
         with:
