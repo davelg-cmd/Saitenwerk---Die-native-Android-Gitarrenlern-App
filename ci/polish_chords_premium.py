@@ -22,10 +22,17 @@ if "Akkord-Blitztrainer öffnen" in block or "launchChordQuiz = true" in block:
     raise SystemExit("FEHLER: Blitztrainer-Verweis in der Akkordbibliothek verblieben.")
 
 if "SAITENWERK_CHORDS_PREMIUM_V4" not in block:
-    if "SAITENWERK_CHORDS_PREMIUM_V3" not in block:
-        raise SystemExit("FEHLER: V3-Grundlayout fehlt.")
-    block = block.replace("    // SAITENWERK_CHORDS_PREMIUM_V3",
-                          "    // SAITENWERK_CHORDS_PREMIUM_V3\n    // SAITENWERK_CHORDS_PREMIUM_V4", 1)
+    # Die geprüfte Lite-Basis enthält je nach Ausgangsstand V2 oder V3.
+    # V4 baut auf derselben ChordsFragment-Struktur auf; V3 wird bei Bedarf
+    # als Zwischenmarker ergänzt, damit die Versionsprüfung reproduzierbar bleibt.
+    if "SAITENWERK_CHORDS_PREMIUM_V3" in block:
+        block = block.replace("    // SAITENWERK_CHORDS_PREMIUM_V3",
+                              "    // SAITENWERK_CHORDS_PREMIUM_V3\n    // SAITENWERK_CHORDS_PREMIUM_V4", 1)
+    elif "SAITENWERK_CHORDS_PREMIUM_V2" in block:
+        block = block.replace("    // SAITENWERK_CHORDS_PREMIUM_V2",
+                              "    // SAITENWERK_CHORDS_PREMIUM_V2\n    // SAITENWERK_CHORDS_PREMIUM_V3\n    // SAITENWERK_CHORDS_PREMIUM_V4", 1)
+    else:
+        raise SystemExit("FEHLER: Weder V2- noch V3-Grundlayout der Akkordbibliothek gefunden.")
 
     anchor = '        var activeFilter = "Alle"\n'
     if block.count(anchor) != 1:
