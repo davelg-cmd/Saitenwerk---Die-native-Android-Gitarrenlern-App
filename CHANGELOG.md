@@ -1,3 +1,11 @@
+# Saitenwerk Lite – Changelog
+
+## 25.12.2026 · Version 3.3.12-lite · Version Code 3390
+- Neue Lite-Entwicklungsbasis auf `main` dokumentiert.
+- Vollständiges Android-Studio-Projekt als eigenständige Quellcodebasis aufgenommen.
+- Dokumentation auf den tatsächlichen Funktionsumfang der Lite-Ausgabe und den aktuellen Release-Status abgestimmt.
+- Android-Lint, Unit-Tests und Debug-APK-Build waren im zugehörigen CI-Lauf erfolgreich. Das ersetzt keinen Gerätetest.
+
 ## 24.12.2026 · Build 3382
 - Lernstudio-Schnellstart vervollständigt: Der Trainingsplan ist jetzt als eigene breite Aktion sichtbar und direkt erreichbar.
 - Reine Navigationskorrektur; Trainingslogik, Audio und gespeicherter Lernfortschritt bleiben unverändert.
