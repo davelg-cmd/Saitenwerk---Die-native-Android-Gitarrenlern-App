@@ -101,7 +101,7 @@ jobs:
           assert "ChordLibrary.difficultyFor(it) == category" in app
           assert "val difficultyStages = listOf(\"Anfänger\", \"Fortgeschrittene Anfänger\", \"Fortgeschritten\", \"Experte\")" in app
           assert "SAITENWERK_CHORDS_PREMIUM_V2" in app
-          assert "AKKORDBIBLIOTHEK" in app
+          assert "DEIN AKKORD-ATLAS" in app
           assert "SaitenwerkNavigationIntent.launchChordQuiz = true" in app
           assert "SaitenwerkNavigationIntent.launchChordQuiz = false" in app
           assert "ChordLibrary.all.filterNot { it.name == \"Bb\" }" not in app
