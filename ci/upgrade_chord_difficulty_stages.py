@@ -58,7 +58,7 @@ else:
     s = s.replace('a.button("Akkordfilter · $category")', 'a.button("Stufe · $category")')
     s = s.replace('"Akkordfilter · Alle"', '"Stufe · Alle"')
     s = s.replace('"Akkordfilter · $category"', '"Stufe · $category"')
-    s = s.replace('setTitle("Akkordauswahl")', 'setTitle("Schwierigkeitsstufe wählen")')
+    s = s.replace('setTitle("Akkordauswahl")', 'setTitle("Schwierigkeitsstufe")')
     main.write_text(s, encoding="utf-8")
     print("SCHWIERIGKEITSSTUFEN: vorhandene Einstufung und Quiz-Beschriftung aktualisiert.")
     required = ['val difficultyStages = listOf("Anfänger", "Fortgeschrittene Anfänger", "Fortgeschritten", "Experte")',
