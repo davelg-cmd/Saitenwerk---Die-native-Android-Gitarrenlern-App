@@ -19,7 +19,7 @@ if block.count("a.openSection(5)") != 1:
     raise SystemExit("FEHLER: Blitztrainer-Verweis nicht eindeutig gefunden.")
 block = block.replace(
     "a.openSection(5)",
-    "SaitenwerkNavigationIntent.launchChordQuiz = true\\n                    a.openSection(5)",
+    "SaitenwerkNavigationIntent.launchChordQuiz = true\n                    a.openSection(5)",
     1,
 )
 
