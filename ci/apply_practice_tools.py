@@ -9,7 +9,7 @@ s=main.read_text(encoding="utf-8")
 if "object SaitenwerkNavigationIntent" not in s:
     at = s.find("class MainActivity")
     if at < 0: raise SystemExit("MainActivity anchor missing for Blitztrainer handoff")
-    s = s[:at] + "object SaitenwerkNavigationIntent { var launchChordQuiz = false }\\n\\n" + s[at:]
+    s = s[:at] + "object SaitenwerkNavigationIntent { var launchChordQuiz = false }\n\n" + s[at:]
 
 def once(old,new,label):
  global s
